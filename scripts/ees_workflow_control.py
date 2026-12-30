@@ -15,7 +15,7 @@ import time
 from zipfile import BadZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ees_upgrade as upgrade
+import ees_workflow_git as upgrade
 import ees_workflow_archive as archive
 import ees_workflow_health as health
 import ees_workflow_recovery as recovery
@@ -307,6 +307,8 @@ class Workflow:
 
     def native_inputs(self):
         config = self.config
+        if config.get("schema_version") == 2:
+            raise Error("native_not_registered")
         registry = manager.read_registry(config)
         manager.require_idle(registry)
         if (registry.get("pending") or registry.get("launch_uncertain")
@@ -443,7 +445,17 @@ class Workflow:
             first_registered = team.get("registered") and team != (previous or {}).get("team")
             if first_registered and not (handover and trust_registered):
                 raise Error("workflow_registered_trust_required")
-            if not running or running.get("team") != team:
+            # A stopped 71 server does not need a working copy of the previous product.
+            # An explicit first handover still verifies that product before stopping it.
+            independent = self.config.get("schema_version") == 2
+            if not running and (independent or (previous and team == previous.get("team") and not handover)):
+                registry = manager.read_registry(self.config)
+                manager.require_idle(registry)
+                if (registry.get("process") or registry.get("pending") or registry.get("launch_uncertain")
+                        or registry.get("customization", {}).get("pending")):
+                    raise Error("operation_incomplete")
+                manager.require_free_port(self.config)
+            elif not running or running.get("team") != team:
                 self.stage = "native_preflight"
                 registry, env = self.native_state()
                 if first_registered and not registry.get("process"):
@@ -659,7 +671,8 @@ class Workflow:
             selected = team_address(config, saved, trust_registered=trust_registered) if handover else saved
             if recover_stop:
                 interrupted = recovery.preflight(self, selected)
-            elif selected and selected.get("registered") and selected != saved:
+            elif (config.get("schema_version") != 2 and selected
+                  and selected.get("registered") and selected != saved):
                 self.stage = "native_preflight"
                 self.verify_native(manager.read_registry(config).get("process"))
             self.stage = "workflow_select"
@@ -708,7 +721,9 @@ class Workflow:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("upgrade", "start", "status", "stop", "restore", "return-native"))
+    parser.add_argument("--host")
+    parser.add_argument("--port", type=int)
+    parser.add_argument("action", choices=("init", "upgrade", "start", "status", "stop", "restore", "return-native"))
     parser.add_argument("--use-existing-address", action="store_true")
     parser.add_argument("--trust-registered-intranet", action="store_true")
     parser.add_argument("--recover-native-stop", action="store_true")
@@ -722,6 +737,22 @@ def main():
     args = parser.parse_args()
     server = None
     try:
+        if args.action == "init":
+            if (not args.host or not args.port or args.existing_only or args.latest_verified or args.commit
+                    or args.prepared_release or args.use_existing_address or args.recover_native_stop):
+                raise Error("invalid_action")
+            if sys.version_info[:2] != (3, 11) or sys.platform != "win32":
+                raise Error("workflow_python_required")
+            if args.host == "0.0.0.0":
+                raise Error("workflow_address_invalid")
+            address = {"host": args.host, "port": args.port}
+            team_address(address, trust_registered=args.trust_registered_intranet)
+            manager.require_free_port(address)
+            manager.states.init_workflow(args.config, sys.executable, args.host, args.port)
+            print("EES action=init result=ok edition=71")
+            return 0
+        if args.port is not None or args.host is not None:
+            raise Error("invalid_action")
         if args.existing_only and (not args.latest_verified or args.use_existing_address
                                    or args.trust_registered_intranet or args.recover_native_stop):
             raise Error("invalid_action")
@@ -734,15 +765,25 @@ def main():
             raise Error("invalid_action")
         if args.action == "upgrade" and not args.latest_verified and not archive.SHA.fullmatch(args.commit or ""):
             raise Error("commit_required")
-        config = manager.states.load_config(args.config)
+        config = manager.states.load_config(args.config, workflow=True)
         with manager.locked(config, track_owner=True):
             registry = manager.read_registry(config)
             if registry["phase"] != "idle":
                 raise Error("operator_busy")
+            if args.action != "status" and (registry.get("pending") or registry.get("launch_uncertain")):
+                raise Error("operation_incomplete")
             if args.action == "upgrade" and registry.get("customization", {}).get("pending"):
                 raise Error("program_incomplete")
             server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout,
                               config=config)
+            if config.get("schema_version") == 2 and args.action == "upgrade" and not args.existing_only:
+                if args.recover_native_stop:
+                    raise Error("native_not_registered")
+                if not server.current() and not args.use_existing_address:
+                    raise Error("workflow_address_required")
+                if not (Path(config["state_root"]) / "github-update.dpapi").exists():
+                    upgrade.checkout()
+                    upgrade.token_for(config)
             if args.existing_only:
                 # Scheduled updates must never enter first-use setup or take over the Native address.
                 if registry.get("process"):

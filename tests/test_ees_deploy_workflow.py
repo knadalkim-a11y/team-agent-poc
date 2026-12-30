@@ -1167,3 +1167,107 @@ class ManagedAddressTests(unittest.TestCase):
         self.assertEqual(restore.returncode, 0)
         self.assertEqual(json.loads(restore.stdout), ["return-native", "--config", str(config)])
         self.assertNotEqual(invoke("-Action", "Status", "-UseExistingAddress").returncode, 0)
+
+
+class StandaloneOperatorTests(unittest.TestCase):
+    """No active PC, system password, or production storage is used."""
+
+    def setUp(self):
+        self.profile = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.root = self.profile / "deployment"
+        self.path = self.root / "config.json"
+        self.states = control.manager.states
+        self.enterContext(patch.dict(os.environ, LOCALAPPDATA=str(self.profile)))
+        self.enterContext(patch.object(self.states, "_protect", side_effect=lambda b: b"test" + b))
+        self.enterContext(patch.object(self.states, "_unprotect", side_effect=lambda b: b[4:]))
+        self.python = self.profile / "python.exe"
+        self.python.write_bytes(b"test")
+
+    def register(self):
+        return self.states.init_workflow(self.path, self.python, "10.1.2.3", 8080)
+
+    def test_fresh_registration_and_stopped_start_do_not_require_a_previous_server(self):
+        config = self.register()
+        self.assertEqual(self.states.load_config(self.path, workflow=True), config)
+        self.assertEqual(control.manager.read_registry(config)["edition"], 71)
+        server = control.Workflow(self.root / "workflow71", self.python, config=config)
+        api = ReleaseHistory(builds=(standalone_run(),))
+        receipt = server.acquire(api, download.latest_workflow(api, [HEAD]), HEAD,
+                                 {"host": "10.1.2.3", "port": 8080}, None, reuse=True)
+        with patch.object(server, "native_state", side_effect=AssertionError("not a handover")), \
+                patch.object(control, "local_interface"), patch.object(control.manager, "require_free_port"), \
+                patch.object(server, "execute") as execute, patch.object(server, "start") as start:
+            server.apply(receipt, handover=True)
+            self.assertEqual([call.args[1] for call in execute.call_args_list], ["init", "verify"])
+            (server.root / "data").mkdir()
+            server.apply(receipt)
+            self.assertEqual(start.call_count, 2)
+        with self.assertRaisesRegex(control.Error, "native_not_registered"):
+            server.return_native()
+
+    def test_never_reinitialize_or_change_registered_address_or_credentials(self):
+        config = self.register()
+        before = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        with self.assertRaises(self.states.StateError):
+            self.register()
+        self.assertEqual({p.name: p.read_bytes() for p in self.root.iterdir()}, before)
+        self.path.write_bytes(self.states._json(dict(config, host="10.1.2.4")))
+        with self.assertRaises(self.states.StateError):
+            self.states.load_config(self.path, workflow=True)
+        self.path.write_bytes(before["config.json"])
+        (self.root / "environment.dpapi").write_bytes(b"changed")
+        with self.assertRaises(self.states.StateError):
+            self.states.load_config(self.path, workflow=True)
+
+    def test_previous_config_is_verified_without_loading_old_database(self):
+        config = dict(self.register(), schema_version=1, data_dir=str(self.profile / "retired"))
+        blob = self.states._protect(self.states._json({"config_sha256": self.states._fingerprint(config),
+                                                     "values": {"WEBUI_SECRET_KEY": "synthetic"}}))
+        config["environment_sha256"] = self.states._sha(blob)
+        (self.root / "environment.dpapi").write_bytes(blob)
+        self.path.write_bytes(self.states._json(config))
+        snapshot = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        with patch.object(self.states, "runtime_environment", side_effect=AssertionError("old runtime")):
+            self.assertEqual(self.states.load_config(self.path, workflow=True), config)
+        self.assertFalse(Path(config["data_dir"]).exists())
+        self.assertEqual({p.name: p.read_bytes() for p in self.root.iterdir()}, snapshot)
+        with self.assertRaises(self.states.StateError):
+            self.states.load_config(self.path)
+
+    def test_registration_cannot_adopt_an_existing_store(self):
+        data = self.root / "workflow71/data"
+        data.mkdir(parents=True)
+        (data / "sentinel").write_bytes(b"intact")
+        with self.assertRaises(self.states.StateError):
+            self.register()
+        self.assertFalse(self.path.exists())
+        self.assertEqual((data / "sentinel").read_bytes(), b"intact")
+
+    def test_ordinary_commands_import_without_any_packager_or_native_operator(self):
+        code = """
+import sys
+sys.path.insert(0, 'scripts')
+for module in ('build_ees_webui','build_ees_frontend','ees_webui_customization','ees_deploy_release',
+               'manage_ees','ees_upgrade','open_webui'):
+    sys.modules[module] = None
+import ees_workflow_control
+import ees_workflow_git
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=ROOT, check=True)
+
+    def test_only_missing_retired_workflow_can_be_ignored(self):
+        for reason in ("artifact_unavailable", "invalid_workflow", "credentials_rejected", "github_connection_failed"):
+            api = ReleaseHistory(builds=(standalone_run(),))
+            fetch = api.json
+
+            def read(path):
+                if path.endswith("/workflows/ees-delivery.yml"):
+                    raise download.DownloadError(reason)
+                return fetch(path)
+
+            api.json = read
+            if reason == "artifact_unavailable":
+                self.assertEqual(download.latest_workflow(api, [HEAD])["source_commit"], HEAD)
+            else:
+                with self.assertRaisesRegex(download.DownloadError, reason):
+                    download.latest_workflow(api, [HEAD])

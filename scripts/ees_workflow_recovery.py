@@ -5,7 +5,7 @@ import sys
 
 import ees_deploy_stop_target as targets
 import ees_workflow_archive as archive
-from ees_upgrade import UpgradeError as Error, manager
+from ees_workflow_git import UpgradeError as Error, manager
 
 # The three fixed-IP releases before stop receipts. These are the workflow.json
 # digests from their successful main artifacts. Never run code from these copies.

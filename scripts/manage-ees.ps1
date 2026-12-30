@@ -5,7 +5,7 @@ Settings and data stay outside Git. ApplyDemo is retired and cannot register dem
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Init', 'Update', 'UpdateWorkflow', 'Upgrade', 'ApplyDemo', 'Status', 'Diagnose', 'ProbeImports', 'Plan', 'Prepare', 'Deploy', 'Rollback', 'Start', 'Stop', 'Backup', 'Apply', 'Restore')]
+    [ValidateSet('InitWorkflow', 'Init', 'Update', 'UpdateWorkflow', 'Upgrade', 'ApplyDemo', 'Status', 'Diagnose', 'ProbeImports', 'Plan', 'Prepare', 'Deploy', 'Rollback', 'Start', 'Stop', 'Backup', 'Apply', 'Restore')]
     [string]$Action,
     [string]$Config = (Join-Path $env:LOCALAPPDATA 'EES-Agent-POC\deployment\config.json'),
     [string]$SourcePython,
@@ -40,6 +40,20 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Action -eq 'InitWorkflow') {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Action','SourcePython','Config','ListenHost','Port','TrustRegisteredIntranet')) {
+            throw 'Unsupported first registration option.'
+        }
+    }
+    if (!$SourcePython -or !$ListenHost -or !$Port) { throw 'Provide Python 3.11, PC IPv4 and the desired port.' }
+    $setup = @('-I','-B',(Join-Path $PSScriptRoot 'ees_workflow_control.py'),'init',
+               '--config',$Config,'--host',$ListenHost,'--port',"$Port")
+    if ($TrustRegisteredIntranet) { $setup += '--trust-registered-intranet' }
+    & $SourcePython @setup
+    if ($LASTEXITCODE -ne 0) { throw 'Workflow registration failed. Existing state was preserved.' }
+    return
+}
 $updateWorkflow = $Action -eq 'UpdateWorkflow'
 if ($updateWorkflow) {
     foreach ($key in $PSBoundParameters.Keys) {
@@ -124,7 +138,7 @@ if ($Action -eq 'Update') {
         if (-not $updatePython -or -not (Test-Path -LiteralPath $updatePython -PathType Leaf)) {
             throw 'The registered Python environment is unavailable; preserve the existing installation.'
         }
-        $updateArgs = @('-I', '-B', (Join-Path $PSScriptRoot 'ees_upgrade.py'), '--config', $Config, '--update-only')
+        $updateArgs = @('-I', '-B', (Join-Path $PSScriptRoot 'ees_workflow_git.py'), '--config', $Config, '--update-only')
         if ($GitProxy) { $updateArgs += @('--git-proxy', $GitProxy) }
         & $updatePython @updateArgs
         if ($LASTEXITCODE -ne 0) { throw 'EES update stopped; use the final EES summary.' }

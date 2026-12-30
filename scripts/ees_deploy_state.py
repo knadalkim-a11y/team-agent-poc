@@ -272,12 +272,73 @@ def init_config(config_path, source_python, cwd, data_dir, host, port, uv_exe):
         raise StateError("Registration failed without changing the existing deployment; review the original settings.") from None
 
 
-def load_config(config_path):
+def _workflow_layout(config):
+    root = _safe(config["state_root"], exists=False)
+    profile = _safe(os.environ.get("LOCALAPPDATA", ""))
+    if (root == profile or not root.is_relative_to(profile)
+            or Path(config["config_path"]).parent != root
+            or Path(config["environment_file"]) != root / "environment.dpapi"
+            or type(config["port"]) is not int or not 1 <= config["port"] <= 65535):
+        raise StateError("Unexpected Workflow operator layout.")
+    ipaddress.IPv4Address(config["host"])
+    _regular(config["source_python"], allow_hardlinks=True)
+    repo = Path(__file__).resolve().parents[1]
+    if (root.is_relative_to(repo) or repo.is_relative_to(root)
+            or Path(config["source_python"]).is_relative_to(root)):
+        raise StateError("Keep the operator state outside the source checkout.")
+    return root
+
+
+def _verify_workflow_config(config):
+    """Check the existing DPAPI binding without reopening a previous product's data."""
+    _workflow_layout(config)
+    encrypted = _regular(config["environment_file"]).read_bytes()
+    if _sha(encrypted) != config["environment_sha256"]:
+        raise StateError("Registered environment snapshot changed.")
+    snapshot = json.loads(_unprotect(encrypted))
+    if not isinstance(snapshot, dict) or snapshot.get("config_sha256") != _fingerprint(config):
+        raise StateError("Registered configuration fingerprint changed.")
+
+
+def init_workflow(config_path, python, host, port):
+    """Create operator metadata only. No discovery, copying or replacement of user data."""
+    path = _safe(config_path, exists=False)
+    root = path.parent
+    config = dict(schema_version=2, config_path=str(path), state_root=str(root), source_python=str(python),
+                  environment_file=str(root / "environment.dpapi"), host=host, port=port)
+    _workflow_layout(config)
+    if root.exists() and any(root.iterdir()):
+        raise StateError("Use an empty directory for the first registration.")
+    protected = _protect(_json({"config_sha256": _fingerprint(config)}))
+    config["environment_sha256"] = _sha(protected)
+    root.mkdir(parents=True, exist_ok=True)
+    created = []
+    try:
+        for target, content in ((root / "environment.dpapi", protected),
+                                (root / "deployment.json", _json(dict(schema_version=1, edition=71,
+                                                                       phase="idle", process=None))),
+                                (path, _json(config))):
+            with target.open("xb") as output:
+                created.append(target)
+                output.write(content)
+    except BaseException:
+        for target in reversed(created):
+            target.unlink(missing_ok=True)
+        raise
+    return config
+
+
+def load_config(config_path, *, workflow=False):
     try:
         config = json.loads(_regular(config_path).read_bytes())
-        if not isinstance(config, dict) or config.get("schema_version") != 1 or Path(config["config_path"]) != Path(config_path):
+        versions = (1, 2) if workflow else (1,)
+        if (not isinstance(config, dict) or type(config.get("schema_version")) is not int
+                or config["schema_version"] not in versions or Path(config["config_path"]) != Path(config_path)):
             raise StateError("Deployment configuration format or location changed.")
-        runtime_environment(config)
+        if workflow:
+            _verify_workflow_config(config)
+        else:
+            runtime_environment(config)
         return config
     except StateError:
         raise

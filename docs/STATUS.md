@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-[71번 검사 전환](../evals/current-development.md)의 다음 단계는 기존 갱신 명령과 자료를 유지한 채 배포 관리 도구를 분리하는 것이다. 아래 사내 확인 사항은 유지한다.
+[71번 검사 전환](../evals/current-development.md)에서 배포 관리 도구를 분리했다. 다음은 [보존 기준](../evals/current-development.md#operator-71)을 확인한 뒤 옛 제품의 빌드·시험 경로를 걷어내는 것이다. 아래 사내 확인 사항은 유지한다.
 
 [파일 송수신 도구](../standalone/README.md#files-113)의 등록 시험과 [업무 절차에서의 결과 확인 및 다음 작업 연결](mockups/ees-work/unified-20261216/README.md#workspace-files-113)을 구분한다. 다음 검토는 이전 API에서 받은 일반 값과 파일을 함께 표시하고 다음 작업에서 필요한 항목만 선택할 수 있는지 확인하는 것이다. 파일 보관과 전달은 시안 단계다.
 
