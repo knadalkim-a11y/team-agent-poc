@@ -81,7 +81,7 @@ def test_reopen_uploaded_workbook_at_human_review(app):
 
 
 @pytest.mark.parametrize("direct", [True, False])
-def test_file_registration_needs_only_a_multipart_field(app, provider, direct):
+def test_file_registration_needs_only_a_multipart_field(app, provider, direct, tmp_path):
     from .test_browser import open_76
 
     page, server = app
@@ -145,17 +145,31 @@ def test_file_registration_needs_only_a_multipart_field(app, provider, direct):
     button(page, "시험 실행", ".unitPanel84")
     panel = page.locator(".unitPanel84")
     expect(panel).to_contain_text("파일 첨부 대기")
-    opaque = b"\x00\xffopaque-file\r\n"
-    panel.locator(".fileField78 input[type=file]").set_input_files(
-        {"name": "문서.bin", "mimeType": "application/octet-stream", "buffer": opaque}
-    )
-    button(page, "회차에 첨부", ".unitPanel84")
+    field = panel.locator(".fileField78")
+    expect(field).to_contain_text("모든 형식 · 파일당 30 MB 이하")
+    limit = 30 * 1024 * 1024
+    original = tmp_path / "문서.bin"
+    with original.open("wb") as data:
+        data.write(b"\x00\xffopaque-file\r\n")
+        data.truncate(limit + 1)
+    picker = field.locator("input[type=file]")
+    picker.set_input_files(original)
+    expect(field.get_by_role("alert")).to_contain_text("30 MB")
+    expect(field.get_by_role("button", name="회차에 첨부")).to_have_count(0)
+    assert not hits
+
+    with original.open("r+b") as data:
+        data.truncate(limit)
+    picker.set_input_files(original)
+    with page.expect_response(server.origin + "/api/files", timeout=30000) as upload:
+        button(page, "회차에 첨부", ".unitPanel84")
+    assert upload.value.ok
     expect(panel.locator(".hold84").filter(has_text="문서.bin")).to_contain_text("/analyze")
     assert not hits
     button(page, "원본 파일 전송", ".unitPanel84")
-    expect(panel).to_contain_text("시험 완료")
+    expect(panel).to_contain_text("시험 완료", timeout=30000)
     ((path, _, body),) = hits
-    assert path == "/ems/analyze" and opaque in body
+    assert path == "/ems/analyze" and original.read_bytes() in body
     assert b'name="sourceFile"' in body and body.count(b"Content-Disposition: form-data") == 1
 
 

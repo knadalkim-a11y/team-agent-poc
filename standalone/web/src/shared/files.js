@@ -3,26 +3,18 @@
 const utf = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
 const MiB = 1024 * 1024
-export const MAX = 3 * MiB,
-  RUN_LIMIT = 60 * MiB,
+const UPLOAD_LIMIT = 30 * MiB
+export const RUN_LIMIT = 60 * MiB,
   LIMIT = 500,
   MAXCOL = 50
-const MAX_XLSX = 30 * MiB
-const uploadLimit = (type) => (type === 'xlsx' ? MAX_XLSX : MAX)
+const sizeHint = '파일당 ' + UPLOAD_LIMIT / MiB + ' MB 이하'
 export function fileLimits(types) {
-  if (types.includes('*')) return 'XLSX 30 MB 이하 · 그 외 파일 3 MB 이하'
-  const groups = new Map()
-  for (const type of types) {
-    const limit = uploadLimit(type)
-    if (!groups.has(limit)) groups.set(limit, [])
-    groups.get(limit).push(type.toUpperCase())
-  }
-  return [...groups].map(([bytes, names]) => names.join('·') + ' ' + bytes / MiB + ' MB 이하').join(' · ')
+  const formats = types.includes('*') ? '모든 형식' : types.join('·').toUpperCase()
+  return formats + ' · ' + sizeHint
 }
 function checkSize(file) {
   need(file && file.size > 0, '빈 파일은 사용할 수 없습니다. 내용이 있는 파일을 선택하세요.')
-  const type = ext(file.name)
-  need(file.size <= uploadLimit(type), fileLimits([type || '파일']) + '인 파일을 선택해 주세요.')
+  need(file.size <= UPLOAD_LIMIT, sizeHint + '인 파일을 선택해 주세요.')
 }
 function need(v, reason = '파일을 읽을 수 없습니다. 일반 XLSX 또는 CSV로 다시 저장해 주세요.') {
   if (!v) throw new Error(reason)
@@ -401,9 +393,13 @@ export async function openOriginals(
     if (t === 'xlsx') info.preview = await unbook(bytes, { preview: true })
     else {
       const str = textBytes(bytes)
-      info.codes = [...new Set(str.match(/\b(?:E|ALM)[-_]?\d{2,6}\b/gi) || [])]
-        .map((s) => s.toUpperCase())
-        .slice(0, 20)
+      // Do not materialize every match in a large log for a 20-code preview.
+      const codes = new Set()
+      for (const [code] of str.matchAll(/\b(?:E|ALM)[-_]?\d{2,6}\b/gi)) {
+        codes.add(code.toUpperCase())
+        if (codes.size === 20) break
+      }
+      info.codes = [...codes]
       info.excerpt = str.slice(0, 1600)
       info.truncated = str.length > 1600
     }

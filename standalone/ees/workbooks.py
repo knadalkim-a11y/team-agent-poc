@@ -24,7 +24,7 @@ OFFICE = NAMESPACE + "officeDocument/2006/relationships"
 PACKAGE = NAMESPACE + "package/2006/"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml."
 MAX = 3 * 1024 * 1024
-MAX_XLSX = 30 * 1024 * 1024
+MAX_UPLOAD = 30 * 1024 * 1024
 MAX_EXPANDED = 256 * 1024 * 1024
 MAX_XML = 32 * 1024 * 1024
 SHEET_LIMIT = "첫 시트에 열 이름을 포함해 500행, 50열, 3 MB 이내의 값만 넣어 주세요."
@@ -39,10 +39,6 @@ ZIP_ERRORS = (
     RuntimeError,
     OverflowError,
 )
-
-
-def upload_limit(name):
-    return MAX_XLSX if name.lower().endswith(".xlsx") else MAX
 
 
 def registered(op):
@@ -199,7 +195,7 @@ def _delimiter(text):
 
 
 def table(name, raw):
-    _need(0 < len(raw) <= upload_limit(name), "XLSX는 30 MB, CSV는 3 MB 이하인 파일을 선택하세요.")
+    _need(0 < len(raw) <= MAX_UPLOAD, "30 MB 이하인 파일을 선택하세요.")
     try:
         if name.lower().endswith(".xlsx"):
             with zipfile.ZipFile(io.BytesIO(raw)) as book:

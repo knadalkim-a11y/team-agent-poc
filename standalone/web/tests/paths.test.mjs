@@ -623,13 +623,22 @@ test('Files for a remote API stay opaque until upload, including locked XLSX and
 test('Unrestricted file extensions retain filename, count and size limits', async () => {
   const MiB = 1024 ** 2
   const original = (name, size) => openOriginals([{ name, size }], ['*'], 1, { forward: true })
-  assert.equal(fileLimits(['*']), 'XLSX 30 MB 이하 · 그 외 파일 3 MB 이하')
+  assert.equal(fileLimits(['*']), '모든 형식 · 파일당 30 MB 이하')
   for (const name of ['.txt', 'a/b', '앞.\\경로', '완료.', '공백 ', '문서\n001', 'a'.repeat(161)])
     await assert.rejects(original(name, 1), /파일 이름/)
   await assert.rejects(original('binary', 0), /빈 파일/)
-  await assert.rejects(original('binary', 3 * MiB + 1), /3 MB/)
-  await assert.rejects(original('xlsx', 3 * MiB + 1), /3 MB/)
-  await assert.rejects(original('보안.xlsx', 30 * MiB + 1), /30 MB/)
+  for (const name of [
+    'binary',
+    '문서.pdf',
+    '보안.xlsx',
+    '파일.zip',
+    '자료.csv',
+    '분석.log',
+    '자료.txt',
+  ]) {
+    assert.deepEqual(await original(name, 30 * MiB), [{ name, size: 30 * MiB }])
+    await assert.rejects(original(name, 30 * MiB + 1), /30 MB/)
+  }
   await assert.rejects(
     openOriginals(
       [
@@ -644,20 +653,31 @@ test('Unrestricted file extensions retain filename, count and size limits', asyn
   )
 })
 
-test('Only XLSX may reach 30 MiB, and no oversized selection is read', async () => {
+test('All file types may reach 30 MiB, and no oversized selection is read', async () => {
   const MiB = 1024 ** 2
-  assert.equal(fileLimits(['xlsx', 'csv', 'txt']), 'XLSX 30 MB 이하 · CSV·TXT 3 MB 이하')
-  assert.equal(fileLimits(['log']), 'LOG 3 MB 이하')
+  assert.equal(fileLimits(['xlsx', 'csv', 'txt']), 'XLSX·CSV·TXT · 파일당 30 MB 이하')
+  assert.equal(fileLimits(['log']), 'LOG · 파일당 30 MB 이하')
   const original = (file) => openOriginals([file])
   for (const read of [openTable, original, register99]) {
     await assert.rejects(read({ name: '업무.XLSX', size: 30 * MiB + 1 }), /30 MB/)
-    await assert.rejects(read({ name: '점검.csv', size: 3 * MiB + 1 }), /3 MB/)
+    await assert.rejects(read({ name: '점검.csv', size: 30 * MiB + 1 }), /30 MB/)
     await assert.rejects(read({ name: '빈.xlsx', size: 0 }), /빈|비어/)
   }
   for (const name of ['설비.LOG', '파일.txt'])
-    await assert.rejects(original({ name, size: 3 * MiB + 1 }), /3 MB/)
-  const files = ['a.xlsx', 'b.xlsx'].map((name) => ({ name, size: 30 * MiB }))
+    await assert.rejects(original({ name, size: 30 * MiB + 1 }), /30 MB/)
+  const files = ['a.csv', 'b.xlsx'].map((name) => ({ name, size: 30 * MiB }))
+  assert.deepEqual(await openOriginals(files, ['*'], 2, { forward: true }), files)
   await assert.rejects(openOriginals([...files, { name: 'c.txt', size: 1 }]), /60 MB/)
+})
+
+test('A large text preview keeps only the first 20 codes and honors the independent row limit', async () => {
+  const codes = Array.from({ length: 21 }, (_, i) => 'E' + (100 + i))
+  const log = new File(['E100 e100 ' + codes.join(' ') + ' E123'.repeat(650000)], '기록.log')
+  assert.ok(log.size > 3 * 1024 ** 2)
+  const [info] = await openOriginals([log])
+  assert.deepEqual(info.codes, codes.slice(0, 20))
+  assert.equal(info.excerpt.length, 1600)
+  await assert.rejects(register99(new File(['항목\n'.repeat(501)], '기록.log'), ['log']), /500줄/)
 })
 
 test('An oversized expanded XLSX is rejected before allocating its worksheet', async () => {

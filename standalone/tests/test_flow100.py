@@ -24,7 +24,7 @@ from .test_starters import profile as profile
 CSV = "점검 항목,상태\n센서,정상\n흡착,이상\n출하,미확인".encode()
 BODY = {"name": "교대점검.csv", "content": base64.b64encode(CSV).decode("ascii")}
 MODEL = "api-ees-99-analyze"
-XLSX_LIMIT = 30 * 1024 * 1024
+UPLOAD_LIMIT = 30 * 1024 * 1024
 
 
 def layout():
@@ -139,14 +139,14 @@ def xlsx_boundary_books(tmp_path_factory):
                 book.writestr(name, data)
 
     write(original)
-    padding = XLSX_LIMIT - original.stat().st_size
+    padding = UPLOAD_LIMIT - original.stat().st_size
     write(original, padding)
     write(oversized, padding + 1)
-    assert original.stat().st_size == XLSX_LIMIT and oversized.stat().st_size == XLSX_LIMIT + 1
+    assert original.stat().st_size == UPLOAD_LIMIT and oversized.stat().st_size == UPLOAD_LIMIT + 1
     return original, oversized
 
 
-def test_only_xlsx_gets_30_mib_and_the_run_still_has_a_60_mib_limit(xlsx_boundary_books):
+def test_xlsx_upload_accepts_30_mib_and_the_run_still_has_a_60_mib_limit(xlsx_boundary_books):
     original, oversized = xlsx_boundary_books
     name = "점검표.XLSX"
     encoded = base64.b64encode(original.read_bytes()).decode("ascii")
@@ -154,7 +154,7 @@ def test_only_xlsx_gets_30_mib_and_the_run_still_has_a_60_mib_limit(xlsx_boundar
     _, raw = attachments._decode({"name": name, "content": encoded}, ("xlsx",))
     workbooks.check_original(raw)
     assert workbooks.process("values", "EQ", name, raw)[0]["issueCount"] == 1
-    assert len(raw) == XLSX_LIMIT
+    assert len(raw) == UPLOAD_LIMIT
     with pytest.raises(WorkflowError, match="30 MB"):
         attachments._decode({"name": name, "content": encoded + "AA=="}, ("xlsx",))
     with pytest.raises(WorkflowError, match="30 MB"):
@@ -168,7 +168,7 @@ def test_only_xlsx_gets_30_mib_and_the_run_still_has_a_60_mib_limit(xlsx_boundar
             return attachments._store(db, "run", "field", "actor", filename, content)
 
         first = store(name, raw)
-        assert store("두 번째.xlsx", raw)["size"] == XLSX_LIMIT
+        assert store("두 번째.bin", raw)["size"] == UPLOAD_LIMIT
         assert store(name, raw) == first
         with pytest.raises(WorkflowError, match="60 MB"):
             store("초과.txt", b"x")
@@ -177,14 +177,18 @@ def test_only_xlsx_gets_30_mib_and_the_run_still_has_a_60_mib_limit(xlsx_boundar
         db.close()
 
 
-def test_text_uploads_stay_at_3_mib():
-    data = b"a" * (3 * 1024 * 1024)
-    encoded = base64.b64encode(data).decode("ascii")
-    for extension in ("CSV", "log", "txt"):
-        body = {"name": "점검." + extension, "content": encoded}
-        assert attachments._decode(body, attachments.EXTENSIONS)[1] == data
-        with pytest.raises(WorkflowError, match="3 MB"):
-            attachments._decode({**body, "content": encoded + "YQ=="}, attachments.EXTENSIONS)
+def test_text_and_opaque_uploads_share_30_mib_limit():
+    assert workbooks.MAX_UPLOAD == UPLOAD_LIMIT
+    assert workbooks.MAX == 3 * 1024 * 1024  # Parsed worksheet values and generated reports stay bounded.
+    # Reuse one encoded string. Each block represents three bytes, with no padding.
+    encoded = "YWJj" * (UPLOAD_LIMIT // 3)
+    for name in ("문서.CSV", "trace.log", "notes.txt", "document.bin"):
+        original = name.endswith(".bin")
+        extensions = ["*"] if original else attachments.EXTENSIONS
+        body = {"name": name, "content": encoded}
+        assert len(attachments._decode(body, extensions, original=original)[1]) == UPLOAD_LIMIT
+        with pytest.raises(WorkflowError, match="30 MB"):
+            attachments._decode({**body, "content": encoded + "YQ=="}, extensions, original=original)
 
 
 def test_xlsx_without_preview_still_requires_an_intact_bounded_workbook(xlsx_boundary_books):

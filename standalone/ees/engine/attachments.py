@@ -13,7 +13,7 @@ from .authoring import _fail, _now, _revision, _value
 
 RUN_LIMIT = 60 * 1024 * 1024
 # One Base64-encoded upload plus JSON metadata. All other endpoints keep their own limit.
-UPLOAD_BODY = workbooks.MAX_XLSX * 4 // 3 + 8192
+UPLOAD_BODY = workbooks.MAX_UPLOAD * 4 // 3 + 8192
 EXTENSIONS = ("txt", "log", "csv", "xlsx")
 NAME = re.compile(r'[^/\\:\x00-\x1f\x7f<>*?"|]{1,160}')
 
@@ -154,7 +154,7 @@ def _decode(body, extensions, *, original=False):
         or not isinstance(data, str)
     ):
         _fail("file_type", "파일 이름과 허용 형식을 확인하세요.")
-    limit = workbooks.upload_limit(name)
+    limit = workbooks.MAX_UPLOAD
     if not data or len(data) > limit * 4 // 3:
         _fail("file_size", f"빈 파일은 제외하고 {limit // (1024 * 1024)} MB 이하인 파일을 선택하세요.")
     try:
@@ -174,7 +174,7 @@ def _decode(body, extensions, *, original=False):
 
 
 def _store(db, run_id, field_id, actor_id, name, raw):
-    if not 0 < len(raw) <= workbooks.upload_limit(name) or not NAME.fullmatch(name):
+    if not 0 < len(raw) <= workbooks.MAX_UPLOAD or not NAME.fullmatch(name):
         _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
     # The optional table is created only on the first upload. Existing
     # accounts, definitions, versions and backup inventories are unchanged.

@@ -5,11 +5,11 @@ import {
   openOriginals,
   workbook,
   download,
-  MAX,
   RUN_LIMIT,
   encodeFile,
   decodeFile,
 } from './files.js'
+const OUTPUT_LIMIT = 3 * 1024 * 1024
 const memory = new Map()
 const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const pretty = (n) => n.toLocaleString('ko-KR')
@@ -68,7 +68,12 @@ const nonblank = (r) => r.some((x) => String(x ?? '').trim())
 async function table99(file) {
   if (/\.(log|txt)$/i.test(file.name)) {
     const [meta] = await openOriginals([file], ['log', 'txt'], 1)
-    const lines = (await file.text()).split(/\r?\n/).filter((x) => x.trim())
+    const lines = []
+    for (const [line] of (await file.text()).matchAll(/[^\n]+/g)) {
+      if (!line.trim()) continue
+      lines.push(line.replace(/\r$/, ''))
+      if (lines.length > 500) break
+    }
     if (!lines.length || lines.length > 500) throw Error('내용이 있는 로그를 500줄 이내로 첨부하세요.')
     return {
       header: ['로그', '판정'],
@@ -186,7 +191,7 @@ export async function exchange99(op, values) {
   let received
   if (out) {
     const blob = workbook(final ? [overview, issues, details] : [details, overview])
-    if (blob.size > MAX) throw Error('결과가 3 MB를 넘습니다. 점검 행을 줄여 다시 시도하세요.')
+    if (blob.size > OUTPUT_LIMIT) throw Error('결과가 3 MB를 넘습니다. 점검 행을 줄여 다시 시도하세요.')
     received = store99(new File([blob], name, { type: mime }), { ...result, title, received: true })
   }
   const row = Object.fromEntries(op.fields.map((f) => [f.path, f.file99 ? [received] : result[f.path]]))
