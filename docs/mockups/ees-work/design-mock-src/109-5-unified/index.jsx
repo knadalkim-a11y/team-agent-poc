@@ -33,8 +33,6 @@ import {
   RotateCcw,
   Check,
 } from 'lucide-react'
-import '@fontsource-variable/inter/wght.css'
-import '@fontsource-variable/noto-sans-kr/wght.css'
 import logo from '@app/logo.svg'
 import { Select, Modal, IconButton, Code, CopyText, JsonEditor } from '../109-3-unified/ui.jsx'
 import { indentParams } from '../109-3-unified/paramDraft.js'

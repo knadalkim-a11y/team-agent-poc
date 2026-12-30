@@ -414,11 +414,20 @@
       padding: 16px;
       border-radius: 12px;
     }
+    & .select {
+      position: relative;
+    }
     & .select select {
       width: 100%;
+      appearance: none;
+      padding-right: 34px;
     }
     & .select svg {
-      display: none;
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      pointer-events: none;
     }
     & dl {
       margin: 0;

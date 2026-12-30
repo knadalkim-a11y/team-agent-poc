@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve, join } from 'node:path'
@@ -29,8 +30,6 @@ const license = [
   'react-dom',
   'scheduler',
   'lucide-react',
-  '@fontsource-variable/inter',
-  '@fontsource-variable/noto-sans-kr',
 ]
   .map((p) => p + '\n' + readFileSync(join(web, 'node_modules', p, 'LICENSE'), 'utf8'))
   .join('\n')
@@ -44,5 +43,9 @@ const html = `<!doctype html>
 <!--\n${license.replaceAll('--', '—')}\n-->
 </body></html>`
 const dest = process.env.OUT_HTML || resolve(here, '../../design-mock-109-3-unified.html')
-writeFileSync(dest, html)
-console.log(dest, Buffer.byteLength(html))
+const page = execFileSync(process.env.PYTHON || 'python', [join(here, '../fonts109.py')], {
+  input: html,
+  maxBuffer: 8 * 1024 * 1024,
+})
+writeFileSync(dest, page)
+console.log(dest, page.length)

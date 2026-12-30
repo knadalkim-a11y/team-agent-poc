@@ -27,8 +27,6 @@ import {
   ArrowLeft,
   TriangleAlert,
 } from 'lucide-react'
-import '@fontsource-variable/inter/wght.css'
-import '@fontsource-variable/noto-sans-kr/wght.css'
 import logo from '@app/logo.svg'
 import { partName } from '@app/features/tools/requestBody109.js'
 import { parseParams, renderParams, indentParams } from './paramDraft.js'

@@ -81,6 +81,13 @@ components:
         assert page.locator(".direct109").evaluate("el => el.scrollWidth <= el.clientWidth+1")
         screenshot(page, "composer109-" + str(width))
     page.set_viewport_size({"width": 1366, "height": 820})
+    button(page, "보낼 요청 크게 보기")
+    enlarged = page.get_by_role("dialog", name="보낼 요청", exact=True)
+    expect(enlarged).to_contain_text("sample.pdf")
+    page.keyboard.press("Escape")
+    expect(enlarged).to_have_count(0)
+    expect(page.get_by_text("저장하지 않고 이동할까요?", exact=True)).to_have_count(0)
+    expect(page.get_by_label("HTTP 전체 주소")).to_have_value(receiver.url)
     button(page, "실행 화면 미리보기")
     runner = page.get_by_role("dialog", name="도구 실행 미리보기")
     runner.locator("input[type=file]").set_input_files(

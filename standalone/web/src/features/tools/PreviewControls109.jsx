@@ -24,6 +24,7 @@ export function Modal({ title, close, children }) {
       ref={ref}
       onCancel={(e) => {
         e.preventDefault()
+        e.stopPropagation()
         close()
       }}
       aria-label={title}

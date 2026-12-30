@@ -388,6 +388,7 @@ function CredentialDialog({
       id="tokenArea109"
       onCancel={(e) => {
         e.preventDefault()
+        e.stopPropagation()
         close()
       }}
       onKeyDown={(e) => {
