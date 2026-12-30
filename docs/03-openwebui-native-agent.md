@@ -1,6 +1,6 @@
 # 03. Open WebUI Native 통합 Assistant
 
-현재 사내 적용본과 확인 범위는 [STATUS의 사내 적용본](STATUS.md#사내-적용본)에서 확인합니다. [71번 독립 앱](../standalone/README.md#windows-workflow)의 사내 주소 전환에는 관리 명령의 `-Workflow -UseExistingAddress` 옵션을 사용합니다. 사설 대역 밖에 고정된 사내 주소는 [등록 주소 조건](../standalone/README.md#사내망-범위-확인)을 따릅니다. 기존 Open WebUI 적용은 [현재 유지보수 절차](#ees-wrapper-maintenance)를 따릅니다. 아래 날짜별 블록은 당시 기록이므로 재실행하지 않습니다.
+현재 사내 적용본과 확인 범위는 [STATUS의 사내 적용본](STATUS.md#사내-적용본)에서 확인합니다. 이미 71번 앱을 쓰는 서버는 [`-Action UpdateWorkflow`](../standalone/README.md#workflow-update)로 갱신합니다. [첫 주소 전환](../standalone/README.md#workflow-handover)에는 `-Workflow -UseExistingAddress` 옵션을 사용합니다. 사설 대역 밖에 고정된 사내 주소는 [등록 주소 조건](../standalone/README.md#사내망-범위-확인)을 따릅니다. 기존 Open WebUI 적용은 [현재 유지보수 절차](#ees-wrapper-maintenance)를 따릅니다. 아래 날짜별 블록은 당시 기록이므로 재실행하지 않습니다.
 
 **과거 운영 수정 배포 준비(2026-11-02)** ‘새로 시작·대상 공장 선택’ 화면 제거는 [PR #111](https://github.com/knadalkim-a11y/team-agent-poc/pull/111)에서 최신 main90f9c1b와 통합한다. #112/90f9c1b는 작성 간격 수정만 포함하므로 운영 결함을 고친 배포본이 아니다. 사용자 해결 요청에 따라 통합 CI·병합 main CI·실제 프로그램 ZIP을 검증한 뒤 **정확한 새 SHA·ZIP 해시·적용/원복 블록을 같은 PR #111 본문에 제공**한다. 아래 날짜별 블록은 과거 실행 기록이며 다시 사용하지 않는다.
 
@@ -1610,11 +1610,12 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 #### 관리자 작업
 
-진입점은 기존 `manage-ees.ps1` 하나를 유지합니다. 일상 업데이트는 [Upgrade 안내](#ees-wrapper-upgrade), 수동 전달·복구는 [Apply/Restore 안내](#ees-wrapper-apply)를 사용하며, 구현 브랜치/PR과 main 반영 상태를 [STATUS](STATUS.md)에서 먼저 구분합니다.
+관리 명령은 [`manage-ees.ps1`](../scripts/manage-ees.ps1)에서 실행합니다. 71번 앱은 [서버 갱신](../standalone/README.md#workflow-update), 기존 Open WebUI는 [Upgrade](#ees-wrapper-upgrade)와 [Apply/Restore](#ees-wrapper-apply)를 참고하세요. 실제 적용 상태는 [STATUS](STATUS.md)에서 확인합니다.
 
 | 작업 | 동작·끝나는 조건 |
 |---|---|
-| 기존 Update | 래퍼 Git 갱신만 수행. 서버·프로그램을 자동 교체하지 않음 |
+| `Update` | Git 작업 폴더와 관리 도구만 갱신. 실행 중인 프로그램 유지 |
+| `UpdateWorkflow` | 등록된 71번 앱을 기존 주소에서 한 번 갱신. 종료 코드 `0`은 main과 일치, `2`는 정상 기동했으나 main과 다름, `1`은 실패 |
 | `Upgrade` | main CI 확인·래퍼 갱신·호환 프로그램 ZIP 다운로드/검증 후 Stop/검증 Backup/Apply/Start 실행. 이미 적용된 프로그램은 재시작 생략. [최초 준비·결과 안내](#ees-wrapper-upgrade) |
 | `Apply -Bundle <ZIP> -Commit <40자리 SHA> -CheckOnly` | 저장 설정·버전/의존성 요구·전달물·설치 경로와 적용 가능 여부를 읽어 표시. 앱 import·서버 중지·쓰기 없음 |
 | `Apply -Bundle <ZIP> -Commit <40자리 SHA>` | 서버가 종료됐음을 확인한 뒤 검증된 프로그램만 적용. 같은 커밋/해시이면 변경 없음. 자동 시작·health 대기 없음 |
@@ -2479,7 +2480,7 @@ GitHub Actions의 두 워크플로는 **Run workflow**를 눌러 직접 실행�
 이미 같은 main 커밋에 유효한 배포 ZIP이 있으면 다시 빌드할 필요가 없습니다. 사내 PowerShell은 기존 배포본을 적용하며 GitHub 검사를 시작하지 않습니다.
 
 - **기존 Native 전달 조건**은 현재 main과 실행 SHA 일치, 전체 검사 성공, 해당 실행의 `ees-program-<SHA>` 업로드 성공입니다. 성공한 실행의 **Summary → EES Workflow 사내 배포**에서 고정된 블록을 가져옵니다. 브랜치 실행과 Agent Pack 전용 실행에는 이 블록이 없습니다. 실행 중이거나 결과가 아직 없다면 사내에 적용 명령을 먼저 전달하지 않습니다.
-- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. [기존 주소용 배포 명령](../standalone/README.md#windows-workflow)은 전용 ZIP으로 전환할 때만 관리 도구를 한 번 갱신합니다. 이후에는 같은 `deploy.ps1`을 사용하며 실제 적용 버전은 `commit`으로 확인합니다. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
+- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. 이미 등록한 71번 앱은 기존 운영 계정으로 [`-Action UpdateWorkflow`](../standalone/README.md#workflow-update)를 실행하고 `commit`을 확인합니다. 이 명령을 지원하지 않는 도구만 처음 한 번 `-Action Update`로 갱신하세요. Open WebUI의 주소를 처음 넘길 때는 [`deploy.ps1` 전환 절차](../standalone/README.md#workflow-handover)를 따르세요. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
 - **수동 요청이 403으로 거절되면** 같은 요청을 반복하거나 서버의 토큰 권한을 늘리지 않습니다. 개발 담당자가 대상 SHA의 실행 여부와 권한을 확인합니다. 해당 검사 시작 요청만 실패했다면 서비스 교체는 시작하지 않았습니다.
 - 원본 Native와 EES 프런트엔드는 별도 환경에서 동시에 빌드합니다. 두 작업이 성공한 뒤 통합 검사를 진행합니다. 긴 시험 묶음은 서로 독립적인 모듈을 두 그룹으로 나눠 실행하고 한쪽이라도 실패하면 ZIP을 만들지 않습니다.
 - `EES delivery`는 main에서 부분 범위를 고르거나 프로그램 ZIP 포함을 해제하면 계획 단계에서 중단합니다.

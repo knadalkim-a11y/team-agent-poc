@@ -744,3 +744,25 @@ main > .notice[role='status'] {
 main > .notice[role='status'] button {
   pointer-events: auto;
 }
+main > .versionNotice {
+  top: auto;
+  /* Leave the graph's zoom and panel controls accessible. */
+  bottom: 56px;
+  gap: 8px;
+  background: var(--tint);
+  border-color: var(--control);
+}
+@media (max-width: 1100px) {
+  main > .versionNotice {
+    position: static;
+    order: 1;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    justify-content: center;
+    transform: none;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

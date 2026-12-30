@@ -695,12 +695,16 @@ def main():
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--commit")
     parser.add_argument("--latest-verified", action="store_true")
+    parser.add_argument("--existing-only", action="store_true")
     parser.add_argument("--prepared-release", help=argparse.SUPPRESS)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--summary", action="store_true")
     args = parser.parse_args()
     server = None
     try:
+        if args.existing_only and (not args.latest_verified or args.use_existing_address
+                                   or args.trust_registered_intranet or args.recover_native_stop):
+            raise Error("invalid_action")
         if args.use_existing_address and args.action != "upgrade":
             raise Error("invalid_action")
         if args.latest_verified and (args.action != "upgrade" or args.commit is not None):
@@ -717,11 +721,23 @@ def main():
                 raise Error("operator_busy")
             if args.action == "upgrade" and registry.get("customization", {}).get("pending"):
                 raise Error("program_incomplete")
-            server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout)
+            server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout,
+                              config=config)
+            if args.existing_only:
+                # Scheduled updates must never enter first-use setup or take over the Native address.
+                if registry.get("process"):
+                    raise Error("native_still_running")
+                if not (server.current() or {}).get("team"):
+                    raise Error("workflow_not_shared")
+                if not manager.states._safe(server.root / "data", exists=False).is_dir():
+                    raise Error("workflow_data_missing")
             result = server.run(args.action, config, args.commit, handover=args.use_existing_address,
                                 trust_registered=args.trust_registered_intranet,
                                 recover_stop=args.recover_native_stop, latest_verified=args.latest_verified,
                                 prepared=args.prepared_release)
+        if args.existing_only and (not result["running"] or result["address"] != "existing"):
+            raise Error("workflow_not_running")
+        pending = args.existing_only and result["commit"] != result["main"]
         if args.summary:
             where = "address=existing" if result["address"] == "existing" else "url=" + result["url"]
             if server.native_exit:
@@ -732,11 +748,12 @@ def main():
                 where += " changed=" + str(result["changed"]).lower()
             if "restart" in result:
                 where += f" restart={result['restart']} reason={result['reason']} backup=verified"
-            print("EES result=ok edition={} commit={} running={} {}".format(
-                result["edition"], (result["commit"] or "-")[:12], str(result["running"]).lower(), where))
+            outcome = "pending" if pending else "ok"
+            print("EES result={} edition={} commit={} running={} {}".format(
+                outcome, result["edition"], (result["commit"] or "-")[:12], str(result["running"]).lower(), where))
         else:
             print(json.dumps(result))
-        return 0
+        return 2 if pending else 0
     except ReloadOperator as reload:
         # A new process imports the verified wrapper and rechecks the selection.
         # No download or shutdown has started. Never repeat a failed deploy.

@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    'import.meta.env.EES_WORKFLOW_SHA': JSON.stringify(process.env.GITHUB_SHA || ''),
+  },
   publicDir: false,
   envDir: false,
   server: {

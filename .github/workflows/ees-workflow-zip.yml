@@ -50,6 +50,8 @@ jobs:
           with tempfile.TemporaryDirectory() as stage:
               digest = archive.unpack(outer, Path(stage), sha)
               archive.verify(Path(stage), sha, digest)
+      - name: Check the non-interactive update script with a simulated Windows operator
+        run: python -B -m unittest discover -s tests -p test_ees_deploy_script.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.ref == 'refs/heads/main'
         with:
@@ -64,8 +66,20 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
           ### 71번 앱 ZIP · 전체 CI 생략
 
-          이 실행은 Windows 앱 ZIP만 만들고 파일 목록과 해시를 확인합니다.
-          성공 후 기존 사내 PC에서 작업을 저장하고 배포 계정으로 아래 명령을 실행하세요.
+          **기존 71번 앱 갱신** · 실행 성공 후 팀의 작업을 저장하고 기존 Windows 운영 계정으로 실행하세요.
+
+          `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:USERPROFILE\team-agent-poc\scripts\manage-ees.ps1" -Action UpdateWorkflow`
+
+          구형 도구라면 처음 한 번만 위 명령 끝을 `-Action Update`로 바꿔 도구를 갱신한 뒤 원래 명령을 실행하세요.
+          서버에서는 `-File` 뒤에 실제 절대 경로를 지정하세요. 운영 계정의 프로필과 저장된 인증을 사용합니다.
+          종료 코드 0은 main 일치, 2는 정상 기동했지만 main과 다름, 1은 실패입니다.
+          `commit`을 이번 배포의 `${{ github.sha }}` 앞 12자리와 대조하세요. `elapsed_ms`는 갱신 시간입니다.
+
+          파일 목록·해시와 무인 갱신 명령을 검사합니다. 실제 서버 적용과 전체 CI는 별도입니다.
+
+          <details>
+          <summary>Open WebUI에서 처음 전환할 때만 사용</summary>
+
           처음 한 번만 관리 도구를 갱신하고 이후에는 기존 deploy.ps1로 적용합니다.
 
           ```powershell
@@ -82,4 +96,5 @@ jobs:
 
           배포 시점에 main에서 준비된 최신 71번 앱을 적용합니다. 기존 주소에서 잠시 연결이 끊길 수 있습니다.
           마지막 줄의 `result=ok`, `running=true`, `address=existing`과 실제 적용된 `commit`을 확인하세요.
+          </details>
           EES

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 71번 서버 갱신 명령과 새 버전 알림
+
+기존 Windows 서버에서 [`-Action UpdateWorkflow`](standalone/README.md#workflow-update)를 한 번 호출하면 추가 입력 없이 71번 앱을 갱신한다. 실행 버전과 소요 시간을 출력하고, 종료 코드로 최신 반영·버전 차이·실패를 구분한다. 로그인한 팀원은 새 버전 안내에서 작업을 저장한 뒤 화면을 갱신할 수 있다. [점검 결과와 시간 측정 범위](evals/standalone-71-20261220.md#script-update)
+
 ## 2026-12-30 · 71번 Windows 앱 단독 배포
 
 [71번 ZIP](standalone/README.md#windows-workflow)을 수동으로 만들 수 있다. 전체 검사는 별도 선택으로 유지한다. 사내 PC에서는 처음 한 번만 관리 도구를 갱신하고 기존 명령으로 최신 71번 앱을 적용한다.

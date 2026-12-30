@@ -139,11 +139,70 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(repair, (self.old, self.selected))
             self.server.restart = "graceful"
 
-    def latest(self, receipt):
+    def latest(self, receipt, *, handover=True):
         self.mock(self.server, "latest", return_value=(None, {"source_commit": receipt["commit"]}, HEAD, HEAD))
         self.mock(self.server, "acquire", return_value=receipt)
         self.mock(self.server, "check_snapshot")
-        return self.server.run("upgrade", self.config, None, handover=True, latest_verified=True)
+        return self.server.run("upgrade", self.config, None, handover=handover, latest_verified=True)
+
+    def test_script_reuses_saved_team_without_native_handover(self):
+        self.probe.side_effect = None
+        self.probe.return_value = None
+        result = self.latest(self.new, handover=False)
+        self.assertEqual(self.server.acquire.call_args.args[3], self.address)
+        self.assertEqual(self.steps, ["verify", "stop", "backup", "start"])
+        self.assertEqual(control.read(self.earlier), self.old)
+        self.assertEqual((result["address"], result["commit"], result["running"]), ("existing", HEAD, True))
+        self.assertFalse(self.latest(self.new, handover=False)["changed"])
+        self.assertEqual(self.steps, ["verify", "stop", "backup", "start"])
+
+    def script(self, registry, *options):
+        self.mock(control.manager.states, "load_config", return_value=self.config)
+        self.mock(control.manager, "read_registry", return_value=registry)
+        self.mock(control, "Workflow", return_value=self.server)
+        argv = ["operator", "upgrade", "--config", "unused", "--latest-verified", "--existing-only",
+                "--summary", *options]
+        with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO) as output:
+            code = control.main()
+        self.assertNotIn(self.address["host"], output.getvalue())
+        return code, output.getvalue()
+
+    def test_script_rechecks_registration_before_selection_even_after_operator_reload(self):
+        select = self.mock(self.server, "latest", side_effect=AssertionError("unexpected deployment"))
+        idle = {"phase": "idle"}
+        for registry, flags, reason in (
+            ({"phase": "busy"}, [], "operator_busy"),
+            (dict(idle, customization={"pending": {"step": 1}}), [], "program_incomplete"),
+            (dict(idle, process={"pid": 123}), [], "native_still_running"),
+            (idle, ["--use-existing-address"], "invalid_action"),
+        ):
+            code, line = self.script(registry, *flags)
+            self.assertEqual(code, 1)
+            self.assertIn("code=" + reason, line)
+        self.write_active({k: v for k, v in self.old.items() if k != "team"})
+        self.assertIn("code=workflow_not_shared", self.script(idle)[1])
+        self.server.active.unlink()
+        self.assertIn("code=workflow_not_shared", self.script(idle, "--prepared-release", HEAD)[1])
+        self.write_active(self.old)
+        (self.root / "data").rmdir()
+        self.assertIn("code=workflow_data_missing", self.script(idle)[1])
+        select.assert_not_called()
+        self.assertFalse(self.steps)
+
+    def test_script_uses_full_commit_for_pending_and_reports_unchanged_without_restart(self):
+        self.probe.side_effect = None
+        self.probe.return_value = None
+        other = OLDER[:12] + ("b" if OLDER[12] != "b" else "a") * 28
+        self.mock(self.server, "latest", side_effect=[
+            (None, {"source_commit": OLDER}, OLDER, current) for current in (other, OLDER)])
+        self.mock(self.server, "acquire", return_value=self.old)
+        self.mock(self.server, "check_snapshot")
+        for expected, status in ((2, "pending"), (0, "ok")):
+            code, line = self.script({"phase": "idle"})
+            self.assertEqual(code, expected, line)
+            self.assertIn(f"result={status} edition=71 commit={OLDER[:12]} running=true address=existing", line)
+            self.assertIn("changed=false", line)
+        self.assertFalse(self.steps)
 
     def test_unavailable_service_upgrade_preserves_data_and_rollback(self):
         result = self.latest(self.new)

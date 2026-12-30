@@ -5,7 +5,7 @@ Settings and data stay outside Git. ApplyDemo is retired and cannot register dem
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Init', 'Update', 'Upgrade', 'ApplyDemo', 'Status', 'Diagnose', 'ProbeImports', 'Plan', 'Prepare', 'Deploy', 'Rollback', 'Start', 'Stop', 'Backup', 'Apply', 'Restore')]
+    [ValidateSet('Init', 'Update', 'UpdateWorkflow', 'Upgrade', 'ApplyDemo', 'Status', 'Diagnose', 'ProbeImports', 'Plan', 'Prepare', 'Deploy', 'Rollback', 'Start', 'Stop', 'Backup', 'Apply', 'Restore')]
     [string]$Action,
     [string]$Config = (Join-Path $env:LOCALAPPDATA 'EES-Agent-POC\deployment\config.json'),
     [string]$SourcePython,
@@ -40,6 +40,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$updateWorkflow = $Action -eq 'UpdateWorkflow'
+if ($updateWorkflow) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Action', 'Config', 'HealthTimeout')) {
+            throw 'UpdateWorkflow only accepts Config and HealthTimeout.'
+        }
+    }
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+}
 if ($LatestVerified -and (-not $Workflow -or $Action -ne 'Upgrade' -or $PSBoundParameters.ContainsKey('Commit'))) {
     throw 'LatestVerified requires Upgrade -Workflow without Commit.'
 }
@@ -150,6 +159,26 @@ if (-not $operatorPython -or -not (Test-Path -LiteralPath $operatorPython -PathT
     throw 'The registered Python environment is unavailable. Preserve its uv cache and inspect the existing installation.'
 }
 $pythonOptions = @('-I', '-B')
+if ($updateWorkflow) {
+    # The controller checks the saved team under the deployment lock, including after reloading.
+    $options = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_workflow_control.py'), 'upgrade',
+        '--config', $Config, '--latest-verified', '--existing-only', '--summary')
+    if ($HealthTimeout) { $options += @('--timeout', "$HealthTimeout") }
+    $result = $null
+    & $operatorPython @options | ForEach-Object { $result = $_ }
+    $code = $LASTEXITCODE
+    # An interpreter or argument error can also exit 2. Only a confirmed deployment is pending.
+    $expected = @{0='ok'; 2='pending'}
+    $confirmed = ' edition=71 commit=[0-9a-f]{12} running=true address=existing main=[0-9a-f]{12} changed=(true|false)( |$)'
+    if (!$expected.ContainsKey($code) -or $result -cnotmatch ('^EES result=' + $expected[$code] + $confirmed)) {
+        $code = 1
+        if (!$result -or $result -cnotmatch '^EES result=failed edition=71 ') {
+            $result = 'EES result=failed edition=71 stage=operator code=missing_confirmation'
+        }
+    }
+    Write-Output "$result elapsed_ms=$($timer.ElapsedMilliseconds)"
+    exit $code
+}
 if ($Workflow) {
     $workflowAction = if ($ReturnToNative) { 'return-native' } else { $Action.ToLowerInvariant() }
     $workflowArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_workflow_control.py'), $workflowAction, '--config', $Config)
