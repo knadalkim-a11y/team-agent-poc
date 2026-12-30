@@ -136,6 +136,51 @@
   gap: 12px;
   margin-left: auto;
 }
+.wb76 .direct109 .under108 .attach109.light108 {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 0;
+}
+.wb76 .direct109 .fileTrial109 {
+  padding: 8px 14px 12px;
+  margin-block: 6px;
+  border-radius: 10px;
+  color: var(--text108);
+  background: var(--shade);
+  border: 1px solid var(--soft);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.wb76 .direct109 .fileTrial109 [role='status'] {
+  flex: 1 1 175px;
+  min-width: 0;
+}
+.wb76 .direct109 .fileTrial109 small {
+  margin-left: 10px;
+  color: var(--muted108);
+  font-family: var(--mono108);
+}
+.wb76 .direct109 .fileTrial109 p.hint109 {
+  margin: 2px 0 0;
+}
+.wb76 .direct109 .parts109 {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--muted108);
+  font-size: 0.9rem;
+}
+.wb76 .direct109 .parts109 label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  min-width: 0;
+}
+.wb76 .direct109 .parts109 input {
+  max-width: 146px;
+}
 .wb76 .direct109 :is(.scheme109, .summary109) {
   color: var(--muted108);
   font-size: 0.85rem;

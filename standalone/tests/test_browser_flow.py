@@ -278,25 +278,26 @@ def test_file_service_in_browser(app, provider):
     server.start()
     page.reload()
     page.locator(".app").wait_for()
+    # Reopen a saved relative-path tool from before inline POST registration.
+    submit_fixture(
+        page,
+        "api_save",
+        api={
+            "service_id": sid,
+            "method": "POST",
+            "url": "/analyze",
+            "name": "문서 내용 조회",
+            "purpose": "문서 내용 조회",
+            "inputs": [{"name": "file", "label": "원본 파일", "in": "file", "type": "array", "required": True}],
+            "fields": [{"path": key, "label": key} for key in ("code", "report")],
+            "result_path": "items",
+        },
+    )
+    page.reload()
+    page.locator(".app").wait_for()
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
-    button(page, "서비스 경로로 등록", ".reg-bar")
-    button(page, "표 붙여넣기")
-    field(page, "열 이름과 시험용 행", "code\treport\nE104\t설비 조치")
-    field(page, "목록이 담긴 위치", "items")
-    button(page, "입력과 결과 설정")
-    field(page, "API 이름", "문서 내용 조회")
-    field(page, "요청 경로", "/analyze")
-    page.get_by_label("요청 방식", exact=True).select_option("FILE")
-    button(page, "요청 미리보기")
-    expect(page.locator(".reg-result")).to_contain_text("POST")
-    screenshot(page, "flow-file-register")
-    button(page, "목록에 등록")
-    button(page, "등록 목록 보기")
     expect(page.locator(".toolLibrary")).to_contain_text("문서 내용 조회")
-    api = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "문서 내용 조회")
-    assert api["inputs"][0]["in"] == "file" and not hits
+    assert not hits
     space(page, "guide")
     procedure_action(page, "절차 등록")
     button(page, "목록으로 입력", ".onboard101")

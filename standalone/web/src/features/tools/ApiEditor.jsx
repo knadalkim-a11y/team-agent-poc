@@ -2,7 +2,7 @@ import Direct109 from './Direct109.jsx'
 import Http101 from './Http101.jsx'
 import FileRegistration99 from './FileRegistration99.jsx'
 import ApiRegistration from './Registration.jsx'
-import { fileRequest, prepare, saveOperation } from './registration.js'
+import { prepare, saveOperation } from './registration.js'
 import { useState, useRef } from 'react'
 import {
   ArrowRight,
@@ -128,7 +128,6 @@ export default function ApiEditor({
       },
   )
   const [selecting, select] = useState(false)
-  const [other, setOther] = useState(false)
   const [relative, useRelativeForm] = useState(false)
   const [example, inspectLocal] = useState(null)
   const [values, input] = useState(current?.test_values || {})
@@ -190,15 +189,6 @@ export default function ApiEditor({
     })
     select(false)
     scroller.current?.scrollTo({ top: 0 })
-  }
-  const openFile = (op) => {
-    setOther(true)
-    open({
-      ...op,
-      ...fileRequest(),
-      service_id: fileServices.find((s) => s.id === op.service_id)?.id || '',
-      body_required: undefined,
-    })
   }
   const pickGroup = (group) => {
     patch({ result_path: group.path, fields: mappedColumns(group.columns, form.fields) })
@@ -296,7 +286,7 @@ export default function ApiEditor({
       />
     )
   }
-  if (!other && !relative && !testing && (!current || current?.http101)) {
+  if (!relative && (!testing || (file && current?.request_settings)) && (!current || current?.http101)) {
     const Register = (!current || current.request_settings) && !action.demo101 ? Direct109 : Http101
     return (
       <Register
@@ -332,11 +322,10 @@ export default function ApiEditor({
           request.setError('')
           useRelativeForm(true)
         }}
-        file={openFile}
       />
     )
   }
-  if (!other && !current?.inputs?.some((p) => p.in === 'file')) {
+  if (!current?.inputs?.some((p) => p.in === 'file')) {
     const restore = () => inspectLocal(null)
     const showSample = async (op) => {
       if (locks.pending) return
@@ -369,7 +358,6 @@ export default function ApiEditor({
             }
           />
         )}
-        openOther={openFile}
       />
     )
   }
@@ -521,21 +509,10 @@ export default function ApiEditor({
                     <div className="live-address">
                       <Select
                         label="요청 방식"
-                        value={file ? 'FILE' : form.method}
-                        options={[...methods, ['FILE', '파일 POST']]}
+                        value={form.method}
+                        options={methods}
                         disabled={!!current}
-                        onChange={(method) =>
-                          method === 'FILE'
-                            ? openFile(form)
-                            : patch({
-                                method,
-                                inputs: file
-                                  ? form.inputs
-                                      .filter((f) => f.in !== 'file')
-                                      .map((f) => ({ ...f, in: 'query' }))
-                                  : form.inputs,
-                              })
-                        }
+                        onChange={(method) => patch({ method })}
                       />
                       <input
                         aria-label="요청 경로"

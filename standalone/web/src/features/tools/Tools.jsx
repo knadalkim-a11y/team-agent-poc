@@ -411,7 +411,11 @@ function ToolOverview({ tool, tab, entry, linked, op, pin, setPin, admin, edit, 
         </div>
         {info && <p className="introText88">{info}</p>}
       </div>
-      <Bench op={tool} {...{ trial, setTrial, allowed: allow }} />
+      <Bench
+        op={tool}
+        {...{ trial, setTrial, allowed: allow }}
+        testFile={admin && tool.request_settings ? edit : undefined}
+      />
       {stale && <p>선택했던 사용 위치가 변경됐습니다. 아래에서 현재 연결을 확인하세요.</p>}
       <Locations
         tool={tool}

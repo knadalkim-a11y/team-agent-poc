@@ -103,7 +103,7 @@ export function ResponseColumns({ op }) {
   )
 }
 import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
-export default function Bench({ op, trial, setTrial, allowed }) {
+export default function Bench({ op, trial, setTrial, allowed, testFile }) {
   const { bridge, launch } = useWork()
   const prior = allowed && benchState(bridge, op)
   const [values, set] = useState(() => prior?.values || sampleValues(op)),
@@ -271,8 +271,7 @@ export default function Bench({ op, trial, setTrial, allowed }) {
       </>
     )
   }
-  // An external upload needs a run, an uploader and a confirmed destination.
-  // A text/JSON trial input here cannot meet those requirements.
+  // Trial files live only in the direct POST editor, never in shared bench state.
   if (hasFileInput(op))
     return (
       <>
@@ -289,11 +288,28 @@ export default function Bench({ op, trial, setTrial, allowed }) {
                   <b>{p.label || p.name}</b> <small>{p.required ? '필수' : '선택'}</small>
                 </div>
                 <div className="paramHint101">
-                  <code>{p.wire_name || p.name}</code> · {p.in === 'file' ? '원본 파일' : '폼 본문'}
+                  <code>{p.wire_name || p.name}</code> ·{' '}
+                  {p.in === 'file'
+                    ? '원본 파일'
+                    : p.in === 'query'
+                      ? '주소 조건'
+                      : op.request_settings
+                        ? 'JSON 본문'
+                        : '폼 본문'}
                 </div>
               </div>
             ))}
-            <p>업무 절차에 연결한 뒤 시험 실행이나 실제 수행에서 파일을 첨부하고 전송을 확인하세요.</p>
+            {op.request_settings?.json_part && (
+              <p>
+                JSON 전송 이름 <code>{op.request_settings.json_part}</code>
+              </p>
+            )}
+            {testFile && (
+              <button type="button" className="btn" onClick={testFile}>
+                파일로 시험 호출
+              </button>
+            )}
+            <p>업무 절차를 수행할 때마다 파일을 선택하고 전송을 확인하세요.</p>
           </section>
           <div className="connect88" aria-hidden="true">
             <i>

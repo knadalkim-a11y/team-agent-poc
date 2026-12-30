@@ -9,8 +9,10 @@ from playwright.sync_api import expect
 from ees.starters import _inspection, _procedures
 
 from .legacy_workbooks import upgrade_legacy_browser
-from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot
+from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
 from .test_browser import app as app
+from .test_file_probe109 import parts
+from .test_file_probe109 import receiver as receiver
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
 
@@ -80,62 +82,138 @@ def test_reopen_uploaded_workbook_at_human_review(app):
     assert done["id"] == active["id"] and done["status"] == "completed"
 
 
-@pytest.mark.parametrize("direct", [True, False])
-def test_file_registration_needs_only_a_multipart_field(app, provider, direct, tmp_path):
-    from .test_browser import open_76
-
+def start_direct_post(app, receiver):
     page, server = app
-    base, hits = provider
-    sid = open_76(page, server, base)
-    if direct:
-        server.env["EES_WORK_API_SERVICES"] = json.dumps(
-            {sid: {"base_url": base, "file_read_paths": ["/analyze"]}}
-        )
-        server.start()
-        page.reload()
+    page.set_viewport_size({"width": 1366, "height": 820})
+    login(page, ADMIN, server.password)
+    space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
+    page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
+    address = page.get_by_label("HTTP 전체 주소", exact=True)
+    address.fill(receiver.url)
+    button(page, "토큰 등록")
+    page.get_by_label("서비스 토큰", exact=True).fill(receiver.token)
+    page.get_by_role("radio", name="조회 전용", exact=True).check()
+    button(page, "연결", ".simpleToken")
+    expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
+    return page, server, address
+
+
+def test_add_file_to_existing_post_creates_new_version(app, receiver):
+    page, _, _ = start_direct_post(app, receiver)
+    page.get_by_label("요청 본문 JSON", exact=True).fill('{"count":3}')
+    button(page, "시험 호출")
+    button(page, "도구로 저장")
+    name = "등록된 자료 조회"
+    page.get_by_label("도구 이름", exact=True).fill(name)
+    button(page, "저장", ".save108")
+    button(page, "도구 보기", ".saved108")
+    (before,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
+    assert before["version"] == 1 and all(p["in"] != "file" for p in before["inputs"])
+    button(page, "명세 관리")
+    page.get_by_label("첨부할 파일", exact=True).set_input_files(
+        {"name": "자료.txt", "mimeType": "text/plain", "buffer": b"from file"}
+    )
+    expect(page.locator(".fileTrial109")).to_contain_text("연결된 판을 유지")
+    button(page, "파일 시험 전송")
+    button(page, "수정 내용 저장")
+    button(page, "변경 저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text(name)
+    (after,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
+    assert after["id"] == before["id"] and after["version"] == 2 and after["inputs"][0]["in"] == "file"
+    first, second = receiver.hits
+    sent = parts(second[-2], second[-1])
+    assert sent["file"].get_payload(decode=True) == b"from file"
+    assert json.loads(sent["payload"].get_payload(decode=True)) == json.loads(first[-1]) == {"count": 3}
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, tmp_path):
+    page, server, address = start_direct_post(app, receiver)
+    expect(page.get_by_role("button", name="파일 API 등록", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="파일 첨부", exact=True)).to_be_visible()
+    picker = page.get_by_label("첨부할 파일", exact=True)
+    opaque = b"\x00\xffopaque-file\r\n"
+    sample = {"name": "문서.bin", "mimeType": "application/octet-stream", "buffer": opaque}
+    picker.set_input_files(sample)
+    expect(page.locator(".fileTrial109")).to_contain_text("문서.bin")
+    button(page, "첨부 해제")
+    expect(page.get_by_role("button", name="시험 호출", exact=True)).to_be_visible()
+    picker.set_input_files(sample)
+    expect(address).to_have_value(receiver.url)
+    expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
+    assert not receiver.hits
+    expect(page.get_by_label("파일 전송 이름", exact=True)).not_to_be_visible()
+    screenshot(page, "inline-file")
+    limit = 30 * 1024 * 1024
     if direct:
-        button(page, "요청 설정", ".direct109")
-        button(page, "파일 API 등록", ".direct109")
-    else:
-        button(page, "상세 등록", ".direct109")
-        button(page, "파일 API", ".reg-bar")
-    name = "문서 접수 확인"
-    editor = page.locator(".register-work")
-    expect(editor).to_contain_text("multipart/form-data")
-    expect(editor).not_to_contain_text("설비 ID")
-    expect(editor).not_to_contain_text("점검표")
-    editor.get_by_label("서비스", exact=True).select_option(sid)
-    page.get_by_label("API 이름", exact=True).fill(name)
-    page.get_by_label("요청 경로", exact=True).fill("/analyze")
-    part = page.get_by_label("파일 전송 이름", exact=True)
-    expect(part).to_have_value("file")
-    part.fill("sourceFile")
-    button(page, "요청 미리보기", ".register-work")
-    expect(page.locator(".reg-result")).to_contain_text("POST")
-    screenshot(page, "generic-file-api")
-    button(page, "목록에 등록", ".register-work")
-    expect(editor).to_contain_text("등록 완료")
-    (api,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
-    assert api["method"] == "POST" and api["service_id"] == sid and api["url"] == "/analyze"
-    assert not api.get("fileMode99") and not api["fields"]
-    (part,) = api["inputs"]
-    assert part["in"] == "file" and part["wire_name"] == "sourceFile"
-    assert not hits and not inspect(page, "graph")["runs"]
+        original = tmp_path / "시험자료.bin"
+        with original.open("wb") as data:
+            data.write(b"\xfftest-file-30")
+            data.truncate(limit + 1)
+        picker.set_input_files(original)
+        expect(page.locator(".problem108")).to_contain_text("30 MB")
+        expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
+        with original.open("r+b") as data:
+            data.truncate(limit)
+        picker.set_input_files(original)
+        expect(page.locator(".fileTrial109")).to_contain_text("30.0 MB")
+    field_name = "file" if direct else "sourceFile"
+    metadata = {"params": {"team": "QA"}, "fields": ["a", "b"]}
     if not direct:
-        button(page, "등록 목록 보기", ".register-work")
-        panel = page.locator(".toolPanel")
-        expect(panel).to_contain_text("sourceFile")
-        expect(panel).to_contain_text("multipart/form-data")
-        expect(panel).not_to_contain_text("점검표")
-        assert not hits
+        if not page.get_by_label("파일 전송 이름", exact=True).is_visible():
+            button(page, "요청 설정")
+        page.get_by_label("파일 전송 이름", exact=True).fill(field_name)
+        page.get_by_label("요청 본문 JSON", exact=True).fill(json.dumps(metadata))
+        page.get_by_label("JSON 전송 이름", exact=True).fill("info")
+        screenshot(page, "inline-file-json")
+    assert not receiver.hits
+    button(page, "파일 시험 전송")
+    expect(page.locator(".reportHead108")).to_contain_text("200 OK", timeout=30000)
+    assert len(receiver.hits) == 1
+    _, auth, _, _, kind, body = receiver.hits[0]
+    assert auth
+    if direct:
+        assert original.read_bytes() in body and body.count(b"Content-Disposition: form-data") == 1
+        assert b'name="file"' in body
+    else:
+        sent = parts(kind, body)
+        assert sent[field_name].get_payload(decode=True) == opaque
+        assert json.loads(sent["info"].get_payload(decode=True)) == metadata
+        button(page, "보낸 요청")
+        expect(page.locator(".requestWire109")).to_contain_text("QA")
+        expect(page.locator(".requestWire109")).not_to_contain_text(receiver.token)
+        button(page, "표로 보기")
+    screenshot(page, "inline-file-result")
+    name = "문서 접수 확인"
+    button(page, "도구로 저장")
+    page.get_by_label("도구 이름", exact=True).fill(name)
+    button(page, "저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text(name)
+    (api,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
+    assert api["method"] == "POST" and api["url"] == receiver.url
+    assert api["inputs"][0]["wire_name"] == field_name and api["inputs"][0]["in"] == "file"
+    assert (
+        "문서.bin" not in str(api)
+        and "시험자료.bin" not in str(api)
+        and receiver.token not in str(api) + page.content()
+    )
+    assert len(receiver.hits) == 1 and not inspect(page, "graph")["runs"]
+    if not direct:
+        button(page, "도구 보기", ".saved108")
+        expect(page.locator(".toolPanel")).to_contain_text("sourceFile")
+        button(page, "파일로 시험 호출", ".toolPanel")
+        expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
+        expect(page.locator(".fileTrial109")).not_to_contain_text("문서.bin")
+        expect(address).to_have_value(receiver.url)
+        assert len(receiver.hits) == 1
         return
 
-    # The direct "use in work" shortcut must work even with no response fields.
-    button(page, "작업에서 사용", ".register-work")
+    receiver.hits.clear()
+    button(page, "업무 절차에 연결", ".saved108")
+    page.get_by_label("새 절차 이름", exact=True).fill("문서 접수 검증")
+    button(page, "새 절차에서 사용", ".place108")
     expect(page.locator(".task-pane")).to_contain_text(name)
-    page.locator(".toolbar79 h1 button").click()
-    page.get_by_label("절차 이름", exact=True).fill("문서 접수 검증")
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".toolbar79")
@@ -147,7 +225,6 @@ def test_file_registration_needs_only_a_multipart_field(app, provider, direct, t
     expect(panel).to_contain_text("파일 첨부 대기")
     field = panel.locator(".fileField78")
     expect(field).to_contain_text("모든 형식 · 파일당 30 MB 이하")
-    limit = 30 * 1024 * 1024
     original = tmp_path / "문서.bin"
     with original.open("wb") as data:
         data.write(b"\x00\xffopaque-file\r\n")
@@ -156,7 +233,7 @@ def test_file_registration_needs_only_a_multipart_field(app, provider, direct, t
     picker.set_input_files(original)
     expect(field.get_by_role("alert")).to_contain_text("30 MB")
     expect(field.get_by_role("button", name="회차에 첨부")).to_have_count(0)
-    assert not hits
+    assert not receiver.hits
 
     with original.open("r+b") as data:
         data.truncate(limit)
@@ -164,13 +241,13 @@ def test_file_registration_needs_only_a_multipart_field(app, provider, direct, t
     with page.expect_response(server.origin + "/api/files", timeout=30000) as upload:
         button(page, "회차에 첨부", ".unitPanel84")
     assert upload.value.ok
-    expect(panel.locator(".hold84").filter(has_text="문서.bin")).to_contain_text("/analyze")
-    assert not hits
+    expect(panel.locator(".hold84").filter(has_text="문서.bin")).to_contain_text("/documents/read")
+    assert not receiver.hits
     button(page, "원본 파일 전송", ".unitPanel84")
     expect(panel).to_contain_text("시험 완료", timeout=30000)
-    ((path, _, body),) = hits
-    assert path == "/ems/analyze" and original.read_bytes() in body
-    assert b'name="sourceFile"' in body and body.count(b"Content-Disposition: form-data") == 1
+    ((path, auth, _, _, _, body),) = receiver.hits
+    assert auth and path == "/documents/read" and original.read_bytes() in body
+    assert b'name="file"' in body and body.count(b"Content-Disposition: form-data") == 1
 
 
 def center(el):

@@ -15,7 +15,7 @@ from .. import credentials, training
 from . import attachments
 from .api_constraints import accepts as valid_input
 from .api_constraints import matches as _matches
-from .authoring import WorkflowError
+from .authoring import WorkflowError, _value
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -550,17 +550,26 @@ def is_read(operation):
     )
 
 
-def authorize_service(operation, actor):
+def authorize_service(operation, actor, *, file_trial=False):
+    upload = attachments.analysis(operation)
+    direct_upload = upload and bool(operation.get("request_settings"))
+    if file_trial:
+        if _value(actor, "role") != "admin":
+            fail("admin_required", "관리자만 파일 전송을 시험할 수 있습니다.")
+        if not direct_upload:
+            fail("file_invalid", "파일을 보내는 HTTP 도구의 POST 요청을 확인하세요.")
     if training.local_operation(operation):
         # Catalog ACLs and pinned versions have already been checked. Local
         # providers never consult external credentials or a host registry.
         return {}
     config, target = _configured_target(operation["service_id"], operation["url"], actor, operation)
     if isinstance(config, credentials.Route):
-        if config.read != is_read(operation):
+        # _configured_target has matched the actor, exact method, origin and
+        # fixed path. A normal POST permission cannot authorize file delivery.
+        if config.read != (is_read(operation) or upload):
             fail("post_read_forbidden", "등록한 조회·변경 구분이 운영자가 허용한 방식과 다릅니다.")
-        if attachments.analysis(operation):
-            fail("file_service_unconfigured", "파일 전송에는 별도 승인된 연결을 사용하세요.")
+        if upload and not (direct_upload and (file_trial or config.file_read)):
+            fail("file_service_unconfigured", "도구 등록에서 파일을 첨부해 먼저 시험 호출하세요.")
         return config
     if operation.get("read_only_post"):
         paths = config.get("post_read_paths")
@@ -576,16 +585,22 @@ def authorize_service(operation, actor):
             )
         ):
             fail("post_read_forbidden", "운영자가 이 서비스의 조회용 POST 경로를 허용해야 합니다.")
-    if attachments.analysis(operation):
+    if upload:
         # A name, API editor permission or a generic POST grant cannot turn a
         # change endpoint into a file reader. Operators explicitly list reads.
         paths = config.get("file_read_paths")
+        # _configured_target already pins the origin and base path. Match
+        # only its exact approved suffix, independently of query arguments.
+        endpoint = urlsplit(target).path or "/"
+        base = urlsplit(config["base_url"]).path.rstrip("/")
         if (
             not isinstance(paths, list)
-            or operation["url"] not in paths
+            or not any(
+                isinstance(path, str) and path.startswith("/") and endpoint == base + path for path in paths
+            )
             or operation["service_id"] not in _registry()
         ):
-            fail("file_service_unconfigured", "운영자가 조회 전용 파일 분석 경로를 허용해야 합니다.")
+            fail("file_service_unconfigured", "운영자가 조회 전용 파일 전송 경로를 허용해야 합니다.")
     return config
 
 
@@ -593,16 +608,24 @@ def prepare_request(operation, arguments, actor):
     return _target(operation, arguments, authorize_service(operation, actor), actor)
 
 
-async def invoke_analysis(operation, arguments, actor, files, outputs):
-    config = authorize_service(operation, actor)
-    if not attachments.analysis(operation) or not files:
-        fail("file_invalid", "원본 파일과 분석 API를 확인하세요.")
+async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=False):
+    if not attachments.analysis(operation) or not files or (trial and len(files) != 1):
+        fail("file_invalid", "전송할 파일과 API를 확인하세요.")
+    config = authorize_service(operation, actor, file_trial=trial)
+    part = attachments.file_field(operation)
+    # Only a run has a file reference. A one-use probe gets the actual file
+    # separately and never accepts an attachment id in the input arguments.
+    if not isinstance(arguments, dict) or (part["name"] in arguments) == trial:
+        fail("api_arguments_invalid", "파일 첨부와 API 입력 항목을 확인하세요.")
     other = [f for f in operation["inputs"] if f["in"] != "file"]
-    values = {f["name"]: arguments[f["name"]] for f in other if f["name"] in arguments}
-    origin, method, path, headers, _, secrets = _target({**operation, "inputs": other}, values, config, actor)
-    headers["Content-Type"], body = attachments.multipart(operation, arguments, files)
-    status, raw = await asyncio.to_thread(_exchange, origin, method, path, headers, body)
-    return _project_response(operation, outputs, method, status, raw, secrets, {})
+    values = {k: v for k, v in arguments.items() if k != part["name"]}
+    origin, method, path, headers, data, secrets = _target({**operation, "inputs": other}, values, config, actor)
+    headers["Content-Type"], body = attachments.multipart(
+        operation, values, files, json_body=data if operation.get("request_settings") else None
+    )
+    return await _send(
+        operation, outputs, (origin, method, path, headers, body, secrets), {}, discover=trial, trial=trial
+    )
 
 
 def _trial_error(raw, secrets):
@@ -703,6 +726,19 @@ async def invoke_http(
             ):
                 fail("api_service_config_invalid", "서비스 추적 헤더 설정을 확인해 주세요.")
             headers[header] = correlation_id
+    return await _send(
+        operation,
+        outputs,
+        (origin, method, path, headers, data, secrets),
+        observation,
+        discover=discover,
+        trial=trial,
+    )
+
+
+async def _send(operation, outputs, request, observation, *, discover, trial):
+    """Both JSON and multipart requests share transport limits and response redaction."""
+    origin, method, path, headers, data, secrets = request
     options = operation.get("request_settings", {})
     timeout = options.get("timeout")
     if timeout is not None and (type(timeout) is not int or not 1 <= timeout <= 90):

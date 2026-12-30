@@ -12,7 +12,8 @@ from copy import deepcopy
 from datetime import datetime
 from uuid import uuid4
 
-from . import api_http
+from .. import credentials
+from . import api_http, attachments
 from .authoring import WorkflowError
 from .connections import ReadGroup, check_read_outputs
 from .definition import TOOL_CONNECTION_MESSAGE, tool_connection_required
@@ -265,7 +266,25 @@ class OperationsRuntime:
             }
         fail("api_binding_required", "기존 도구를 등록된 API로 연결하고 새 회차에서 실행해 주세요.")
 
-    async def _api_probe(self, actor, groups, body):
+    async def probe_file(self, user, body, *, may_grant):
+        actor, caps, groups = await self._actor(user)
+        if not caps["is_admin"]:
+            fail("admin_required", "관리자만 파일 시험 전송을 할 수 있습니다.")
+        if body.get("confirm_file") is not True:
+            fail("file_confirmation_required", "보낼 파일과 수신 주소를 확인하세요.")
+        name, content = attachments._decode(body, ["*"], original=True)
+        probe = {
+            "action": "file_probe",
+            "api": body.get("api"),
+            "arguments": body.get("arguments", {}),
+            "request_id": body.get("request_id"),
+            "discover": True,
+            "file_name": name,
+            "file_digest": hashlib.sha256(content).hexdigest(),
+        }
+        return await self._api_probe(actor, groups, probe, upload=(name, content), may_grant=may_grant)
+
+    async def _api_probe(self, actor, groups, body, *, upload=None, may_grant=False):
         """Test an unsaved contract once, under an explicit service identity."""
         from .api_catalog import normalize
 
@@ -284,15 +303,24 @@ class OperationsRuntime:
         discover = body.get("discover") is True
         if service_id not in api_http._registry():
             fail("api_service_unconfigured", "관리 설정에서 이 서비스의 허용 주소를 먼저 연결하세요.")
-        api_http.authorize_service(operation, actor)
+        if upload and not (attachments.analysis(operation) and operation.get("request_settings")):
+            fail("file_invalid", "파일을 받을 POST 요청을 확인하세요.")
+        config = api_http.authorize_service(operation, actor, file_trial=bool(upload))
+        grant = upload and isinstance(config, credentials.Route) and not config.file_read
+        if grant and not may_grant:
+            fail("api_credential_denied", "최초 파일 전송 허용은 서버 PC 또는 HTTPS에서 진행하세요.")
         with self.service._db(write=True) as db:
             service = catalog._service(db, service_id)
             if self._receipt(db, actor, body) is not None:
                 fail("api_probe_conflict", "이미 요청한 시험입니다. 다시 조회하려면 시험 조회를 다시 누르세요.")
             self._remember(db, actor, body, {"ok": True})
-            self._event(db, service_id, actor, "api_probe", {"method": operation["method"], "discover": discover})
-        reply = clean(
-            await api_http.invoke_http(
+            self._event(
+                db, service_id, actor, body["action"], {"method": operation["method"], "discover": discover}
+            )
+        if upload:
+            reply = await api_http.invoke_analysis(operation, arguments, actor, [upload], [], trial=True)
+        else:
+            reply = await api_http.invoke_http(
                 operation,
                 arguments,
                 actor,
@@ -300,18 +328,20 @@ class OperationsRuntime:
                 trial=True,
                 preview=not api_http.is_read(operation),
             )
-        )
+        reply = clean(reply)
         actor, caps, groups = await self._actor(actor)
         if not caps["is_admin"] or not catalog._allowed(operation, groups):
             fail("api_forbidden", "시험 권한이 변경되었습니다.")
         with self.service._db() as db:
             if service != catalog._service(db, service_id):
                 fail("api_service_changed", "서비스가 바뀌었습니다. 다시 선택하세요.")
-        config = api_http.authorize_service(operation, actor)
-        return self._test_outcome(reply, token_scope=getattr(config, "scope", None))
+        api_http.authorize_service(operation, actor, file_trial=bool(upload))
+        if grant and reply["status"] == "succeeded":
+            config.vault.enable_files(actor, config)
+        return self._test_outcome(reply, token_scope=getattr(config, "scope", None), file=bool(upload))
 
     @staticmethod
-    def _test_outcome(result, *, token_scope=None):
+    def _test_outcome(result, *, token_scope=None, file=False):
         if result["status"] in ("succeeded", "partial", "preview"):
             return {"ok": True, "result": result}
         status = result.get("http_status")
@@ -328,7 +358,11 @@ class OperationsRuntime:
         elif status == 405:
             message = "명세에 표시된 요청 방식과 주소를 확인하세요. GET과 POST는 서로 다른 요청입니다."
         elif status == 415:
-            message = "API가 받는 본문 형식을 확인하세요. JSON 본문은 application/json으로 보냅니다."
+            message = (
+                "API가 multipart/form-data와 파일 항목 이름을 지원하는지 확인하세요."
+                if file
+                else "API가 받는 본문 형식을 확인하세요. JSON 본문은 application/json으로 보냅니다."
+            )
         elif status == 404:
             message = "요청 경로와 대상 이름, 호출 계정의 접근 권한을 확인하세요."
         provider = result.get("error", {}).get("provider")

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · POST에서 파일 첨부와 시험 전송
+
+[HTTP 도구 등록](standalone/README.md#api에-원본-파일-보내기)에서 주소와 토큰을 유지한 채 파일을 첨부하고 실제 조회용 POST를 시험할 수 있다. 요청 설정에서만 파일 항목 이름과 선택적 JSON을 지정한다. 시험 파일은 절차에 전달하지 않으며 기존에 저장한 도구의 실행 방식을 보존한다. [검사 기록](evals/standalone-http109-20261229.md#inline-post-files)
+
 ## 2026-12-30 · CI 수동 실행
 
 PR·push·main 병합에 따른 자동 검사를 종료했다. [EES delivery](docs/03-openwebui-native-agent.md#ci-scopes)에서 검사 범위를 직접 고른다. 병합 전 PR과 리뷰 상태를 확인하고, 요청한 수동 검사 결과는 별도로 대조한다.

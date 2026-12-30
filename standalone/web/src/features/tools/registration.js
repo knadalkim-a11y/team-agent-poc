@@ -1,12 +1,4 @@
-// Multipart uses a separate, operator-approved service path. Never carry a
-// JSON body, authentication values, or inferred request parameters into it.
-export function fileRequest() {
-  return {
-    method: 'POST',
-    inputs: [{ name: 'file', label: '첨부 파일', in: 'file', type: 'array', required: true }],
-  }
-}
-
+// Previously registered relative service paths keep their original form-field contract.
 export function prepare(form, discover) {
   if (!form.service_id) throw Error('허용된 서비스를 선택하세요.')
   if (!form.name.trim()) throw Error('API 이름을 입력하세요.')

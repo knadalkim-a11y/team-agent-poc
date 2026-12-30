@@ -5,7 +5,6 @@ import {
   Play,
   Save,
   Table2,
-  Paperclip,
   SlidersHorizontal,
   CircleAlert,
   Plus,
@@ -55,7 +54,6 @@ export default function ApiRegistration({
   onRegistered,
   replaceAction,
   context,
-  openOther,
   advanced,
   setup,
   services,
@@ -101,17 +99,6 @@ export default function ApiRegistration({
       result.rows.length > 0 ||
       (metadata && result.status >= 200 && result.status < 300))
   const selectMethod = (method) => {
-    if (method === 'FILE') {
-      // Keyboard selection can happen before the text field blurs.
-      const parsed = !loaded && path.trim() ? openPath() : null
-      if (!loaded && path.trim() && !parsed) return
-      return openOther({
-        ...form,
-        ...(template || {}),
-        url: parsed?.url ?? (loaded ? form.url : ''),
-        method,
-      })
-    }
     if (method === form.method) return
     showAbsolute(false)
     const custom = form.name !== form.autoName87 ? form.name : ''
@@ -352,9 +339,6 @@ export default function ApiRegistration({
           <span className="fill" />
           {!readOnly && !mode && !current && (
             <>
-              <Btn icon={Paperclip} onClick={() => selectMethod('FILE')}>
-                파일 API
-              </Btn>
               <DocumentPicker
                 locks={locks}
                 open={open}
@@ -449,16 +433,7 @@ export default function ApiRegistration({
                         <Select
                           label="요청 방식"
                           value={form.method}
-                          options={[
-                            'GET',
-                            'POST',
-                            'PUT',
-                            'PATCH',
-                            'DELETE',
-                            'HEAD',
-                            'OPTIONS',
-                            ...(!current ? [['FILE', '사내 API로 파일 전송 · POST']] : []),
-                          ]}
+                          options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']}
                           onChange={selectMethod}
                         />
                         <input

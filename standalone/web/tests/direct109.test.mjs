@@ -4,6 +4,7 @@ import {
   initial109,
   read108,
   prepare109,
+  execute109,
   matchRoute,
   receive109,
   wire109,
@@ -200,5 +201,115 @@ test('No credentials, unsafe object paths, reserved headers, or invalid timeouts
         { key: 'accept', value: 'b' },
       ],
     }),
+  )
+})
+
+test('A POST file probe sends the original once and keeps bytes out of saved and retry state', async () => {
+  const d = draft(base + '/upload?lang=ko', 'POST')
+  const route = approval(d, { kind: 'service', scheme: 'bearer', header: 'Authorization' })
+  const bytes = Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0, 0, 15, 244)
+  const file = new File([bytes], '보고서.xlsx')
+  const calls = []
+  const bridge = {
+    submit: () => assert.fail('must not use the command retry cache'),
+    call: async (path, command) => {
+      calls.push({ path, command })
+      return { ok: true, result: { status: 'succeeded', http_status: 200, observed: { status: 'done' } } }
+    },
+  }
+  const r = await execute109(d, null, route, null, bridge, { apis: [] }, file)
+  assert.equal(calls.length, 1)
+  const [{ path, command }] = calls
+  assert.equal(path, 'file-probe')
+  assert.equal(command.confirm_file, true)
+  assert.match(command.request_id, /^req-/)
+  assert.equal(command.name, file.name)
+  assert.equal(command.content, Buffer.from(bytes).toString('base64'))
+  assert.deepEqual(command.arguments, {})
+  assert.equal(command.api.url, d.raw)
+  assert.equal(command.api.service_id, route.id)
+  assert.equal(command.api.http101, true)
+  assert.equal(command.api.read_only_post, false)
+  assert.deepEqual(command.api.request_settings, { timeout: 75 })
+  assert.deepEqual(command.api.inputs, [
+    {
+      in: 'file',
+      name: 'attachment109',
+      wire_name: 'file',
+      type: 'array',
+      label: '첨부 파일',
+      required: true,
+    },
+  ])
+  assert.equal(r.rows[0].status, 'done')
+  assert.equal(JSON.stringify(r).includes(command.content), false)
+  assert.equal(JSON.stringify(r.op).includes(file.name), false)
+  assert.equal(JSON.stringify(r.op).includes('done'), false)
+  assert.deepEqual(r.file, { name: file.name, size: file.size })
+  assert.match(wire109(r), /Content-Type: multipart\/form-data/)
+  assert.doesNotMatch(wire109(r), /Content-Type: application\/json/)
+  assert.match(wire109(r), /file · 보고서.xlsx · 8 B/)
+  assert.match(wire109(r), /Authorization: Bearer •/)
+  const edit = initial109(r.op)
+  assert.equal(edit.fileKey, 'file')
+  assert.equal(edit.body, '')
+  assert.throws(() => prepare109(edit, r.op, route), /다시 첨부/)
+  assert.equal(prepare109(d, null, route).op.read_only_post, true)
+})
+
+test('File POST preserves JSON parts, query bindings and editable multipart keys', () => {
+  const d = draft(base + '/upload?lang=ko', 'POST')
+  const file = new File(['example'], 'sample.pdf')
+  d.body = '{}'
+  const route = approval(d)
+  const plain = prepare109(d, null, route, null, file)
+  assert.deepEqual(plain.op.request_settings, { timeout: 75, body: {}, json_part: 'payload' })
+  d.fileKey = 'document'
+  d.jsonKey = 'metadata'
+  d.variables = ['lang']
+  d.body = '{"details":{"region":"west","onlyActive":true}}'
+  d.bodyKeys = ['details.region']
+  const r = prepare109(d, null, route, null, file)
+  assert.equal(r.op.inputs[0].wire_name, 'document')
+  assert.equal(r.op.request_settings.json_part, 'metadata')
+  assert.deepEqual(r.op.request_settings.body, { details: { onlyActive: true } })
+  assert.deepEqual(r.values, { lang: 'ko', details_region: 'west' })
+  assert.equal(r.op.url, base + '/upload?lang={lang}')
+  assert.equal(r.full, d.raw)
+  assert.match(wire109(r), /metadata · application\/json/)
+  assert.match(wire109(r), /"region": "west"/)
+  assert.doesNotMatch(wire109(r), /Content-Type: application\/json/)
+  assert.equal(initial109(r.op).jsonKey, 'metadata')
+  assert.equal(initial109(r.op).fileKey, 'document')
+  assert.doesNotMatch(JSON.stringify(r.op), /sample.pdf|west/)
+  assert.equal(prepare109(d, null, null, { id: 'svc-legacy' }, file).op.service_id, 'svc-legacy')
+})
+
+test('Malformed file probes and unapproved targets are rejected before sending', async () => {
+  const d = draft(base + '/upload', 'POST')
+  const route = approval(d)
+  const file = new File(['data'], 'sample.pdf')
+  const probe = (patch, target = route, selected = file) =>
+    execute109({ ...d, ...patch }, null, target, null, {}, {}, selected)
+  await assert.rejects(probe({ method: 'GET' }), /POST/)
+  await assert.rejects(probe({ raw: base + '/upload/{path}' }), /고정 경로/)
+  await assert.rejects(probe({ raw: base + '/other' }), /조회 전용/)
+  await assert.rejects(probe({}, { ...route, read: false }), /조회 전용/)
+  await assert.rejects(probe({}, { ...route, ready: false }), /토큰/)
+  await assert.rejects(probe({ fileKey: 'bad key' }), /전송 이름/)
+  await assert.rejects(probe({ fileKey: 'Authorization' }), /전송 이름/)
+  await assert.rejects(probe({ jsonKey: 'FILE', body: '{}' }), /다르게/)
+  await assert.rejects(probe({ body: '{' }), /JSON/)
+  await assert.rejects(probe({}, route, { name: 'big.zip', size: 30 * 1024 * 1024 + 1 }), /30 MB/)
+  await assert.rejects(probe({}, route, { name: 'empty.zip', size: 0 }), /빈 파일/)
+  await assert.rejects(
+    probe({}, route, {
+      name: 'locked.zip',
+      size: 1,
+      arrayBuffer() {
+        throw Error('denied')
+      },
+    }),
+    /접근 권한/,
   )
 })

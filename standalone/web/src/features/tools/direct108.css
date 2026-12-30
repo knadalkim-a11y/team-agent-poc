@@ -400,7 +400,7 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   border-top: 1px solid var(--soft);
   margin-top: 10px;
 }
-.wb76 .direct108 :is(.authRow108, .authControls108, .inline108, .missing108 label, .fileRow108) {
+.wb76 .direct108 :is(.authRow108, .authControls108, .inline108, .missing108 label) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -471,14 +471,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
 }
 .wb76 .direct108 .remove108 {
   min-width: 44px;
-}
-.wb76 .direct108 .fileRow108 {
-  border-top: 1px solid var(--soft);
-  padding-top: 8px;
-  margin-bottom: -6px;
-}
-.wb76 .direct108 .fileRow108 .light108 {
-  margin-left: -10px;
 }
 .wb76 .direct108 .missing108 label {
   font-size: 0.94rem;
