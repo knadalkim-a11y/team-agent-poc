@@ -1,3 +1,4 @@
+import { withRegistration } from '../builder/exchange110.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ChevronDown,
@@ -559,12 +560,19 @@ export default function Direct109(props) {
   function callLink() {
     if (onRegistered && result.file) return onRegistered(done, false)
     if (onRegistered)
-      return onRegistered(done, false, {
-        id: done.id,
-        version: done.version,
-        args: result.values,
-        rows: result.rows,
-      })
+      return onRegistered(
+        done,
+        false,
+        withRegistration(
+          {
+            id: done.id,
+            version: done.version,
+            args: result.values,
+            rows: result.rows,
+          },
+          result,
+        ),
+      )
     link((v) => !v)
     requestAnimationFrame(() =>
       root.current?.querySelector('.place87')?.scrollIntoView({ block: 'nearest' }),
@@ -999,6 +1007,7 @@ export default function Direct109(props) {
                       testing: true,
                       args: result.file ? undefined : result.values,
                       rows: result.file ? undefined : result.rows,
+                      registration: result.file ? undefined : result,
                     }}
                   />
                 </div>

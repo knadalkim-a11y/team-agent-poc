@@ -214,6 +214,21 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     page.get_by_label("새 절차 이름", exact=True).fill("문서 접수 검증")
     button(page, "새 절차에서 사용", ".place108")
     expect(page.locator(".task-pane")).to_contain_text(name)
+    probe = page.locator(".lookup110")
+    picker = probe.locator("input[type=file]")
+    opaque = b"\xd0\xcf\x11opaque\x00\xff"
+    picker.set_input_files(dict(name="sealed.xlsx", mimeType="application/octet-stream", buffer=opaque))
+    expect(probe.locator(".request110")).to_contain_text("sealed.xlsx")
+    button(page, "요청 확인", ".lookup110")
+    assert not receiver.hits
+    button(page, "API 호출 1회", ".confirmLookup86")
+    expect(probe.locator(".reply110")).to_contain_text("ACCEPTED")
+    expect(probe.locator(".request110")).to_contain_text("sealed.xlsx")
+    ((_, auth, _, _, kind, body),) = receiver.hits
+    assert auth and parts(kind, body)["file"].get_payload(decode=True) == opaque
+    assert not inspect(page, "graph")["runs"] and receiver.token not in page.content()
+    screenshot(page, "edit110-file")
+    receiver.hits.clear()
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".toolbar79")

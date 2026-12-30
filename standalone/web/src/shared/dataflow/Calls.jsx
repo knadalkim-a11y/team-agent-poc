@@ -1,6 +1,6 @@
 import { CallBadge99 } from '../Inputs99.jsx'
 import { Fragment, useState } from 'react'
-import { ArrowDown, ChevronRight, LoaderCircle, Play, ArrowRightLeft } from 'lucide-react'
+import { ArrowDown, ChevronRight, LoaderCircle, Play, Braces, ArrowRightLeft } from 'lucide-react'
 import { transferWires, issueLabel } from '../../domain/dataflow/wires.js'
 import { transferSummary } from '../../domain/dataflow/view.js'
 
@@ -106,7 +106,7 @@ function ApiCallRow({ unit, job, call, c, index }) {
         {invalid ? (
           <small className="bad91">입력 확인</small>
         ) : preview ? (
-          <small>시험 {preview.count}건</small>
+          <small>조회 {preview.count}건</small>
         ) : !call.open ? (
           <small>권한 필요</small>
         ) : (
@@ -121,16 +121,22 @@ function ApiCallRow({ unit, job, call, c, index }) {
           data-working={call.running || undefined}
           aria-label={
             editing
-              ? job.no + ' ' + (index + 1) + '번 ' + call.title + ' · 시험 조회'
+              ? job.no + ' ' + (index + 1) + '번 ' + call.title + ' · API 입출력'
               : job.no + ' ' + call.title + ' · API 실행'
           }
           aria-pressed={!!running}
-          disabled={unit.busy || unavailable || !call.open || (editing && !unit.canTest)}
-          title={call.title + (editing ? ' · 이 API만 조회' : ' · 이 API만 시험하거나 수행')}
+          disabled={unit.busy || unavailable || !call.open}
+          title={call.title + (editing ? ' · 요청과 응답 열기' : ' · 이 API만 시험하거나 수행')}
           onClick={(e) => unit.open({ kind: 'api', key: job.key, connectionId: call.api }, e)}
         >
-          <Play size={11} aria-hidden fill="currentColor" strokeWidth={1.5} />
-          {editing && <span>시험 조회</span>}
+          {editing ? (
+            <>
+              <Braces size={13} aria-hidden />
+              <span>입출력</span>
+            </>
+          ) : (
+            <Play size={11} aria-hidden fill="currentColor" strokeWidth={1.5} />
+          )}
         </button>
       )}
     </div>

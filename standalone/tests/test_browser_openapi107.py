@@ -332,7 +332,7 @@ def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provide
     for name in ["담당자", "비고"]:
         page.get_by_label(name + " 입력 방식", exact=True).select_option(label="null 보내기")
     expect(page.get_by_label("지역 입력 방식", exact=True)).to_have_value("none")
-    button(page, "시험 조회", ".inspector79")
+    button(page, "API 호출", ".inspector79")
     expect(page.locator(".inspector79 .live-result")).to_contain_text("E104")
     page.get_by_label("바로 진행", exact=True).check()
     button(page, "작업에 연결", ".inspector79")

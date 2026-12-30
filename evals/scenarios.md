@@ -4,6 +4,7 @@
 
 합성 자료 통과
 
+- [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
 - <a id="standalone-http109"></a>[S109-01~10 HTTP 허용·토큰·수행과 POST 파일 첨부·시험 전송](standalone-http109-20261229.md) · 2026-12-30
 - <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI 붙여넣기·파일·시험값·HTTP와 HTTPS 인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29
 - <a id="standalone-105"></a>[S105-01~07 새 절차·HTTP 도구·조건과 합류·담당자 근거·회차 보존](standalone-105-20261229.md) · 2026-12-29

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 절차 편집 중 API 호출과 JSON 입출력
+
+[편집 화면의 입출력](standalone/README.md#editor-110)에서 관리자가 조회 API를 호출하고 요청과 응답 JSON을 함께 확인할 수 있다. 받은 항목을 다음 API, 담당자 확인 또는 분기 조건으로 연결한다. 원본 파일과 여러 건은 전송 전 확인한다. 모의 실행은 **흐름 연습**으로 구분한다. [검증 기록](evals/standalone-editor110-20261230.md)
+
 ## 2026-12-30 · 71번 Windows ZIP 빌드 캐시
 
 `EES Workflow 71 ZIP`은 필요한 경로만 가져오고 React 화면과 라이선스, Windows용 Python 의존성을 두 묶음으로 나눠 재사용한다. 새 ZIP에는 현재 Python 코드와 병합 커밋 SHA를 넣는다. [서버 갱신 명령](standalone/README.md#workflow-update)과 전체 배포 절차는 그대로다. [검증 기록](evals/standalone-71-20261220.md#zip-cache)

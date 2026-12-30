@@ -334,7 +334,10 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
   const { p, f, free: a, trial, design, def, publishedView, zoom, setZoom, j, id, phone, select } = flow
   const graphKey = f.jobs.map((n) => n.job.id).join('|')
   const retain = camera.current?.key === graphKey && camera.current?.focus === j?.job.id
-  const [expand, setExpand] = useState(() => (retain ? camera.current.expand : false))
+  // Use the same geometry in both modes. Show both ends of a short hand-off.
+  const [expand, setExpand] = useState(() =>
+    retain ? camera.current.expand : !phone && p.steps.length <= 3 && f.apis.length <= 2,
+  )
   const [zoomed, displayZoom] = useState(zoom || 1)
   const [folded, hide] = useState([])
   const [sizes, measure] = useState({})

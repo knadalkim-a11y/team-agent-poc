@@ -67,7 +67,7 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
     [over, setOver] = useState(false)
   const label = f.label || f.name || '점검표'
   const accepts = f.extensions || ['xlsx', 'csv', 'txt', 'log']
-  const accept = accepts.map((t) => '.' + t).join(',')
+  const accept = f.original110 ? undefined : accepts.map((t) => '.' + t).join(',')
   const current = assets99(value)[0],
     valid = available99(current)
   const example = accepts.includes('xlsx')
@@ -88,7 +88,7 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
     onChange([])
     try {
       if (files.length !== 1) throw Error('한 번에 한 파일씩 선택해 주세요.')
-      const desc = await register99(files[0], accepts)
+      const desc = await register99(files[0], accepts, f.original110)
       if (ticket.current === currentKey) onChange([desc])
     } catch (e) {
       if (ticket.current === currentKey) fail(e.message || '파일을 다시 선택하세요.')
@@ -172,7 +172,7 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
           <span>
             <b title={current.name}>{current.name}</b>
             <small>
-              {size99(current.size)} · {current.rows}행 · 첨부됨
+              {size99(current.size)} · {f.original110 ? '원본' : current.rows + '행'} · 첨부됨
             </small>
           </span>
           <button
@@ -201,7 +201,7 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
           {issue}
         </div>
       )}
-      {valid && !current.statusLabel && (
+      {valid && !f.original110 && !current.statusLabel && (
         <small className="fileNote99">첫 시트에 ‘판정’이나 ‘결과’ 열이 없어 건수만 집계해요.</small>
       )}
       {!valid && example && (

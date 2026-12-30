@@ -336,7 +336,7 @@ export default function Board(props) {
         previewResult: (key) => !trial && props.model?.results.get(key),
         inspectData: (e, focus) => select(focus?.id || focus.job),
         inspectLink: (e, from, to, link) => select(makeKey(to, link.receiverId)),
-        open: ({ key, connectionId }) => props.startScope('api', key, '', connectionId),
+        open: ({ key, connectionId }) => select(makeKey(key, connectionId), 'main', true),
       }
   const ctx = {
     editorPreview,
@@ -600,14 +600,19 @@ function EditingTools() {
       )}
       <Btn
         icon={Play}
-        label="시험 실행 한 번 확인"
-        tip="값을 넣어 한 번 따라보고 결과에서 기준을 저장합니다."
+        label={supported ? '흐름 연습 · 모의 실행' : '시험 실행 한 번 확인'}
+        tip={
+          supported
+            ? '외부 요청 없이 예시와 이전 결과로 흐름을 확인합니다. API를 호출하려면 카드의 입출력을 여세요.'
+            : '값을 넣어 한 번 따라보고 결과에서 기준을 저장합니다.'
+        }
         className="simulate80"
         kind="outline"
         disabled={locked || !p.steps.length || (!supported && blocked)}
         onClick={() => startScope('all', j?.job.id || p.steps[0].key)}
       >
-        <span>시험 실행</span> <span className="one96">한 번 확인</span>
+        <span>{supported ? '흐름 연습' : '시험 실행'}</span>{' '}
+        <span className="one96">{supported ? '모의 실행' : '한 번 확인'}</span>
       </Btn>
       {supported && p.steps.length > 0 && (
         <Btn

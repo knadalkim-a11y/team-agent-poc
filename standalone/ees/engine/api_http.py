@@ -608,14 +608,16 @@ def prepare_request(operation, arguments, actor):
     return _target(operation, arguments, authorize_service(operation, actor), actor)
 
 
-async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=False):
-    if not attachments.analysis(operation) or not files or (trial and len(files) != 1):
+async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=False, inspection=None):
+    # The editor only uses a pinned tool with a pre-existing file grant.
+    probe = trial or inspection is not None
+    if not attachments.analysis(operation) or not files or (probe and len(files) != 1):
         fail("file_invalid", "전송할 파일과 API를 확인하세요.")
     config = authorize_service(operation, actor, file_trial=trial)
     part = attachments.file_field(operation)
     # Only a run has a file reference. A one-use probe gets the actual file
     # separately and never accepts an attachment id in the input arguments.
-    if not isinstance(arguments, dict) or (part["name"] in arguments) == trial:
+    if not isinstance(arguments, dict) or (part["name"] in arguments) == probe:
         fail("api_arguments_invalid", "파일 첨부와 API 입력 항목을 확인하세요.")
     other = [f for f in operation["inputs"] if f["in"] != "file"]
     values = {k: v for k, v in arguments.items() if k != part["name"]}
@@ -623,8 +625,23 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
     headers["Content-Type"], body = attachments.multipart(
         operation, values, files, json_body=data if operation.get("request_settings") else None
     )
+    if inspection is not None:
+        _inspect_request(inspection, operation, path, headers, data, secrets)
+        view = inspection["request"]
+        view["files"] = [{"key": part["wire_name"], "name": name, "size": len(raw)} for name, raw in files]
+        if data and operation.get("request_settings"):
+            view["json_part"] = operation["request_settings"]["json_part"]
+        elif "body" in view:
+            # Older readers use individual form fields, not a JSON part.
+            view["form"] = view.pop("body")
     return await _send(
-        operation, outputs, (origin, method, path, headers, body, secrets), {}, discover=trial, trial=trial
+        operation,
+        outputs,
+        (origin, method, path, headers, body, secrets),
+        {},
+        discover=trial,
+        trial=probe,
+        inspection=inspection,
     )
 
 
@@ -666,9 +683,100 @@ def _trial_error(raw, secrets):
     return {"code": code, "message": message.strip()}
 
 
+def _inspect_json(inspection, key, payload, secrets):
+    """A bounded, display-only copy, independent of selected columns and workflow evidence."""
+
+    def mask(value):
+        if isinstance(value, dict):
+            return {
+                k: mask(v)
+                for k, v in value.items()
+                if not contains_secret(k) and k not in ("__proto__", "constructor", "prototype")
+            }
+        if isinstance(value, list):
+            return [mask(v) for v in value]
+        if isinstance(value, str) and contains_secret(value):
+            return "[가림]"
+        return value
+
+    def mask_columns(safe):
+        if isinstance(safe, list):
+            for item in safe:
+                mask_columns(item)
+            return
+        if not isinstance(safe, dict):
+            return
+        for item in safe.values():
+            mask_columns(item)
+        if isinstance(safe.get("columns"), list) and isinstance(safe.get("rows"), list):
+            # Tabular JSON may encode a sensitive property name in the column array.
+            private = {
+                i
+                for i, name in enumerate(safe["columns"])
+                if isinstance(name, str) and (SECRET_NAME.search(name) or "[가림]" in name)
+            }
+            if private:
+                for row in safe["rows"]:
+                    if isinstance(row, list):
+                        for i in private:
+                            if i < len(row):
+                                row[i] = "[가림]"
+
+    try:
+        safe = mask(_safe_output(payload, secrets))
+        mask_columns(safe)
+        if len(json.dumps(safe, ensure_ascii=False, allow_nan=False).encode()) <= LIMIT:
+            inspection[key] = safe
+            if safe != payload:
+                inspection["notice"] = "인증 정보 등 민감한 항목은 가렸습니다."
+            return
+    except (WorkflowError, UnicodeError, ValueError, RecursionError):
+        pass
+    inspection["notice"] = "크기 또는 구조 제한으로 원본 JSON을 표시할 수 없습니다."
+
+
+def _inspect_request(inspection, operation, path, headers, data, secrets):
+    # Only show declared public headers. A deployment can supply a credential
+    # under an arbitrary header name, including one that sounds harmless.
+    public = {"content-type", "accept", "accept-encoding"}
+    public.update(f.get("wire_name", f["name"]).lower() for f in operation["inputs"] if f["in"] == "header")
+    public.update(f["key"].lower() for f in operation.get("request_settings", {}).get("extra", ()))
+    address = urlsplit(operation["url"])
+    url = (f"{address.scheme}://{address.netloc}" if address.netloc else "") + path
+    view = {
+        "method": operation["method"],
+        "url": _safe_output(url, secrets) if not contains_secret(url) else "[가림]",
+        "headers": {
+            k: (
+                v
+                if k.lower() in public
+                and not SECRET_NAME.search(k)
+                and not contains_secret(v)
+                and _safe_output(v, secrets) == v
+                else "••••••"
+            )
+            for k, v in headers.items()
+        },
+    }
+    if data:
+        _inspect_json(view, "body", json.loads(data), secrets)
+    inspection["request"] = view
+
+
 async def invoke_http(
-    operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None, discover=False, trial=False
+    operation,
+    arguments,
+    actor,
+    *,
+    outputs=None,
+    preview=False,
+    correlation_id=None,
+    discover=False,
+    trial=False,
+    inspection=None,
 ):
+    if inspection is not None and (not trial or not is_read(operation) or preview):
+        fail("api_discovery_read_only", "편집 중에는 조회 전용 API만 호출할 수 있습니다.")
     if attachments.file_field(operation):
         fail("file_confirmation_required", "작업에 원본 파일을 첨부하고 전송 대상을 확인하세요.")
     if discover and not (operation["method"] == "GET" or operation.get("read_only_post")):
@@ -684,6 +792,9 @@ async def invoke_http(
             if name in arguments and not valid_input(item, arguments[name]):
                 fail("api_input_type", "입력 형식과 선택값을 확인하세요 · " + item["label"])
         payload = training.practice_response(operation, arguments)
+        if inspection is not None:
+            inspection.update(builtin=True, http_status=200)
+            _inspect_json(inspection, "response", payload, ())
         return _project_response(
             operation,
             outputs,
@@ -699,7 +810,12 @@ async def invoke_http(
             try:
                 payload = training.read(operation, arguments)
             except training.InspectionUnavailable as exc:
+                if inspection is not None:
+                    inspection.update(builtin=True, http_status=exc.status_code)
                 return _project_response(operation, outputs, "GET", exc.status_code, b"", (), {})
+            if inspection is not None:
+                inspection.update(builtin=True, http_status=200)
+                _inspect_json(inspection, "response", payload, ())
             return _project_response(operation, outputs, "GET", 200, _wire(payload).encode(), (), {})
         method = "GET"
     else:
@@ -726,6 +842,8 @@ async def invoke_http(
             ):
                 fail("api_service_config_invalid", "서비스 추적 헤더 설정을 확인해 주세요.")
             headers[header] = correlation_id
+    if inspection is not None:
+        _inspect_request(inspection, operation, path, headers, data, secrets)
     return await _send(
         operation,
         outputs,
@@ -733,24 +851,32 @@ async def invoke_http(
         observation,
         discover=discover,
         trial=trial,
+        inspection=inspection,
     )
 
 
-async def _send(operation, outputs, request, observation, *, discover, trial):
+async def _send(operation, outputs, request, observation, *, discover, trial, inspection=None):
     """Both JSON and multipart requests share transport limits and response redaction."""
     origin, method, path, headers, data, secrets = request
     options = operation.get("request_settings", {})
     timeout = options.get("timeout")
     if timeout is not None and (type(timeout) is not int or not 1 <= timeout <= 90):
         fail("api_timeout_invalid", "응답 대기 시간을 1~90초로 설정하세요.")
+    started = time.monotonic()
     status, raw = await asyncio.to_thread(
         _exchange, origin, method, path, headers, data, **({"timeout": timeout} if timeout else {})
     )
-    result = _project_response(operation, outputs, method, status, raw, secrets, observation, discover=discover)
+    if inspection is not None:
+        inspection.update(http_status=status, elapsed_ms=round((time.monotonic() - started) * 1000))
+    result = _project_response(
+        operation, outputs, method, status, raw, secrets, observation, discover=discover, inspection=inspection
+    )
     if trial and 400 <= status < 600:
         detail = _trial_error(raw, secrets)
         if detail:
             result["error"]["provider"] = detail
+            if inspection is not None:
+                inspection.update(response=detail, notice="오류 응답에서 안전한 코드와 설명만 표시합니다.")
     return result
 
 
@@ -781,7 +907,9 @@ def _matrix_rows(parsed, secrets):
     return [dict(zip(columns, row)) for row in rows]
 
 
-def _project_response(operation, outputs, method, status, raw, secrets, observation, *, discover=False):
+def _project_response(
+    operation, outputs, method, status, raw, secrets, observation, *, discover=False, inspection=None
+):
     result = {"source": "api", "http_status": status, "count": 0, "items": [], "completeness": "unknown"}
     if not 200 <= status < 300:
         # A permitted file analysis uses multipart POST for a read. Transport
@@ -805,6 +933,8 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
         parsed = json.loads(raw)
     except (ValueError, UnicodeError, RecursionError):
         fail("api_response_invalid", "서비스 응답을 JSON으로 읽을 수 없습니다.")
+    if inspection is not None:
+        _inspect_json(inspection, "response", parsed, secrets)
     partial = isinstance(parsed, dict) and any(
         parsed.get(key) is True for key in ("has_more", "partial", "truncated")
     )
@@ -825,7 +955,9 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
         # The caller never puts the response in a saved example or receipt.
         if partial:
             fail("api_incomplete", "일부만 받은 응답입니다. 조회 범위를 좁혀 주세요.")
-        observed = _safe_output(parsed, secrets)
+        if inspection is not None and "response" not in inspection:
+            fail("api_response_too_large", "시험 응답의 크기와 구조를 확인하세요.")
+        observed = inspection["response"] if inspection is not None else _safe_output(parsed, secrets)
         if len(_wire(observed).encode()) > 96_000:
             fail("api_response_too_large", "항목을 찾을 수 있도록 조회 범위를 96 KB 이내로 좁혀 주세요.")
         return {**result, "observed": observed, "status": "succeeded", "completeness": "complete"}
