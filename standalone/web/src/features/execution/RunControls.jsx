@@ -58,33 +58,16 @@ import {
 import { verdictName } from '../../domain/graph/impact.js'
 import { unverified } from '../../domain/outcomes.js'
 
-export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
+export function useGraphRun({ proc, base, active, pick, reenter, resetFocus, reviewNotes }) {
   const { bridge, route, refresh, back, launch, resume: resumeWork, data } = useWork()
   const editing = !!base.saveDraft
   const draftSession = useRef(null)
-  const [live, replaceLive] = useState(base.live || null)
+  const [live, replaceLive] = useState(base.live?.status === 'open' ? base.live : null)
   const [issue, warn] = useState('')
   const plan = base.p
   const inputs99 = usePrepared99(proc, plan, base.supported)
-  useEffect(() => {
-    if (!active) {
-      replaceLive(null)
-      return
-    }
-    const ctrl = new AbortController()
-    bridge
-      .inspect('state', { run_id: active.id }, ctrl.signal)
-      .then(({ run }) => {
-        if (!ctrl.signal.aborted && run.workflow_id === proc.id)
-          replaceLive(run.status === 'open' ? run : null)
-      })
-      .catch((e) => {
-        if (!ctrl.signal.aborted) warn(e.message)
-      })
-    return () => ctrl.abort()
-  }, [active?.id, active?.updated_at, proc.id])
-  const [target, setTarget] = useState(() => live?.unit84 || null)
-  const [packet, put] = useState(() => (live?.unit84 ? resumePacket(live) : null))
+  const [target, setTarget] = useState(null)
+  const [packet, put] = useState(null)
   const [io, see] = useState(() => {
     if (editing) return null
     const saved = readActivity(canvasKey(proc.id, proc.version))?.io
@@ -201,18 +184,22 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     put(null)
     if (from.current?.isConnected) from.current.focus({ preventScroll: true })
   }
-  function open(next, event, force = false) {
-    if (busy || !canOpen.current || (!plan.byId.has(next?.key) && next !== live?.unit84)) return
+  function open(next, event, { force = false, run = live, automatic = false } = {}) {
+    if (busy || !canOpen.current || (!plan.byId.has(next?.key) && next !== run?.unit84)) return
     try {
-      if (next !== live?.unit84 && !base.supported)
+      if (next !== run?.unit84 && !base.supported)
         throw Error('승인 또는 실행 순서를 확인해야 합니다. 전체 수행에서 확인하세요.')
-      if (next !== live?.unit84) planScope(plan, next, live && canJoin(plan, next, live) ? live : null)
+      if (next !== run?.unit84) planScope(plan, next, run && canJoin(plan, next, run) ? run : null)
       warn('')
     } catch (e) {
       // A retired or restricted API must not strand the existing run.
       // The original run controls need no executable graph to record a cancellation.
-      if (next.kind === 'all' && active && !active.unit84 && live?.id === active.id)
-        return resumeWork(active)
+      if (next.kind === 'all' && active && !active.unit84 && run?.id === active.id) {
+        // Back from the legacy runner must land on the graph, even if an API
+        // is still restricted. Only a deliberate selection can leave the page.
+        if (!automatic) resumeWork(active)
+        return
+      }
       warn(e.message)
       return
     }
@@ -230,57 +217,127 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     if (next.kind === 'all') {
       resetFocus()
       const resumeRun =
-        live?.path && !live.unit84 && live.version === proc.version ? restoreWhole(plan, live) : null
+        run?.path && !run.unit84 && run.version === proc.version ? restoreWhole(plan, run) : null
       setTarget(wholePick(plan))
-      put(resumeRun)
+      put(resumeRun && { ...resumeRun, restored: true })
       bump((n) => n + 1)
       pick(proc.byId.get(resumeRun?.run.path.current || next.key), false, false)
       return
     }
     const resume =
-      live?.unit84 &&
-      next.kind === live.unit84.kind &&
-      (next === live.unit84 ||
-        (live.version === proc.version &&
+      run?.unit84 &&
+      next.kind === run.unit84.kind &&
+      (next === run.unit84 ||
+        (run.version === proc.version &&
           (next.kind === 'stage'
-            ? stageForJob(plan, next.key).key === live.unit84.stage
-            : next.key === live.unit84.key &&
-              (next.kind !== 'api' || next.connectionId === live.unit84.connectionId))))
-    if (resume) next = live.unit84
+            ? stageForJob(plan, next.key).key === run.unit84.stage
+            : next.key === run.unit84.key &&
+              (next.kind !== 'api' || next.connectionId === run.unit84.connectionId))))
+    if (resume) next = run.unit84
     resetFocus()
     setTarget(next)
-    put(resume ? resumePacket(live) : null)
+    put(resume ? { ...resumePacket(run), restored: true } : null)
     bump((n) => n + 1)
-    const selected = proc.byId.get(next.entry || next.key)
-    if (selected && (!resume || live.version === proc.version)) pick(selected, false, false)
+    const selected = proc.byId.get((resume && run.path.current) || next.entry || next.key)
+    if (selected && (!resume || run.version === proc.version)) pick(selected, false, false)
   }
-  function openWhole(event) {
+  function openWhole(event, run = live, automatic = false) {
     if (busy) return
     // A pre-graph run or a historical publication retains its original
     // approval and recovery surface. Never join it to a different graph.
     if (
-      !live?.unit84 &&
+      !run?.unit84 &&
       (!base.supported ||
         !plan.steps.length ||
-        (active && (!live?.path || live.version !== proc.version || live.id !== active.id)))
+        (active && (!run?.path || run.version !== proc.version || run.id !== active.id)))
     ) {
+      if (automatic) return
       if (active) resumeWork(active)
       else launch({ kind: 'work', workflowId: proc.id, systemId: proc.system_id, version: proc.version })
       return
     }
-    open(
-      live?.unit84 || wholePick(plan),
-      event,
-      (!!live && packet?.run?.id !== live.id) || (!!packet && packet.run.status !== 'open'),
-    )
+    open(run?.unit84 || wholePick(plan), event, {
+      run,
+      automatic,
+      force:
+        (!!run &&
+          (packet?.run?.id !== run.id ||
+            packet.run.revision !== run.revision ||
+            packet.run.can_write !== run.can_write)) ||
+        (!!packet && packet.run.status !== 'open'),
+    })
   }
   useEffect(() => {
-    if (!editing && reenter?.id === proc.id)
-      openWhole({ currentTarget: document.querySelector('.prepareProcedure') })
+    if (editing || reenter?.id !== proc.id) return
+    if (reenter.start) openWhole({ currentTarget: document.querySelector('.prepareProcedure') })
+    if (reenter.following && busy) {
+      resetFocus()
+      returnToRun()
+    }
   }, [reenter])
+  // A selection is one read of the existing run. Refreshing the list must
+  // never seize focus from a user inspecting an earlier step.
+  const [initialRun] = useState(() =>
+    !editing &&
+    !route.reader &&
+    !route.detail &&
+    active?.published &&
+    (active.unit84 || (proc.graph_execution && base.supported && live?.path)) &&
+    (!route.job || route.job === active.current_job || route.job === active.unit84?.entry)
+      ? { runId: active.id, automatic: true }
+      : null,
+  )
+  const request = reenter?.id === proc.id ? reenter : route.resume84 || initialRun
+  const opened = useRef(null)
+  const initialSnapshot = useRef(base.live)
   useEffect(() => {
-    if (!editing && live && route.resume84 === live.id && reenter?.id !== proc.id) openWhole()
-  }, [route.resume84])
+    const first = initialSnapshot.current
+    initialSnapshot.current = null
+    if (editing || busy) return
+    // Another operator can close this run between a list refresh and a click.
+    // Never leave the old confirmation form attached to a different run.
+    if (packet?.run.status === 'open' && packet.run.id !== active?.id) close()
+    if (!active) {
+      if (request?.following) opened.current = request
+      replaceLive(null)
+      return
+    }
+    const wantsRun =
+      request &&
+      opened.current !== request &&
+      (request === active.id || request.runId === active.id || (request.following && !request.runId))
+    const ctrl = new AbortController()
+    // loadPublication already fetched the authorized snapshot on initial entry.
+    // On a fresh click in the same book, recheck the pinned run and permissions.
+    const read =
+      first?.id === active.id &&
+      first.updated_at === active.updated_at &&
+      first.can_write === active.can_write
+        ? Promise.resolve({ run: first })
+        : bridge.inspect('state', { run_id: active.id }, ctrl.signal)
+    read
+      .then(({ run }) => {
+        if (ctrl.signal.aborted || run.id !== active.id || run.workflow_id !== proc.id) return
+        if (run.status !== 'open') {
+          replaceLive(null)
+          if (wantsRun) {
+            close()
+            warn('이미 종료된 회차입니다. 실행 기록에서 결과를 확인하세요.')
+            refresh(true)
+          }
+          return
+        }
+        replaceLive(run)
+        if (!wantsRun) return
+        opened.current = request
+        openWhole(undefined, run, request.automatic)
+        returnToRun()
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted) warn(e.message)
+      })
+    return () => ctrl.abort()
+  }, [active?.id, active?.updated_at, active?.can_write, proc.id, request, busy])
   function resetPacket() {
     draftSession.current = null
     put(null)
@@ -476,7 +533,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     issue,
     warn,
     ops: base.ops,
-    target,
+    target: target || (!editing && !motion?.trial && motion?.unit) || null,
     packet,
     put,
     open,
@@ -489,12 +546,12 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     live,
     showCurrent,
     last,
-    decisionDrafts,
+    decisionDrafts: reviewNotes || decisionDrafts,
     activeKey:
       packet?.run.unit84 && packet.run.version !== proc.version
         ? null
         : motion?.call.key ||
-          (packet?.waiting || packet?.inputKey || packet?.files?.length
+          (packet?.run.status === 'open' && packet.run.path?.current
             ? packet.run.path.current
             : target?.kind === 'all'
               ? packet?.run.path.receipts.at(-1)?.job_id || target.key
@@ -1451,9 +1508,11 @@ export function RunPanel({ proc, unit }) {
               </div>
             ) : (
               <div className="decideFoot86" ref={setDecisionSlot}>
-                <button type="button" disabled={busy} className="submit84" onClick={unit.close}>
-                  {trial ? '편집으로' : '나중에 이어서'}
-                </button>
+                {trial && (
+                  <button type="button" disabled={busy} className="submit84" onClick={unit.close}>
+                    편집으로
+                  </button>
+                )}
                 {packet.paused && (
                   <button
                     type="button"

@@ -199,10 +199,9 @@ def test_only_one_live_execution_without_preparation_page_or_duplicate_run(app):
     button(page, "담당자 확인으로 돌아가기", IO)
     expect(panel.locator("textarea")).to_have_value("인계 전 확인")
     screenshot(page, "flow91-live")
-    button(page, "나중에 이어서", WHOLE)
+    button(page, "실행 패널 닫기", WHOLE)
     (active,) = inspect(page, "graph")["runs"]
     page.reload()
-    button(page, "이어서 수행", ".bar")
     expect(panel).to_contain_text("담당자 확인 대기")
     confirm(page, "교대자 인계 확인")
     button(page, "확인 완료", WHOLE)
@@ -236,9 +235,11 @@ def test_resume_after_an_earlier_lookup_without_repeating_it_or_asking_for_new_v
         assert partly_done["jobs"]["collect"]["status"] == "api_pending"
         saved = next(a for a in partly_done["attempts"] if a["job_id"] == "collect")["result"]["connections"][0]
     page.reload()
-    button(page, "이어서 수행", ".bar")
     panel = page.locator(WHOLE)
     expect(panel).to_contain_text("수행 대기")
+    expect(page.locator(".procedureActions .prepareProcedure")).to_have_count(0)
+    expect(page.get_by_role("button", name="설명 일시정지")).to_have_count(0)
+    expect(page.locator("[data-task=collect]")).to_be_in_viewport()
     expect(panel).not_to_contain_text("입력 대기")
     expect(page.locator("[data-task=collect] .jobResult91")).to_contain_text(
         "E104" if mid_task else "아직 호출 전"
@@ -671,7 +672,14 @@ def test_active_whole_run_can_still_be_cancelled_after_api_withdrawal(app, restr
     op = next(a for a in inspect(admin, "catalog")["api_catalog"]["apis"] if a["id"] == alarm["operation_id"])
     submit_fixture(admin, "api_save", op["revision"], api={**op, **policy})
     page.reload()
-    button(page, "이어서 수행", ".bar")
+    row = page.locator(".library .jump").filter(has_text="교대 전 설비 점검")
+    row.click()
+    expect(page.get_by_role("button", name="수행 취소", exact=True)).to_be_visible()
+    if page.locator(".aCancel").is_visible():
+        button(page, "업무 절차", ".bar")
+        expect(row).to_be_visible()
+        expect(page.locator(".bookTitle")).to_have_text("교대 전 설비 점검")
+        row.click()
     button(page, "수행 취소")
     if page.locator(".replace83").is_visible():
         page.get_by_label("취소 사유", exact=True).fill("알람 API 중지")

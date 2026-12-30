@@ -198,13 +198,10 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
               <div className="listRow97">
                 <button
                   className="jump"
-                  aria-expanded={current ? expanded : undefined}
-                  aria-controls={current ? 'outline97' : undefined}
-                  title={current ? (expanded ? '단계와 작업 접기' : '단계와 작업 펼치기') : item.name}
+                  title={first ? item.name + ' · 현재 작업 열기' : item.name}
                   aria-current={proc?.id === item.id ? 'true' : undefined}
                   onClick={() => {
-                    if (current) return fold(expanded ? null : item.id)
-                    fold(null)
+                    if (!current) fold(null)
                     item.withdrawn ? selectOpen(runs) : pick(item)
                   }}
                 >
@@ -589,7 +586,7 @@ function Reader({ proc, job, pick, close, busy, p, setReadTrace }) {
         />
         {runs.length <= 1 && !current?.unit84 && (
           <button type="button" className="btn plain stepReader96" disabled={busy} onClick={stepByStep}>
-            {current ? (current.can_write ? '한 작업씩 이어서' : '진행 보기') : '한 작업씩 수행'}
+            {current && !current.can_write ? '회차 조회' : '한 작업씩 수행'}
           </button>
         )}
       </div>
@@ -956,7 +953,7 @@ function liveCaption(run) {
   return '진행 중'
 }
 
-function Progress({ runs, proc, pick }) {
+function Progress({ runs, proc, selectOpen }) {
   if (!runs?.length) return null
   if (runs.length > 1)
     return (
@@ -976,24 +973,21 @@ function Progress({ runs, proc, pick }) {
       <strong>{total ? run.completed + ' / ' + total + '개 완료' : '수행 대상 없음'}</strong>
       {!!run.other?.size && <span>다른 경로 {run.other.size}개</span>}
       {!!run.handled && <span>실패 후 분기 {run.handled}건</span>}
-      {!same ? (
-        <span className="snapshotNote">
-          게시 {run.version}판으로 진행 중{proc ? ' · 현재 ' + proc.version + '판' : ''}
-        </span>
-      ) : (
-        current && (
-          <button
-            className="liveJump"
-            title={current.no + ' ' + current.name}
-            onClick={() => pick(current)}
-          >
-            <span className="ell">
-              {current.no} {current.name}
-            </span>
-            <ChevronRight size={13} />
-          </button>
-        )
-      )}
+      <button
+        type="button"
+        className="liveJump"
+        title={same && current ? current.no + ' ' + current.name : '진행 중인 작업 열기'}
+        onClick={() => selectOpen(runs)}
+      >
+        {!same ? (
+          <span className="snapshotNote ell">
+            게시 {run.version}판으로 진행 중{proc ? ' · 현재 ' + proc.version + '판' : ''}
+          </span>
+        ) : (
+          <span className="ell">{current ? current.no + ' ' + current.name : '현재 작업'}</span>
+        )}
+        <ChevronRight size={13} />
+      </button>
       <span className="grow" />
       <small>
         {run.factory_name && run.factory_name + ' · '}
@@ -1043,11 +1037,12 @@ function LoadedBook({
   active,
   copy,
   reenter,
+  reviewNotes,
   procedureSelection,
   selectedBranch,
   toggleProcedureIndex,
 }) {
-  const { drawer, map } = useWork()
+  const { drawer, map, data } = useWork()
   const [wide, setWide] = useState(false)
   const [readTrace, setReadTrace] = useState(null)
   const routed = base.supported && !!proc.jobs[0]?.outcomes
@@ -1072,6 +1067,7 @@ function LoadedBook({
     active,
     pick,
     reenter,
+    reviewNotes,
     resetFocus: () => {
       setWide(false)
       showTree(false)
@@ -1288,7 +1284,7 @@ function LoadedBook({
           unit={unit}
           choose={(next) => select(next, false, false, null, true)}
           detail={() => select(visibleSelection, false, true)}
-          resume={active ? unit.showCurrent : null}
+          inProgress={data.ongoing.has(proc.id)}
         />
       )}
       {small && tree && (
@@ -1335,6 +1331,9 @@ export default function Guide() {
   const { Header, data, initial, bridge, route, patch, go, launch, resume, records } = useWork()
   const [table, showTable] = useState(false)
   const procedureSelection = useRef({})
+  // Same bounded, run/job/revision-specific drafts as the confirmation panel.
+  // Keep them in this page only, including while another procedure is open.
+  const reviewNotes = useRef(new Map())
   const activity = useActivity(bridge)
   const [sheet, openSheet] = useState('')
   const [selectedBranch, setBranch] = useState(null)
@@ -1381,7 +1380,9 @@ export default function Guide() {
   const manage = available && data.managed_systems.includes(proc.system_id)
   const showIndex = !table && (listOnly || (!compact && (slim ? temporarilyVisible : !collapsed)))
   const showRuns = !!runs?.length && !table && !listOnly
-  const active = runs?.length === 1 ? runs[0] : null
+  const [reenter, reopen] = useState(null)
+  const selectedId = reenter?.id === proc?.id ? reenter?.runId : route.resume84
+  const active = runs?.length === 1 ? runs[0] : runs?.find((r) => r.id === selectedId) || null
   const title = available ? proc.name : showRuns ? runs[0].name : listOnly ? '절차 목록' : '업무 절차'
 
   const removal = useProcedureDeletion({
@@ -1405,13 +1406,26 @@ export default function Guide() {
     },
   })
   function pickProc(p) {
-    reopen(null)
+    const openRuns = data.ongoing.get(p.id)
+    if (openRuns?.length) return selectOpen(openRuns)
+    openBook(p)
+  }
+  function openBook(p, run) {
+    const following = activity.get(p.id) === 'live'
+    reopen(run || following ? { id: p.id, runId: run?.id, following } : null)
     if (slim) revealTemporarily(false)
     dropReturn(null)
     discardRestore(null)
-    const next = { space: 'guide', id: p.id, version: p.version, removed: undefined }
+    const next = {
+      space: 'guide',
+      id: p.id,
+      version: p.version,
+      job: run?.current_job || run?.unit84?.entry,
+      removed: undefined,
+      resume84: undefined,
+    }
     if (listOnly) go(next)
-    else patch({ ...next, job: '', reader: undefined, detail: undefined, list: undefined })
+    else patch({ ...next, reader: undefined, detail: undefined, list: undefined })
     openSheet('')
     showTable(false)
   }
@@ -1428,34 +1442,17 @@ export default function Guide() {
     })
     openSheet('')
   }
-  const [reenter, reopen] = useState(null)
   function selectOpen(items) {
     dropReturn(null)
     discardRestore(null)
-    if (
-      items.length === 1 &&
-      items[0].published &&
-      (items[0].unit84 ||
-        data.workflows.some(
-          (p) => p.id === items[0].workflow_id && items[0].version === p.version && p.graph_execution,
-        ))
-    ) {
-      const r = items[0]
-      patch({
-        id: r.workflow_id,
-        version: undefined,
-        job: r.current_job || r.unit84?.entry,
-        reader: undefined,
-        detail: undefined,
-        resume84: r.id,
-      })
-      showTable(false)
-      openSheet('')
-      reopen({ id: r.workflow_id })
-      return
-    }
-    if (items.length === 1) resume(items[0])
-    else openSheet({ workflow: items[0].workflow_id })
+    const run = items[0]
+    if (items.length > 1) return openSheet({ workflow: run.workflow_id })
+    const workflow = data.byId.get(run.workflow_id)
+    if (run.published && workflow && (run.unit84 || workflow.graph_execution))
+      return openBook(workflow, run)
+    // Keep the original pinned publication and the manual runner for older runs.
+    openSheet('')
+    resume(run)
   }
   const choices = sheet.workflow && data.ongoing.get(sheet.workflow)
   const index = (
@@ -1502,13 +1499,6 @@ export default function Guide() {
   function compare97() {
     go({ space: 'guide', id: proc.id, compare: candidate97.id, ...(job ? { job: job.id } : {}) })
   }
-  const startLabel = !showRuns
-    ? '전체 실행'
-    : !active
-      ? '진행 건 선택'
-      : active.can_write
-        ? '이어서 수행'
-        : '진행 보기'
   if (peer97)
     return (
       <>
@@ -1641,19 +1631,27 @@ export default function Guide() {
                 편집
               </button>
             )}
-            <button
-              className="btn primary prepareProcedure"
-              disabled={activityInProgress}
-              onClick={() => {
-                if (showRuns) return selectOpen(runs)
-                if (!runOnGraph) return launch({ kind: 'work', ...subject })
-                if (reader || route.detail) pick(job, false, false)
-                reopen({ id: proc.id })
-              }}
-            >
-              <Play size={15} />
-              {currentActivity === 'trial' ? '초안 실행 중' : activityInProgress ? '수행 중' : startLabel}
-            </button>
+            {(!showRuns || runs.length > 1 || activityInProgress) && (
+              <button
+                className="btn primary prepareProcedure"
+                disabled={activityInProgress}
+                onClick={() => {
+                  if (showRuns) return selectOpen(runs)
+                  if (!runOnGraph) return launch({ kind: 'work', ...subject })
+                  if (reader || route.detail) pick(job, false, false)
+                  reopen({ id: proc.id, start: true })
+                }}
+              >
+                <Play size={15} />
+                {currentActivity === 'trial'
+                  ? '초안 실행 중'
+                  : activityInProgress
+                    ? '수행 중'
+                    : showRuns
+                      ? '진행 건 선택'
+                      : '전체 실행'}
+              </button>
+            )}
           </div>
         )}
       </Header>
@@ -1680,7 +1678,13 @@ export default function Guide() {
           {showIndex && index}
           {!listOnly && (
             <div className="procedurePane">
-              {showRuns && <Progress runs={runs} proc={available ? proc : null} pick={pick} />}
+              {showRuns && (
+                <Progress
+                  runs={active ? [active] : runs}
+                  proc={available ? proc : null}
+                  selectOpen={selectOpen}
+                />
+              )}
               {removed ? (
                 <Empty
                   title="절차를 목록에서 삭제했습니다"
@@ -1733,6 +1737,7 @@ export default function Guide() {
                   detail={route.detail}
                   close={() => patch({ detail: undefined })}
                   reenter={reenter}
+                  reviewNotes={reviewNotes}
                   procedureSelection={procedureSelection}
                   selectedBranch={selectedBranch}
                   toggleProcedureIndex={slim ? () => revealTemporarily(!showIndex) : null}
@@ -1756,7 +1761,7 @@ export default function Guide() {
       {choices && (
         <Modal title="진행 중인 회차" close={() => openSheet('')}>
           {choices.map((item) => (
-            <button className="jump" key={item.id} onClick={() => resume(item)}>
+            <button className="jump" key={item.id} onClick={() => selectOpen([item])}>
               <Play size={15} />
               <span>
                 <strong>
@@ -1767,7 +1772,7 @@ export default function Guide() {
                   {item.total}개 완료 · {item.id.slice(0, 8)}
                 </small>
               </span>
-              {item.can_write ? '이어서 수행' : '진행 보기'}
+              {item.can_write ? '현재 작업' : '조회'}
             </button>
           ))}
         </Modal>

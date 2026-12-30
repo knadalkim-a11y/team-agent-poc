@@ -63,10 +63,10 @@ export function currentProgress(unit) {
       ? '취소'
       : d.waiting
         ? '확인 대기'
-        : d.inputKey
+        : !d.ready && (d.inputKey || d.files?.length)
           ? '입력 대기'
           : d.run.status === 'open'
-            ? '이어서 수행'
+            ? '수행 대기'
             : d.run.outcome?.state === 'incomplete'
               ? '미확인'
               : d.trial

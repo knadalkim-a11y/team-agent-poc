@@ -83,10 +83,9 @@ def test_reopen_uploaded_workbook_at_human_review(app):
     expect(panel.locator(".pickedFile99").first).to_be_visible()
     button(page, "전체 실행", ".whole89")
     expect(panel).to_contain_text("담당자 확인 대기")
-    button(page, "나중에 이어서", ".whole89")
+    button(page, "실행 패널 닫기", ".whole89")
     (active,) = inspect(page, "graph")["runs"]
     page.reload()
-    button(page, "이어서 수행", ".bar")
     expect(panel.locator(".decide84")).to_be_visible()
     expect(panel.get_by_role("button", name="예시 엑셀 첨부")).to_have_count(0)
     for item in panel.locator(".tick84 input").all():
