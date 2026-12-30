@@ -13,6 +13,23 @@ from .test_http109 import grant
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
 
 
+def expect_response109(page, timeout=5000):
+    """A successful trial opens the response JSON in the request inspector."""
+    panel = page.locator(".inspector109")
+    tabs = panel.locator(".inspectorTabs109")
+    expect(tabs).to_contain_text("HTTP 200", timeout=timeout)
+    expect(tabs.get_by_role("button", name="응답", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(panel.locator(".codeview")).to_be_visible()
+    expect(page.locator(".report108")).to_have_count(0)
+    return panel
+
+
+def sent_http109(page):
+    button(page, "전송한 요청", ".inspector109")
+    button(page, "HTTP 원문", ".inspector109")
+    return page.locator(".inspector109 .codeview")
+
+
 def test_enroll_post_from_new_task_and_publish(app, gateway109):
     page, server = app
     g = gateway109
@@ -70,20 +87,27 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     page.get_by_label("params.ids 표시 이름", exact=True).fill("설비 번호")
     screenshot(page, "settings109")
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK", timeout=12000)
-    expect(page.locator(".table108 tbody tr")).to_have_count(2)
-    expect(page.locator(".table108 thead th")).to_have_count(6)
-    expect(page.locator(".footNote109")).to_contain_text("columns · rows")
+    response = expect_response109(page, timeout=12000)
+    expect(response.locator(".codeview")).to_contain_text("rowCount")
+    expect(response.locator(".inspectorTabs109 .sum108")).to_have_text("2건")
+    expect(page.locator(".table108")).to_have_count(0)
+    assert g.secret not in page.content()
+    button(page, "표로 보기", ".inspector109")
+    expect(response.locator(".table108 tbody tr")).to_have_count(2)
+    expect(response.locator(".table108 thead th")).to_have_count(6)
+    expect(response.locator(".footNote109")).to_contain_text("columns · rows")
     assert g.hits == [(True, False, "application/json", content)]
     screenshot(page, "table109")
-    button(page, "보낸 요청")
-    expect(page.locator(".requestWire109")).to_contain_text("Authorization: Bearer •")
-    expect(page.locator(".requestWire109")).to_contain_text("UU-01")
-    button(page, "원본 JSON")
-    expect(page.locator(".code108")).to_contain_text("rowCount")
+    button(page, "원본 JSON", ".inspector109")
+    expect(response.locator(".codeview")).to_contain_text("rowCount")
+    expect(response.locator(".table108")).to_have_count(0)
+    wire = sent_http109(page)
+    expect(wire).to_contain_text("Authorization: Bearer •")
+    expect(wire).to_contain_text("UU-01")
     assert g.secret not in page.content()
     assert g.secret not in page.evaluate("JSON.stringify([localStorage,sessionStorage])")
-    button(page, "표로 보기")
+    button(page, "응답", ".inspector109")
+    expect(response.locator(".codeview")).to_contain_text("rowCount")
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("상태 조회 109")
     button(page, "저장", ".save108")
@@ -117,6 +141,74 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
         {**content, "params": {"ids": "UU-03,UU-04,UU-05"}},
     )
     assert g.secret not in str(commands) + page.content() + server.console.read_text(encoding="utf-8")
+
+
+def test_response_list_selection_in_inspector_is_saved_without_another_call(app, gateway109):
+    page, server = app
+    g = gateway109
+    g.failure = (
+        200,
+        {
+            "machines": [{"name": "EQ-01"}],
+            "events": [{"code": "EVENT-01"}, {"code": "EVENT-02"}],
+        },
+    )
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    button(page, "HTTP 도구 등록", ".bar")
+    page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
+    page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
+    button(page, "토큰 등록")
+    page.get_by_label("서비스 토큰", exact=True).fill(g.secret)
+    page.get_by_role("radio", name="조회 전용", exact=True).check()
+    button(page, "연결", ".simpleToken")
+    button(page, "JSON 추가")
+    page.get_by_label("요청 본문 JSON", exact=True).fill('{"params":{"ids":"A1"}}')
+    button(page, "시험 호출")
+    panel = expect_response109(page)
+    expect(panel.locator(".codeview")).to_contain_text("EVENT-02")
+    expect(panel).to_contain_text("결과 위치")
+    expect(page.get_by_role("region", name="호출 결과", exact=True)).to_have_count(0)
+    expect(page.locator(".finish108")).to_have_text("도구로 저장")
+    expect(page.locator(".finish108 button")).to_have_count(1)
+    page.set_viewport_size({"width": 1440, "height": 1130})
+    page.locator(".direct109").evaluate("el => {el.scrollTop=0}")
+    screenshot(page, "inspector-response109")
+    choices = panel.get_by_label("결과 목록", exact=True)
+    choices.select_option("machines[]")
+    count = panel.locator(".inspectorTabs109 .sum108")
+    expect(count).to_have_text("1건")
+    button(page, "표로 보기", ".inspector109")
+    table = panel.locator(".table108")
+    expect(table).to_contain_text("EQ-01")
+    choices.select_option("events[]")
+    expect(count).to_have_text("2건")
+    expect(table.locator("tbody tr")).to_have_count(2)
+    expect(table).to_contain_text("EVENT-02")
+    expect(table).not_to_contain_text("EQ-01")
+    screenshot(page, "inspector-table109")
+    button(page, "응답 크게 보기", ".inspector109")
+    expanded = page.get_by_role("dialog", name="응답", exact=True)
+    expect(expanded.locator(".table108")).to_contain_text("EVENT-02")
+    page.keyboard.press("Escape")
+    expect(expanded).to_have_count(0)
+    page.set_viewport_size({"width": 390, "height": 850})
+    page.emulate_media(color_scheme="dark")
+    panel.scroll_into_view_if_needed()
+    assert page.locator(".direct109").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    assert panel.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    screenshot(page, "inspector-mobile109")
+    button(page, "원본 JSON", ".inspector109")
+    expect(choices).to_have_value("events[]")
+    expect(panel.locator(".codeview")).to_contain_text("EQ-01")
+    button(page, "도구로 저장")
+    page.get_by_label("도구 이름", exact=True).fill("이벤트 조회")
+    button(page, "저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text("이벤트 조회")
+    op = next(o for o in inspect(page, "catalog")["api_catalog"]["apis"] if o["name"] == "이벤트 조회")
+    assert op["result_path"] == "events[]"
+    assert [f["path"] for f in op["fields"]] == ["events[].code"]
+    assert len(g.hits) == 1
 
 
 def test_compact_https_token_enter_and_exact_route(app, gateway109):
@@ -235,7 +327,7 @@ def test_probe_shows_safe_provider_error_and_clears_it_on_retry(app, gateway109)
 
     g.failure = None
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     expect(alert).to_have_count(0)
     assert len(g.hits) == 3 and all(hit[-1] == json.loads(sample) for hit in g.hits)
 
@@ -263,7 +355,7 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     button(page, "교체", ".simpleToken")
     expect(page.locator(".identity109")).to_contain_text("Bearer")
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("재호출 검증")
     button(page, "저장", ".save108")
@@ -282,7 +374,7 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     assert len(g.hits) == 2
     body.fill('{"params":{"ids":"V"},"limit":7}')
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     button(page, "수정 내용 저장")
     button(page, "변경 저장", ".save108")
     expect(page.locator(".saved108")).to_contain_text("재호출 검증")
@@ -349,7 +441,10 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         (route,) = inspect(page, "connections")["routes"]
         assert route["origin"] == base and route["path"] == "/checks" and route["kind"] == "none"
         button(page, "시험 호출")
-        expect(page.locator(".table108")).to_contain_text("보전 완료")
+        panel = expect_response109(page)
+        expect(panel.locator(".codeview")).to_contain_text("보전 완료")
+        button(page, "표로 보기", ".inspector109")
+        expect(panel.locator(".table108")).to_contain_text("보전 완료")
         assert hits == [("/checks", {"plant": ["C3"]})]
         button(page, "도구로 저장")
         page.get_by_label("도구 이름", exact=True).fill("고정 주소 조회")
@@ -393,6 +488,15 @@ def test_approval_never_reuses_a_personal_secret_or_sends_a_write_on_save(app, g
     (route,) = inspect(page, "connections")["routes"]
     assert route["kind"] == "service" and not route["read"] and not gateway109.hits
     expect(page.locator(".call108")).to_contain_text("미리보기")
+    button(page, "미리보기", ".direct109")
+    panel = page.locator(".inspector109")
+    expect(panel).to_contain_text("외부에 전송하지 않았습니다.")
+    expect(panel.get_by_role("button", name="보낼 요청", exact=True)).to_have_attribute("aria-pressed", "true")
+    button(page, "HTTP 원문", ".inspector109")
+    expect(panel.locator(".codeview")).to_contain_text("POST /api/queries/assets/run HTTP/1.1")
+    expect(panel.locator(".codeview")).to_contain_text("Authorization: Bearer •")
+    expect(page.locator(".report108")).to_have_count(0)
+    assert gateway109.secret not in page.content() and not gateway109.hits
 
 
 @pytest.mark.parametrize("combined", [False, True])

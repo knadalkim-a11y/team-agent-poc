@@ -59,6 +59,7 @@ OPERATIONS = {
     "api_import_preview",
     "api_probe",
     "api_save",
+    "api_delete",
     "api_test",
     "execute_job",
     "request_prepare",
@@ -147,6 +148,7 @@ def _status(code: str) -> int:
         "run_completed",
         "execution_overlap",
         "try_running",
+        "api_in_use",
     }:
         return 409
     if code in {"workspace_unavailable", "authorization_unavailable", "api_catalog_unavailable"}:

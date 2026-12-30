@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 from .test_browser import CHROME, button, inspect, screenshot
 from .test_browser import app as app
 from .test_browser_flow100 import start_direct_post
+from .test_browser_http109 import expect_response109
 from .test_file_probe109 import parts
 from .test_file_probe109 import receiver as receiver
 
@@ -36,7 +37,7 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     assert not receiver.hits
     screenshot(page, "request-parts-109")
     button(page, "파일 시험 전송")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     button(page, "도구로 저장")
     name = "문서와 표지 조회"
     page.get_by_label("도구 이름", exact=True).fill(name)

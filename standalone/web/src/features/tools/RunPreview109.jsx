@@ -145,10 +145,9 @@ export default function RunPreview109({ draft, route, legacy, info, busy, report
   }
   return (
     <div className="runPreview109">
-      <button className="neutral108" type="button" onClick={open} disabled={busy}>
+      <button className="light108" type="button" onClick={open} disabled={busy}>
         <Eye size={17} />
         실행 화면 미리보기
-        <ArrowRight size={17} />
       </button>
       {fields && <Runner {...{ draft, route, legacy, fields, close: () => show(null) }} />}
     </div>

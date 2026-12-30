@@ -2,6 +2,8 @@
 
 # 109-6 · 서비스 인증과 개인 헤더를 함께 보내고 요청과 응답 확인
 
+**사용자 요청으로 수정한 범위** · 109-6의 왼쪽 요청 설정과 오른쪽 요청·응답 구조를 유지한다. 제품에 남아 있던 아래쪽 호출 결과를 없애고 표와 결과 위치 선택을 오른쪽 응답 탭으로 옮긴다. 등록 하단에는 저장 버튼만 두고 기존 실행 화면 미리보기는 상단으로 옮긴다. 등록한 도구의 상세에서 [삭제](../../../../standalone/README.md#tool-delete)를 제공한다. 아래 시안은 최초 지정 때의 기록이다.
+
 2026-12-30 검토용 [단일 HTML](../design-mock-109-6-unified.html) · [편집 원본](../design-mock-src/109-6-unified/index.jsx) · [두 인증을 요구하는 OpenAPI 예시](../design-mock-src/109-6-unified/upload-example.yaml) · [검사](../../../../evals/standalone-http109-20261229.md#dual-preview)
 
 [109-5](#workspace-http-109-5)에서 빠진 서비스 토큰 등록을 **인증** 영역으로 분리한다. 사용자가 2026-12-30 실제 도구 등록 화면으로 지정한 판은 **109-6**이다. [고정 원본 6909ad6a2feed6fd1db3eb057879910166b9f5e1](https://github.com/knadalkim-a11y/team-agent-poc/blob/6909ad6a2feed6fd1db3eb057879910166b9f5e1/docs/mockups/ees-work/design-mock-109-6-unified.html)을 기준으로 삼고 기존 [107번](#workspace-openapi-107)의 상세 등록과 [109번](#workspace-http-109)의 운영 권한·저장·절차 연결을 유지한다.

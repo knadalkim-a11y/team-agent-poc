@@ -607,6 +607,7 @@ body {
 
 .sheet.confirmation {
   width: min(424px, calc(100vw - 28px));
+  background: white;
   margin: auto;
   border-radius: 16px;
   max-height: calc(100dvh - 28px);

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Maximize2, ShieldCheck } from 'lucide-react'
 import { Code, CopyText, IconButton, Modal, Switch } from './PreviewControls109.jsx'
+import { ResultLocation109, ResultTable109 } from './Report109.jsx'
 import { preview109, requestHTTP, requestJSON } from './views109.js'
 
 function Details({ req }) {
@@ -28,7 +29,21 @@ function Details({ req }) {
     </div>
   )
 }
-export default function Inspector109({ draft, info, file, route, result, reply, setReply }) {
+export default function Inspector109({
+  draft,
+  info,
+  file,
+  route,
+  result,
+  pane,
+  setPane,
+  locked,
+  onChange,
+}) {
+  const reply = pane !== 'request'
+  const received = result && !result.preview
+  const table = pane === 'table'
+
   const [view, choose] = useState('json')
   const [big, zoom] = useState(false)
   const req = preview109(draft, info, route, file, result)
@@ -49,13 +64,14 @@ export default function Inspector109({ draft, info, file, route, result, reply, 
   let text = '',
     note = ''
   if (reply) {
-    if (!result || result.preview)
+    if (!received)
       note = result?.preview
         ? '미리보기만 실행했습니다. 서버 응답이 없습니다.'
         : '시험 호출 후 응답이 여기에 표시됩니다.'
     else {
-      text = JSON.stringify(raw, null, 2) ?? ''
-      note = result.inspection?.notice || (text ? '' : '응답 바디가 없습니다.')
+      if (!table) text = JSON.stringify(raw, null, 2) ?? ''
+      note = [result.inspection?.notice, result.emptyMessage].filter(Boolean).join(' ')
+      if (!note && !table && !text) note = '응답 바디가 없습니다.'
     }
   } else if (!req.address) note = '주소를 입력하면 보낼 요청이 표시됩니다.'
   else {
@@ -76,9 +92,29 @@ export default function Inspector109({ draft, info, file, route, result, reply, 
   }
   const content = (
     <>
+      {reply && received && (
+        <>
+          <Switch
+            name="응답 보기 형식"
+            items={[
+              ['json', '원본 JSON'],
+              ['table', '표로 보기'],
+            ]}
+            selected={pane}
+            choose={setPane}
+          />
+          {result.groups.length > 1 && <ResultLocation109 {...{ result, onChange, locked }} />}
+        </>
+      )}
       {!reply && <Switch name="요청 보기 형식" items={tabs} selected={active} choose={choose} />}
-      <div className="viewContent109">
+      <div className="viewContent109" key={reply ? 'reply-' + pane : 'request-' + active}>
+        {!reply && result?.preview && (
+          <p>외부에 전송하지 않았습니다. 변경 요청은 업무 절차에서 승인을 거쳐 실행하세요.</p>
+        )}
         {note && <p>{note}</p>}
+        {table && received && !result.emptyMessage && (
+          <ResultTable109 key={result.op.result_path} result={result} />
+        )}
         {text && <Code text={text} />}
         {!reply && active === 'items' && req.address && <Details req={req} />}
       </div>
@@ -99,13 +135,18 @@ export default function Inspector109({ draft, info, file, route, result, reply, 
   return (
     <aside className="inspector109" aria-label="요청과 응답">
       <div className="inspectorTabs109">
-        <button type="button" aria-pressed={!reply} onClick={() => setReply(false)}>
+        <button type="button" aria-pressed={!reply} onClick={() => setPane('request')}>
           {actual ? '전송한 요청' : '보낼 요청'}
         </button>
-        <button type="button" aria-pressed={reply} onClick={() => setReply(true)}>
+        <button type="button" aria-pressed={reply} onClick={() => setPane(reply ? pane : 'json')}>
           응답
         </button>
-        {result?.status && !result.preview && <span>HTTP {result.status}</span>}
+        {received && (
+          <div className="responseStatus109">
+            {reply && !result.unmapped && <span className="sum108">{result.rows.length}건</span>}
+            {result.status && <span>HTTP {result.status}</span>}
+          </div>
+        )}
       </div>
       {content}
       {big && (

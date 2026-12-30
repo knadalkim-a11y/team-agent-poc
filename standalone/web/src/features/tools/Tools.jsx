@@ -1,8 +1,9 @@
 import { definition101 } from './http101.js'
 import '../knowledge/atlas.css'
 import './tools.css'
+import './deleteTool.css'
 import React, { useMemo, useState } from 'react'
-import { Braces, FilePenLine, Network as Tree, Plus, Search, Star } from 'lucide-react'
+import { Braces, FilePenLine, Network as Tree, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { affectedJobs, endpoints, findText } from '../../domain/graph/model.js'
 import {
   Empty,
@@ -19,26 +20,16 @@ import {
 import { Endpoint } from '../knowledge/Flow.jsx'
 import Network from '../knowledge/Network.jsx'
 import { usage } from '../knowledge/layout.js'
-import { useLoad, Wait } from '../../shared/ActionUI.jsx'
-import { benchState, benchKey, rememberBench } from './benchState.js'
+import { useAction, useLoad, Wait } from '../../shared/ActionUI.jsx'
+import { useConfirmation } from '../../shared/Confirmation'
+import { benchState, benchKey, rememberBench, forgetBench } from './benchState.js'
 import Bench from './Bench.jsx'
 import Locations from './Uses.jsx'
 import ApiPlacement from './Placement.jsx'
 import { meanings, previewOnly, operationPurpose, queryKind } from '../../domain/connections/methods.js'
 
-function Catalog({ active, select }) {
-  const { data, pins, bridge } = useWork()
-  const toolFilters = (bridge.memory.toolFilter ??= {})
-  const [query, search] = useState(toolFilters.query || ''),
-    [service, filter] = useState(toolFilters.service || ''),
-    [favorites, only] = useState(!!toolFilters.favorites)
-  React.useLayoutEffect(() => {
-    Object.assign(toolFilters, { query, service, favorites })
-  }, [query, service, favorites])
-  React.useLayoutEffect(() => {
-    document.querySelector('.toolLibrary .jump[aria-current]')?.scrollIntoView({ block: 'nearest' })
-  }, [active?.id])
-  const list = data.tools.filter(
+function filteredTools(data, pins, { query = '', service = '', favorites = false }) {
+  return data.tools.filter(
     (tool) =>
       (!favorites || pins.includes('api:' + tool.id)) &&
       (!service || tool.service_id === service) &&
@@ -54,21 +45,34 @@ function Catalog({ active, select }) {
         ...tool.uses.flatMap(({ proc, job }) => [proc.name, job.name]),
       ),
   )
+}
+
+function Catalog({ active, select, list, filters, setFilters }) {
+  const { data } = useWork()
+  const { query = '', service = '', favorites = false } = filters
+  React.useLayoutEffect(() => {
+    document.querySelector('.toolLibrary .jump[aria-current]')?.scrollIntoView({ block: 'nearest' })
+  }, [active?.id])
   return (
     <aside className="library toolLibrary">
-      <SearchBox primary value={query} placeholder="API, 주소, 입력 항목 검색" change={search} />
+      <SearchBox
+        primary
+        value={query}
+        placeholder="API, 주소, 입력 항목 검색"
+        change={(query) => setFilters({ ...filters, query })}
+      />
       <div className="row">
         <Select
           label="서비스"
           value={service}
-          change={filter}
+          change={(service) => setFilters({ ...filters, service })}
           options={[['', '모든 서비스'], ...data.services.map((s) => [s.id, s.name])]}
         />
         <Icon
           label="즐겨찾기만 보기"
           className={'outline ' + (favorites ? 'favorite on' : '')}
           aria-pressed={favorites}
-          onClick={() => only(!favorites)}
+          onClick={() => setFilters({ ...filters, favorites: !favorites })}
         >
           <Star size={15} />
         </Icon>
@@ -108,14 +112,7 @@ function Catalog({ active, select }) {
           <Empty
             title="표시할 API가 없습니다"
             action={
-              <button
-                className="link"
-                onClick={() => {
-                  filter('')
-                  only(false)
-                  search('')
-                }}
-              >
+              <button className="link" onClick={() => setFilters({})}>
                 필터 초기화
               </button>
             }
@@ -221,8 +218,40 @@ function Impact({ tool }) {
   )
 }
 
+function deleteProblem(code) {
+  switch (code) {
+    case 'api_in_use':
+      return '사용 중인 도구는 삭제할 수 없습니다. 초안·게시본·예약의 연결과 진행 중인 실행을 확인하세요.'
+    case 'revision_conflict':
+    case 'api_version_changed':
+      return '다른 변경이 있어 삭제하지 않았습니다. 최신 명세를 확인하세요.'
+    case 'api_not_found':
+      return '목록에서 도구를 찾을 수 없습니다. 최신 목록을 확인하세요.'
+    case 'admin_required':
+      return '관리자만 도구를 삭제할 수 있습니다.'
+    case 'api_provider_managed':
+      return '서비스에서 관리하는 도구는 삭제할 수 없습니다.'
+    default:
+      return '삭제 결과를 확인하지 못했습니다. 목록을 새로고침한 뒤 도구가 남아 있는지 확인하세요.'
+  }
+}
+
 export default function Tools() {
-  const { Header, data, route, patch, launch } = useWork()
+  const { Header, data, route, patch, launch, bridge, pins, togglePin, locks, refresh } = useWork()
+  const [filters, setFilters] = useState(() => bridge.memory.toolFilter || {})
+  React.useLayoutEffect(() => {
+    bridge.memory.toolFilter = filters
+  }, [bridge, filters])
+  const list = useMemo(() => filteredTools(data, pins, filters), [data, pins, filters])
+  const removal = useAction(locks)
+  const notice = React.useRef(null)
+  React.useEffect(() => {
+    if (!removal.pending && (removal.error || removal.notice)) notice.current?.focus()
+  }, [removal.pending, removal.error, removal.notice])
+  function clearNotice() {
+    removal.setError('')
+    removal.setNotice('')
+  }
   const narrow = useMedia('(max-width: 800px)')
   const [picker, open] = useState(false)
   const tool = route.tool ? data.toolById.get(route.tool) : data.tools[0]
@@ -242,21 +271,53 @@ export default function Tools() {
   const [pin, setPin] = useState(false)
   const op = pin && linked ? linked : tool
   function select(item) {
+    clearNotice()
     open(false)
     setPin(false)
-    patch({ tool: item.id, tab: 'uses', id: '', version: null, job: '', diagram: false })
+    patch({ tool: item?.id || '', tab: 'uses', id: '', version: null, job: '', diagram: false })
+  }
+
+  function remove(item) {
+    removal.run(async () => {
+      let problem = ''
+      try {
+        const result = await bridge.submit({
+          action: 'api_delete',
+          api_id: item.id,
+          version: item.version,
+          expected_revision: item.revision,
+        })
+        if (!result.ok || result.api_id !== item.id || result.version !== item.version) {
+          problem = 'invalid_response'
+        }
+      } catch (e) {
+        problem = e.code || 'unknown'
+      }
+      // Never remove a row on an ambiguous response. The graph is authoritative.
+      if (!problem || problem === 'api_not_found') {
+        const index = list.findIndex((t) => t.id === item.id)
+        const next = list[index + 1] || list[index - 1]
+        if (!next) setFilters({})
+        select(next)
+        if (pins.includes('api:' + item.id)) togglePin('api:' + item.id)
+        forgetBench(bridge, item)
+      }
+      if (problem) removal.setError(deleteProblem(problem))
+      else removal.setNotice('‘' + item.name + '’ 도구를 삭제했습니다.')
+      await refresh(true)
+    })
   }
   function choose({ job, proc }) {
     patch({ id: proc.id, version: proc.version, job: job.id, diagram: false })
     setPin(false)
   }
   const edit = () => launch({ kind: 'api', apiId: tool.id, version: tool.version })
-  const library = <Catalog active={tool} select={select} />
+  const library = <Catalog active={tool} {...{ select, list, filters, setFilters }} />
   return (
     <>
       <Header>
         {narrow && (
-          <Icon label="도구 검색" data-open-search onClick={() => open(true)}>
+          <Icon label="도구 검색" data-open-search disabled={removal.pending} onClick={() => open(true)}>
             <Search size={16} />
           </Icon>
         )}
@@ -264,6 +325,7 @@ export default function Tools() {
           <button
             className="btn"
             aria-label={route.diagram ? '도구 정보' : '도구 관계도'}
+            disabled={removal.pending}
             onClick={() => patch({ diagram: !route.diagram })}
           >
             <Tree size={16} />
@@ -274,13 +336,40 @@ export default function Tools() {
           <span className="roleHint87">API 등록은 관리자에게 요청하세요.</span>
         )}
         {admin && (
-          <button className="btn primary" onClick={() => launch({ kind: 'register' })}>
+          <button
+            className="btn primary"
+            disabled={removal.pending}
+            onClick={() => launch({ kind: 'register' })}
+          >
             <Plus size={16} />
             HTTP 도구 등록
           </button>
         )}
       </Header>
-      <div className="guideBody">
+      {(removal.pending || removal.error || removal.notice) && (
+        <div
+          className="deleteNotice"
+          role={removal.error ? 'alert' : 'status'}
+          tabIndex={-1}
+          ref={notice}
+        >
+          <span>
+            {removal.pending ? '삭제 결과를 확인하고 있습니다.' : removal.error || removal.notice}
+          </span>
+          {!removal.pending && (
+            <Icon
+              label="삭제 안내 닫기"
+              onClick={() => {
+                clearNotice()
+                document.querySelector('.toolLibrary .jump[aria-current], [data-open-search]')?.focus()
+              }}
+            >
+              <X size={16} />
+            </Icon>
+          )}
+        </div>
+      )}
+      <div className="guideBody" inert={removal.pending} aria-busy={removal.pending}>
         {!narrow && library}
         {!tool ? (
           <Empty
@@ -316,6 +405,7 @@ export default function Tools() {
               stale,
               admin,
               edit,
+              remove,
               entry: route.id ? entry : null,
               linked,
               pin,
@@ -345,10 +435,42 @@ function ToolDetail({ tool, ...rest }) {
   if (!catalog.value) return <Wait state={catalog} inline title="도구" />
   const item = catalog.value.apis.find((op) => op.id === tool.id && op.version === tool.version)
   if (!item) return <Empty title="API 명세가 바뀌었습니다. 목록을 다시 열어 주세요." />
-  return <ToolOverview key={benchKey(item)} {...rest} tool={{ ...tool, ...item }} />
+  return (
+    <ToolOverview
+      key={benchKey(item)}
+      {...rest}
+      tool={{ ...tool, ...item }}
+      canDelete={rest.admin && catalog.value.can_manage && item.can_delete}
+    />
+  )
 }
 
-function ToolOverview({ tool, tab, entry, linked, op, pin, setPin, admin, edit, stale }) {
+function ToolOverview({
+  tool,
+  tab,
+  entry,
+  linked,
+  op,
+  pin,
+  setPin,
+  admin,
+  edit,
+  stale,
+  canDelete,
+  remove,
+}) {
+  const confirm = useConfirmation()
+  async function confirmRemoval() {
+    if (
+      await confirm(
+        '도구를 삭제할까요?',
+        `‘${tool.name}’ (${tool.service} · ${tool.version}판)을 목록에서 삭제합니다. 인증 정보와 실행 기록은 유지됩니다. 업무에 연결된 도구는 삭제할 수 없습니다.`,
+        '삭제',
+        true,
+      )
+    )
+      remove(tool)
+  }
   const { launch, bridge, data } = useWork()
   const [joining, connect] = useState(false)
   const usable = tool.can_use && tool.state === 'active'
@@ -406,6 +528,12 @@ function ToolOverview({ tool, tab, entry, linked, op, pin, setPin, admin, edit, 
             <button type="button" className="btn edit88" onClick={edit}>
               <FilePenLine size={15} />
               명세 관리
+            </button>
+          )}
+          {canDelete && op.version === tool.version && (
+            <button type="button" className="btn deleteTool" onClick={confirmRemoval}>
+              <Trash2 size={15} aria-hidden="true" />
+              삭제
             </button>
           )}
         </div>
