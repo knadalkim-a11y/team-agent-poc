@@ -403,3 +403,66 @@ test('고정 int64는 원문을 유지하고 사용자 입력과 이전 결과�
   edit(again, 'id', { raw: '9007199254740993.5' })
   assert.throws(() => submit(again), /자료형/)
 })
+
+test('상위 객체가 null을 허용하면 내부 필수값은 객체를 보낼 때만 검사한다', () => {
+  for (const required of [[], ['extra']]) {
+    const d = jsonDraft(
+      {
+        required,
+        properties: {
+          extra: {
+            type: ['object', 'null'],
+            required: ['code'],
+            properties: { code: { type: 'string' } },
+          },
+        },
+      },
+      { extra: { code: 'A' } },
+    )
+    const { op } = submit(d)
+    assert.deepEqual(op.request_settings.json_fields[0].nullable_parents, [1])
+    for (const draft of [d, initial109(op)]) {
+      changeBody(draft, (f) => editJson109(f, '{"extra":null}'))
+      const plan = submit(draft)
+      assert.equal(plan.op.request_settings.json, '{"extra":null}')
+      assert.equal(plan.op.inputs.length, 0)
+      assert.equal(submit(initial109(plan.op)).op.request_settings.json, '{"extra":null}')
+      changeBody(draft, (f) => editJson109(f, '{"extra":{}}'))
+      assert.throws(() => submit(draft), /extra.code/)
+      changeBody(draft, (f) => editJson109(f, '{}'))
+      if (required.length) assert.throws(() => submit(draft), /extra.code/)
+      else assert.equal(submit(draft).op.request_settings.json, '{}')
+    }
+  }
+  const nonNullable = jsonDraft(
+    {
+      properties: {
+        extra: { type: 'object', required: ['code'], properties: { code: { type: 'string' } } },
+      },
+    },
+    { extra: { code: 'A' } },
+  )
+  changeBody(nonNullable, (f) => editJson109(f, '{"extra":null}'))
+  assert.throws(() => submit(nonNullable), /extra.code/)
+})
+
+test('필수 문자열 고정값은 빈 문자열이나 공백도 보존하고 동적 입력에는 시험값이 필요하다', () => {
+  for (const value of ['', '   ']) {
+    const d = jsonDraft({
+      required: ['query'],
+      properties: { query: { type: 'string', default: value } },
+    })
+    const { op } = submit(d)
+    assert.equal(op.request_settings.json, JSON.stringify({ query: value }))
+    const again = initial109(op)
+    assert.equal(submit(again).op.request_settings.json, op.request_settings.json)
+    for (const source of ['user', 'prior']) {
+      edit(again, 'query', { source })
+      assert.throws(() => submit(again), /시험/)
+    }
+    edit(again, 'query', { source: 'fixed' })
+    assert.equal(submit(again).op.request_settings.json, op.request_settings.json)
+    changeBody(again, (f) => editJson109(f, '{}'))
+    assert.throws(() => submit(again), /query/)
+  }
+})

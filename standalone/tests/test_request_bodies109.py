@@ -249,7 +249,12 @@ async def test_dual_auth_and_multipart_json_across_probe_saved_and_prior_result(
                         {"path": ["id"], "input": "form109_3"},
                     ],
                     "json_fields": [
-                        {"path": ["filter", 0, "code"], "required": True, "optional_parents": [1, 2]},
+                        {
+                            "path": ["filter", 0, "code"],
+                            "required": True,
+                            "optional_parents": [1, 2],
+                            "nullable_parents": [2],
+                        },
                         {"path": ["id"], "required": True},
                         {"path": ["note"], "required": False},
                     ],
@@ -421,6 +426,36 @@ async def test_json_text_and_ordered_fields_with_request_inspection(site, receiv
         assert json.loads(receiver.hits[-1][-1])[2]["0"] == value
 
 
+@pytest.mark.anyio
+async def test_nullable_object_metadata_survives_reopening_and_edit_to_null(site, receiver):
+    app, _, password = site
+    async with client_for(app) as admin:
+        await sign_in(admin, EMAIL, password)
+        sid = await connect(admin, receiver)
+        api = dict(contract(sid, receiver.url), inputs=[], read_only_post=True)
+        field = {
+            "path": ["params", "limits", "count"],
+            "required": True,
+            "schema_type": "integer",
+            "optional_parents": [1],
+            "nullable_parents": [1, 2],
+        }
+        api["request_settings"] = {"json": '{"params":{"limits":{"count":2}}}', "json_fields": [field]}
+        saved = (await send(admin, "api_save", api=api))["api"]
+        catalog = (await admin.get("/api/catalog")).json()["api_catalog"]
+        reopened = next(row for row in catalog["apis"] if row["id"] == saved["id"])
+        assert reopened["request_settings"]["json_fields"] == [field]
+        reopened["request_settings"].update(
+            json='{"params":null}',
+            json_fields=[{"path": ["params"], "required": False, "schema_type": "null"}],
+        )
+        edited = (await send(admin, "api_save", api=reopened, expected_revision=saved["revision"]))["api"]
+        assert edited["id"] == saved["id"] and edited["version"] == 2
+        await send(admin, "api_test", api_id=edited["id"], version=edited["version"], arguments={})
+        assert len(receiver.hits) == 1
+        assert receiver.hits[0][-2:] == ("application/json", b'{"params":null}')
+
+
 def test_json_bindings_require_unique_typed_locations_and_no_embedded_credentials():
     api = dict(contract("service", "https://example.test/upload"), inputs=[FORM_INPUT])
     slot = {"path": ["a", 0], "input": "form109_1"}
@@ -462,7 +497,7 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
     text = '{"a":[null,{"0":false},[],{}],"a.b":"x","num":0}'
     first = {"path": ["a", 0], "required": True}
     valid = [
-        dict(first, nullable_type="boolean", optional_parents=[1]),
+        dict(first, nullable_type="boolean", nullable_parents=[1]),
         {"path": ["a", 1, "0"], "required": True, "schema_type": "boolean", "optional_parents": [1, 2]},
         {"path": ["a.b"], "required": True},
         {"path": ["num"], "required": False, "schema_type": "number"},
@@ -485,17 +520,6 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
         [dict(first, nullable_type=None)],
         [dict(first, schema_type="example")],
         [dict(first, nullable_type="integer", schema_type="integer")],
-        [dict(first, optional_parents=None)],
-        [dict(first, optional_parents=1)],
-        [dict(first, optional_parents=[True])],
-        [dict(first, optional_parents=[1.0])],
-        [dict(first, optional_parents=["1"])],
-        [dict(first, optional_parents=[0])],
-        [dict(first, optional_parents=[-1])],
-        [dict(first, optional_parents=[2])],
-        [dict(first, optional_parents=[3])],
-        [dict(valid[1], optional_parents=[1, 1])],
-        [dict(valid[1], optional_parents=[2, 1])],
         [dict(first, label="other")],
         [{"path": ["a", 0]}],
         [{"required": True}],
@@ -529,3 +553,21 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
         normalize(body={"a": [None]}, json_fields=[first])
     with pytest.raises(WorkflowError):
         normalize(body_type="multipart", form=[{"key": "p", "value": text, "json_fields": valid}])
+
+
+@pytest.mark.parametrize("name", ["optional_parents", "nullable_parents"])
+def test_json_parent_depths_are_increasing_strict_prefixes(name):
+    api = dict(contract("service", "https://example.test/upload"), inputs=[])
+    text = '{"a":[{"b":false}]}'
+    field = {"path": ["a", 0, "b"], "required": True, "optional_parents": [1, 2], "nullable_parents": [1, 2]}
+
+    def normalize(settings):
+        return api_catalog.normalize(dict(api, request_settings=settings), "service")["request_settings"]
+
+    assert normalize({"json": text, "json_fields": [field]})["json_fields"] == [field]
+    for depths in (None, 1, [True], [1.0], ["1"], [0], [-1], [3], [4], [1, 1], [2, 1]):
+        template = {"json": text, "json_fields": [{**field, name: depths}]}
+        with pytest.raises(WorkflowError):
+            normalize(template)
+        with pytest.raises(WorkflowError):
+            normalize({"body_type": "multipart", "form": [{"key": "p", **template}]})

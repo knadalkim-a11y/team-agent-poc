@@ -126,7 +126,7 @@ function syncSpecRows(field, rows) {
     }
     const template = templates.get(shape)
     if (template && row.path.some(Number.isInteger)) {
-      const { required, inferred, nullable, optionalParents, hasDefault } = template
+      const { required, inferred, nullable, optionalParents, nullableParents, hasDefault } = template
       added.push({
         path: row.path,
         required,
@@ -135,6 +135,7 @@ function syncSpecRows(field, rows) {
         nullable,
         hasDefault,
         optionalParents: optionalParents?.map((p) => row.path.slice(0, p.length)),
+        nullableParents: nullableParents?.map((p) => row.path.slice(0, p.length)),
       })
       row.source = sources.get(shape) || row.source
     }
@@ -210,7 +211,10 @@ export function fieldRows109(field) {
   const sources = new Map(field.links.map((l) => [JSON.stringify(l.path), l]))
   const result = []
   for (const spec of field.specRows) {
-    const { path, optionalParents = [] } = spec
+    const { path, optionalParents = [], nullableParents = [] } = spec
+    // Null replaces the whole container. Keep its literal, without exposing
+    // or binding descendants until the author supplies an object or array.
+    if (nullableParents.some((p) => nodes.get(JSON.stringify(p))?.raw === 'null')) continue
     const id = JSON.stringify(path)
     const row = byPath.get(id)
     byPath.delete(id)
@@ -248,6 +252,7 @@ export function fieldRows109(field) {
       input: source?.input,
       nullable: spec.nullable,
       optionalParents,
+      nullableParents,
       conditional: absentParent && spec.required,
       absent: !row,
       missing: !row || (row.value === null && type !== 'null' && !(spec.nullable && !source)),
@@ -320,11 +325,12 @@ export function renderJson109({ json, bindings = [] }, values) {
   )
 }
 
+const missingTrial = (value) => value == null || (typeof value === 'string' && !value.trim())
+
 export function newSlot109(inputs, values, field, value, index) {
   const label = field.alias?.trim() || field.label || field.key
   if (!label || label.length > 180 || blocked108(label)) problem('인증 정보 없이 표시 이름을 입력하세요.')
-  if (value == null || (typeof value === 'string' && !value.trim()))
-    problem(label + '에 이번 시험에 쓸 값을 입력하세요.')
+  if (missingTrial(value)) problem(label + '에 이번 시험에 쓸 값을 입력하세요.')
   if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value))
     problem(label + '의 값이 너무 큽니다. 정확한 숫자를 보내려면 고정값으로 두세요.')
   let name = field.input || 'form109_' + (index ?? inputs.length + 1)
@@ -342,6 +348,22 @@ export function newSlot109(inputs, values, field, value, index) {
   return name
 }
 
+function jsonFieldMetadata({
+  path,
+  required,
+  optionalParents,
+  nullableParents,
+  inferred,
+  nullable,
+  type,
+}) {
+  const saved = { path, required }
+  if (optionalParents?.length) saved.optional_parents = optionalParents.map((p) => p.length)
+  if (nullableParents?.length) saved.nullable_parents = nullableParents.map((p) => p.length)
+  if (!inferred) saved[nullable ? 'nullable_type' : 'schema_type'] = type
+  return saved
+}
+
 export function bindJson109(f, inputs, values, limit) {
   if (f.value.length > limit) problem('JSON을 ' + limit.toLocaleString('ko-KR') + '자 이내로 입력하세요.')
   const fields = f.specRows ? fieldRows109(f) : readJson109(f.value, f.links)
@@ -350,10 +372,8 @@ export function bindJson109(f, inputs, values, limit) {
       if (r.absent && !r.required) continue
       if (r.source === 'review') problem(r.label + ' 값의 출처를 항목별 입력에서 다시 선택하세요.')
       if (r.nullable && r.value === null && r.source === 'fixed') continue
-      if (
-        r.missing ||
-        (r.required && r.type === 'string' && typeof r.value === 'string' && !r.value.trim())
-      )
+      // Required means present. Only dynamic inputs need a nonblank trial value.
+      if (r.missing || (r.source !== 'fixed' && missingTrial(r.value)))
         problem(
           r.label + (r.source === 'fixed' ? ' 값을 입력하세요.' : '에 이번 시험에 쓸 값을 입력하세요.'),
         )
@@ -379,16 +399,7 @@ export function bindJson109(f, inputs, values, limit) {
     json: replace(f.value, rows, () => 'null'),
     ...(f.specRows
       ? {
-          json_fields: fields
-            .filter((r) => !r.absent && r.required != null)
-            .map(({ path, required, nullable, type, inferred, optionalParents }) => ({
-              path,
-              required,
-              ...(optionalParents?.length
-                ? { optional_parents: optionalParents.map((p) => p.length) }
-                : {}),
-              ...(inferred ? {} : nullable ? { nullable_type: type } : { schema_type: type }),
-            })),
+          json_fields: fields.filter((r) => !r.absent && r.required != null).map(jsonFieldMetadata),
         }
       : {}),
     ...(bindings.length ? { bindings } : {}),

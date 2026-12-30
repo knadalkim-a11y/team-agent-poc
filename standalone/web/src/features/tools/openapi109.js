@@ -106,7 +106,7 @@ export function inspectOpenApi(doc) {
   }
   function jsonField(s, supplied) {
     const specRows = []
-    const value = sample(s, supplied, 1, { specRows, path: [], optionalParents: [] })
+    const value = sample(s, supplied, 1, { specRows, path: [], optionalParents: [], nullableParents: [] })
     return { value: JSON.stringify(value), specRows }
   }
   // Only JSON fields collect paths. Headers and plain form values still use the plain sample.
@@ -124,7 +124,10 @@ export function inspectOpenApi(doc) {
     const explicit = supplied !== undefined ? supplied : example(s, !row)
     const placeholder = explicit === undefined && fallback === undefined
     const v = explicit !== undefined ? explicit : placeholder ? list(s.enum)[0] : fallback
-    const parents = row?.required === false ? [...row.optionalParents, row.path] : row?.optionalParents
+    const optionalParents =
+      row?.required === false ? [...row.optionalParents, row.path] : row?.optionalParents
+    const nullableParents =
+      row?.path.length && s.nullable === true ? [...row.nullableParents, row.path] : row?.nullableParents
     if (v !== null && (s.type === 'array' || s.items || Array.isArray(v))) {
       const item = schema(s.items)
       if (item.readOnly || item.format === 'password') return []
@@ -137,7 +140,8 @@ export function inspectOpenApi(doc) {
             ...row,
             path: [...row.path, i],
             required: s.items ? true : undefined,
-            optionalParents: parents,
+            optionalParents,
+            nullableParents,
             fallback: own(fallback, i),
           },
         ),
@@ -184,7 +188,8 @@ export function inspectOpenApi(doc) {
             path: [...row.path, k],
             required: needed,
             omitted,
-            optionalParents: parents,
+            optionalParents,
+            nullableParents,
             fallback: own(fallback, k),
           },
         )
@@ -216,6 +221,7 @@ export function inspectOpenApi(doc) {
         ...(nullable ? { nullable: true } : {}),
         ...(row.required !== undefined ? { required: row.required } : {}),
         ...(row.optionalParents.length ? { optionalParents: row.optionalParents } : {}),
+        ...(row.nullableParents.length ? { nullableParents: row.nullableParents } : {}),
         ...(fallback !== undefined ? { hasDefault: true } : {}),
         ...(placeholder ? { placeholder: true } : {}),
         ...(row.omitted ? { omitted: true, value } : {}),

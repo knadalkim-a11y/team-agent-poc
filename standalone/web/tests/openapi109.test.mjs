@@ -65,6 +65,52 @@ test('OpenAPI 3.0 multipart JSON 파트의 참조 스키마에서 nullable 선�
   ])
 })
 
+test('상위 객체와 배열의 null 허용 여부는 생략 가능 여부와 구분하고 루트는 제외한다', () => {
+  const field = json(
+    {
+      type: ['object', 'null'],
+      required: ['extra'],
+      properties: {
+        extra: {
+          type: ['object', 'null'],
+          required: ['name'],
+          properties: {
+            name: { type: 'string' },
+            rows: {
+              type: 'array',
+              nullable: true,
+              items: {
+                type: ['object', 'null'],
+                required: ['count'],
+                properties: { count: { type: 'integer' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    { extra: { name: 'sample', rows: [{ count: 0 }, null] } },
+  )
+  assert.deepEqual(field.specRows, [
+    { path: ['extra', 'name'], type: 'string', required: true, nullableParents: [['extra']] },
+    {
+      path: ['extra', 'rows', 0, 'count'],
+      type: 'integer',
+      required: true,
+      optionalParents: [['extra', 'rows']],
+      nullableParents: [['extra'], ['extra', 'rows'], ['extra', 'rows', 0]],
+    },
+    {
+      path: ['extra', 'rows', 1],
+      type: 'null',
+      inferred: true,
+      required: true,
+      optionalParents: [['extra', 'rows']],
+      nullableParents: [['extra'], ['extra', 'rows']],
+    },
+  ])
+})
+
 test('불완전한 예시에서 필수 입력을 보완하고 생략된 선택값은 요청과 구분한다', () => {
   const field = json(
     {
