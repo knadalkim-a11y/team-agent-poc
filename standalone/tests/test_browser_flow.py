@@ -617,6 +617,8 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     button(page, "단계 실행", ".unitPanel84")
     expect(panel).to_contain_text("초안 실행 완료")
     expect(panel).to_contain_text("API 호출 2회")
+    expect(panel.locator("[data-usage=api]")).to_contain_text("E104")
+    panel.get_by_label("API 선택", exact=True).select_option(label="2. 2.2 · 조치 방법 조회")
     expect(panel).to_contain_text("베어링 점검")
     screenshot(page, "flow-stage")
     button(page, "편집으로 돌아가기", ".toolbar79")

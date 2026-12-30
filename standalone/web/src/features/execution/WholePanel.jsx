@@ -267,7 +267,14 @@ export function ProcedureRunPanel({ proc, unit }) {
     !motion && waiting && r?.status === 'open' && reviewBrief(unit.p, r.path.current, { run: r })
   const helper = brief?.info
   const handover = brief || null
-  const view = { pick: unit.target, plan: part, values, update, blocked: busy, readOnly: false }
+  const view = {
+    pick: unit.target,
+    plan: part,
+    values,
+    update,
+    blocked: busy || locked,
+    readOnly: locked,
+  }
   const leave = unit.close
   const startBtns = (
     <div className="buttons84">
@@ -354,7 +361,7 @@ export function ProcedureRunPanel({ proc, unit }) {
           <div ref={current} className="inputPart89">
             <RunOrigin job={part.job} first={!packet} />
             {(part.fields.length > 0 || part.constants.length > 0) && (
-              <fieldset className="form84" disabled={busy}>
+              <fieldset className="form84" disabled={busy || locked}>
                 <RunParameters {...view} />
               </fieldset>
             )}
@@ -490,19 +497,25 @@ export function ProcedureRunPanel({ proc, unit }) {
               )}
             </div>
           </>
+        ) : !r.can_write ? (
+          <p>조회 권한으로 열었습니다. 수행 권한이 있는 담당자가 진행할 수 있습니다.</p>
         ) : waiting || files ? (
           <div key="confirm93" className="decideFoot86" ref={setSlot}>
-            <button type="button" className="submit84" onClick={leave}>
-              {trial ? '편집으로' : '나중에 이어서'}
-            </button>
+            {trial && (
+              <button type="button" className="submit84" onClick={leave}>
+                편집으로
+              </button>
+            )}
           </div>
         ) : (
           <>
             {invalid && <p>{invalid}</p>}
             <div className="buttons84">
-              <button type="button" className="submit84" onClick={leave}>
-                {trial ? '편집으로' : '나중에 이어서'}
-              </button>
+              {trial && (
+                <button type="button" className="submit84" onClick={leave}>
+                  편집으로
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!!invalid || locked}
