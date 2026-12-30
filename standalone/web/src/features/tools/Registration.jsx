@@ -169,7 +169,10 @@ export default function ApiRegistration({
         url: details.url,
         inputs: details.inputs,
         ...(!keep
-          ? { fields: template?.fields || details.fields, result_path: template?.result_path || '' }
+          ? {
+              fields: template?.fields || details.fields,
+              result_path: template?.result_path ?? details.result_path,
+            }
           : {}),
       })
       input(preset?.test_values || (keep ? { ...values, ...details.values } : details.values))
@@ -252,7 +255,12 @@ export default function ApiRegistration({
         url: details.url,
         inputs: details.inputs,
         name: form.name || details.name,
-        ...(!keep ? { fields: template?.fields || [], result_path: template?.result_path || '' } : {}),
+        ...(!keep
+          ? {
+              fields: template?.fields || details.fields,
+              result_path: template?.result_path ?? details.result_path,
+            }
+          : {}),
       }
       value = keep ? { ...values, ...details.values } : details.values
     }

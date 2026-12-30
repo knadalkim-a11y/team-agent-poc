@@ -206,6 +206,50 @@ test('주소는 허용 서비스의 경로로 제한하고 조회값을 입력 �
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.equal(previewOnly({ method }), true)
 })
 
+test('같은 주소의 도구가 여럿이면 수정 중인 도구만 참조하고 새 등록에서는 추측하지 않는다', () => {
+  const endpoint = { method: 'GET', service_id: 'svc', url: '/items', state: 'active', can_use: true }
+  const list = {
+    ...endpoint,
+    id: 'a',
+    name: '기록 목록',
+    result_path: 'events[]',
+    inputs: [{ in: 'query', name: 'limit', type: 'integer' }],
+    fields: [{ path: 'events[].code', label: '기록 코드', type: 'string' }],
+  }
+  const summary = {
+    ...endpoint,
+    id: 'b',
+    name: '요약',
+    result_path: '',
+    inputs: [{ in: 'query', name: 'device', type: 'string' }],
+    fields: [{ path: 'total', label: '전체 개수', type: 'integer' }],
+  }
+  const both = { apis: [list, summary] }
+  const edit = hydrateParameters('/items?device=X', 'svc', both, summary)
+  assert.equal(edit.name, summary.name)
+  assert.deepEqual(edit.fields, summary.fields)
+  assert.deepEqual(edit.inputs, summary.inputs)
+  const fresh = hydrateParameters('/items?other=X', 'svc', both)
+  assert.equal(fresh.name, '')
+  assert.deepEqual(fresh.fields, [])
+  assert.deepEqual(
+    fresh.inputs.map((p) => p.name),
+    ['other'],
+  )
+  const raw = { total: 1, events: [{ code: 'ok' }] }
+  assert.equal(detectResponse(raw, endpoint, both).prior, undefined)
+  const single = { apis: [list] }
+  const auto = hydrateParameters('/items?limit=3', 'svc', single)
+  assert.equal(auto.name, list.name)
+  assert.deepEqual(auto.values, { limit: 3 })
+  assert.equal(auto.result_path, list.result_path)
+  assert.equal(detectResponse(raw, endpoint, single).path, list.result_path)
+  assert.equal(detectResponse(raw, { ...endpoint, result_path: '' }, single).path, '')
+  const moved = hydrateParameters('/items?other=X', 'svc', single, { ...summary, url: '/old' })
+  assert.equal(moved.name, '')
+  assert.deepEqual(moved.fields, [])
+})
+
 test('문서에서 온 상대 경로와 중첩 응답의 전체 경로를 모두 유지한다', () => {
   const raw = {
     items: [

@@ -202,6 +202,20 @@ async def blocked(client, op, definition):
     assert definition["name"] not in str(refusal)
 
 
+async def test_same_endpoint_sibling_can_be_deleted_without_breaking_published_tool(flow):
+    client, hits, definition = flow
+    original = await source(client, definition)
+    published = await publish(client, definition)
+    sibling = (await send(client, "api_save", api=dict(original, id="", name="같은 주소 개발용")))["api"]
+    assert sibling["id"] != original["id"]
+    await send(client, "api_delete", **target(sibling))
+    await blocked(client, original, definition)
+    assert await source(client, definition) == original
+    run = (await send(client, "start_run", version=1, inputs={"plant": "P01"}, **published))["run"]
+    await read(client, run, "lookup")
+    assert len(hits) == 1
+
+
 async def test_old_pin_in_publication_then_run_blocks_deletion_and_history_survives(flow):
     client, hits, definition = flow
     original = await source(client, definition)

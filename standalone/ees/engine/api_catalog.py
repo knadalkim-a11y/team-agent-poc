@@ -699,12 +699,33 @@ class ApiCatalog:
         # Individual statements retain the enclosing workflow startup transaction.
         for ddl in (
             "CREATE TABLE IF NOT EXISTS work_api_services(id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE, revision INTEGER NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS work_api_operations(id TEXT PRIMARY KEY, revision INTEGER NOT NULL, service_id TEXT NOT NULL, method TEXT NOT NULL, url TEXT NOT NULL, data TEXT NOT NULL, UNIQUE(service_id, method, url))",
             "CREATE TABLE IF NOT EXISTS work_api_versions(api_id TEXT NOT NULL, version INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(api_id,version))",
             "CREATE TRIGGER IF NOT EXISTS work_api_versions_immutable BEFORE UPDATE ON work_api_versions BEGIN SELECT RAISE(ABORT,'immutable API version'); END",
             "CREATE TRIGGER IF NOT EXISTS work_api_versions_retained BEFORE DELETE ON work_api_versions BEGIN SELECT RAISE(ABORT,'immutable API version'); END",
         ):
             db.execute(ddl)
+        ApiCatalog.prepare_operations(db)
+
+    @staticmethod
+    def prepare_operations(db):
+        columns = """(id TEXT PRIMARY KEY, revision INTEGER NOT NULL, service_id TEXT NOT NULL,
+                      method TEXT NOT NULL, url TEXT NOT NULL, data TEXT NOT NULL)"""
+        db.execute(f"CREATE TABLE IF NOT EXISTS work_api_operations {columns}")
+        # SQLite cannot drop a UNIQUE constraint declared in CREATE TABLE.
+        # Rebuild only the old catalog, in the caller's startup transaction.
+        constraints = db.execute(
+            "SELECT name FROM pragma_index_list('work_api_operations') WHERE origin='u'"
+        ).fetchall()
+        for (index,) in constraints:
+            keys = db.execute("SELECT name FROM pragma_index_info(?) ORDER BY seqno", (index,))
+            if [key for (key,) in keys] != ["service_id", "method", "url"]:
+                continue
+            db.execute(f"CREATE TABLE work_api_operations_new {columns}")
+            db.execute("INSERT INTO work_api_operations_new SELECT * FROM work_api_operations ORDER BY rowid")
+            db.execute("DROP TABLE work_api_operations")
+            db.execute("ALTER TABLE work_api_operations_new RENAME TO work_api_operations")
+            break
+        db.execute("CREATE INDEX IF NOT EXISTS work_api_by_service ON work_api_operations(service_id,id)")
 
     @staticmethod
     def _all(db):
@@ -966,13 +987,12 @@ class ApiCatalog:
             data, id=old["id"] if old else (new_id or "api-" + uuid4().hex), version=version, revision=version
         )
         encoded = dump(record)
-        try:
-            db.execute(
-                "INSERT INTO work_api_operations VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,service_id=excluded.service_id,method=excluded.method,url=excluded.url,data=excluded.data",
-                (record["id"], version, data["service_id"], data["method"], data["url"], encoded),
-            )
-        except sqlite3.IntegrityError:
-            invalid("같은 서비스에 이 주소와 요청 방식이 이미 등록되어 있습니다.", "api_duplicate")
+        db.execute(
+            """INSERT INTO work_api_operations VALUES(?,?,?,?,?,?)
+               ON CONFLICT(id) DO UPDATE SET revision=excluded.revision, service_id=excluded.service_id,
+               method=excluded.method, url=excluded.url, data=excluded.data""",
+            (record["id"], version, data["service_id"], data["method"], data["url"], encoded),
+        )
         db.execute("INSERT INTO work_api_versions VALUES(?,?,?)", (record["id"], version, encoded))
         self.service.operations._event(db, record["id"], actor, "api_save", {"version": version})
         return record
@@ -1046,9 +1066,10 @@ class ApiCatalog:
         return op.get("source_url") or op.get("source_name")
 
     def _candidates(self, db, actor, groups, parsed, source_url, service_id):
-        prior = [op for op in self._all(db) if op["service_id"] == service_id]
+        # Only re-imports of this document own an existing operation. A shared
+        # endpoint must never pick a manual tool or another document's tool.
         identity = source_url or parsed["service_name"]
-        owned = [op for op in prior if self._source_id(op) == identity]
+        owned = [op for op in self._all(db) if op["service_id"] == service_id and self._source_id(op) == identity]
         rows, present = [], set()
         for item in parsed["operations"]:
             key = item["key"]
@@ -1072,13 +1093,6 @@ class ApiCatalog:
                 )
                 continue
             old = next(iter(match.values()), None)
-            if not old:
-                old = next(
-                    (op for op in prior if op["url"] == item["url"] and op["method"] == item["method"]), None
-                )
-            if old and self._source_id(old) not in (None, identity):
-                rows.append(dict(item, mode="blocked", error="다른 원본의 API와 주소가 겹칩니다."))
-                continue
             try:
                 data = normalize(item, service_id, old)
                 data.update(

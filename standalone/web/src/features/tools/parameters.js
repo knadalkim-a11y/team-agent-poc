@@ -33,9 +33,11 @@ export function splitPath(raw) {
     })),
   }
 }
-export function localService(url, serviceId, catalog, method = 'GET') {
-  return catalog.apis.find(
+export function localService(url, serviceId, catalog, method = 'GET', currentId) {
+  // An address can serve several tools. Edits must never borrow another tool's contract.
+  const matches = catalog.apis.filter(
     (a) =>
+      (!currentId || a.id === currentId) &&
       a.url === url &&
       a.service_id === serviceId &&
       a.method === method &&
@@ -43,6 +45,7 @@ export function localService(url, serviceId, catalog, method = 'GET') {
       a.can_use &&
       a.state === 'active',
   )
+  return matches.length === 1 ? matches[0] : undefined
 }
 export const fieldName = (f) => f.path.split('.').at(-1).replace('[]', '') || f.path
 export const safeMeta = (f) => {

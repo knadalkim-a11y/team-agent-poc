@@ -154,9 +154,13 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         await self.assert_error(
             "revision_conflict", self.call("api_save", api={**first["api"], "name": "늦은 저장"})
         )
-        await self.assert_error(
-            "api_duplicate", self.call("api_save", api={**self.api, "service_id": first["api"]["service_id"]})
-        )
+        # A fresh save is intentional, but retrying either request must not create another tool.
+        second_body = self.body("api_save", api={**self.api, "service_id": first["api"]["service_id"]})
+        second = await self.catalog.command(self.users["admin"], second_body)
+        self.assertNotEqual(first["api"]["id"], second["api"]["id"])
+        self.assertEqual(second["api"]["version"], 1)
+        self.assertEqual(second, await self.catalog.command(self.users["admin"], deepcopy(second_body)))
+        self.assertEqual(len((await self.catalog.state(self.users["admin"]))["apis"]), 2)
         await self.assert_error(
             "api_invalid",
             self.call("api_save", api={**self.api, "url": "https://a:b@invalid.example/"}, service_name="취소"),
@@ -164,6 +168,66 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [s["name"] for s in (await self.catalog.state(self.users["admin"]))["services"]], ["기본"]
         )
+
+    async def test_existing_store_allows_editing_onto_another_tools_endpoint_after_restart(self):
+        restricted = dict(self.api, group_ids=["operations"])
+        first = (await self.call("api_save", api=restricted, service_name="기본"))["api"]
+        other = dict(self.api, service_id=first["service_id"], name="개발용", url="https://backup.example/dev")
+        second = (await self.call("api_save", api=other))["api"]
+        # Simulate an installed 71 database. Ordinary restarts do not run the installer.
+        with self.service._db(write=True) as db:
+            db.execute("ALTER TABLE work_api_operations RENAME TO seed")
+            db.execute("""CREATE TABLE work_api_operations(
+                id TEXT PRIMARY KEY, revision INTEGER NOT NULL, service_id TEXT NOT NULL,
+                method TEXT NOT NULL, url TEXT NOT NULL, data TEXT NOT NULL, UNIQUE(service_id,method,url))""")
+            db.execute("INSERT INTO work_api_operations SELECT * FROM seed")
+            db.execute("DROP TABLE seed")
+            before = list(db.execute("SELECT * FROM work_api_operations ORDER BY id"))
+
+        # A failed startup must leave the old table and its contents intact.
+        with self.assertRaisesRegex(RuntimeError, "interrupted"), self.service._db(write=True) as db:
+            self.catalog.prepare_operations(db)
+            raise RuntimeError("interrupted")
+        with self.service._db() as db:
+            self.assertTrue(any(i["origin"] == "u" for i in db.execute("PRAGMA index_list(work_api_operations)")))
+            self.assertEqual(before, list(db.execute("SELECT * FROM work_api_operations ORDER BY id")))
+
+        reopened = self.new_service()
+        with reopened._db() as db:
+            self.assertEqual(before, list(db.execute("SELECT * FROM work_api_operations ORDER BY id")))
+        edited = dict(second, url=first["url"])
+        saved = await reopened.api_catalog.command(
+            self.users["admin"], self.body("api_save", api=edited, expected_revision=1)
+        )
+        self.assertEqual((saved["api"]["id"], saved["api"]["version"]), (second["id"], 2))
+        again = self.new_service()
+        with again._db() as db:
+            resolve = again.api_catalog.resolve
+            self.assertEqual(resolve(db, first["id"], groups={"operations"})["version"], 1)
+            with self.assertRaises(WorkflowError) as denied:
+                resolve(db, first["id"], groups=set())
+            self.assertEqual(denied.exception.code, "api_forbidden")
+            self.assertEqual(resolve(db, second["id"], 1, groups=set())["url"], other["url"])
+            self.assertEqual(resolve(db, second["id"], groups=set())["url"], first["url"])
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    async def test_import_matches_the_source_instead_of_a_manual_tool_with_the_same_endpoint(self):
+        doc = alarms()
+        args = dict(source_text=json.dumps(doc))
+        row = (await self.call("api_import_preview", **args))["operations"][0]
+        first = (await self.call("api_save", api=dict(row, name="직접 등록"), service_name="EMS"))["api"]
+        args["service_id"] = first["service_id"]
+        second = (await self.call("api_save", api=dict(row, name="개발", service_id=first["service_id"])))["api"]
+        preview = (await self.call("api_import_preview", **args))["operations"][0]
+        self.assertEqual(preview["mode"], "new")
+        selection = {"key": preview["key"], "expected_revision": 0}
+        imported = (await self.call("api_import_apply", **args, selections=[selection]))["apis"][0]
+        self.assertNotIn(imported["id"], {first["id"], second["id"]})
+        same = (await self.call("api_import_preview", **args))["operations"][0]
+        self.assertEqual((same["mode"], same["id"]), ("same", imported["id"]))
+        doc["info"]["title"] = "다른 원본"
+        args["source_text"] = json.dumps(doc)
+        self.assertEqual((await self.call("api_import_preview", **args))["operations"][0]["mode"], "new")
 
     async def test_detail_and_query_template_keep_original_address(self):
         raw = dict(

@@ -76,8 +76,9 @@ class Work(WorkspaceMixin):
         self.accounts.check()
         self.user_lookup = self.accounts.lookup
         self.group_lookup = self.accounts.groups
-        with self._db() as db:
+        with self._db(write=True) as db:
             check_work(db)
+            ApiCatalog.prepare_operations(db)
             available = tables(db)
             self.has_archived_apis = "work_guide_archive_api_operations" in available
             self.has_archived_definitions = "work_guide_archive_definitions" in available

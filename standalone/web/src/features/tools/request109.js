@@ -301,7 +301,7 @@ export function receive109(planned, response, current, catalog) {
   try {
     observed = detectResponse(
       data,
-      { ...r.op, fields: hinted, result_path: matrix ? '$[]' : current?.result_path },
+      { ...r.op, id: current?.id, fields: hinted, result_path: matrix ? '$[]' : current?.result_path },
       catalog,
     )
   } catch {

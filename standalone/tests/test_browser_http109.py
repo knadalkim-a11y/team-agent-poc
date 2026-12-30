@@ -401,6 +401,63 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     assert len(g.hits) == 3
 
 
+def test_same_post_address_creates_separate_tools_and_edits_only_the_selected_one(app, gateway109):
+    page, server = app
+    g = gateway109
+    assert grant(server.data, g.url).returncode == 0
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    body = page.get_by_label("요청 본문 JSON", exact=True)
+
+    def tools():
+        return {
+            op["id"]: op
+            for op in inspect(page, "catalog")["api_catalog"]["apis"]
+            if op["method"] == "POST" and op["url"] == g.url
+        }
+
+    def save_new(name, machine, enroll=False):
+        button(page, "HTTP 도구 등록", ".bar")
+        page.get_by_label("허용된 API 주소 선택", exact=True).select_option(index=1)
+        if enroll:
+            button(page, "서비스 토큰 등록", ".authBlock109")
+            page.get_by_label("서비스 토큰", exact=True).fill(g.secret)
+            button(page, "연결", ".authDialog109")
+        expect(page.locator(".authBlock109")).to_contain_text("연결됨")
+        button(page, "JSON 추가")
+        body.fill(json.dumps({"params": {"ids": machine}}))
+        button(page, "시험 호출")
+        expect_response109(page)
+        button(page, "도구로 저장")
+        page.get_by_label("도구 이름", exact=True).fill(name)
+        button(page, "저장", ".save108")
+        button(page, "도구 보기", ".saved108")
+        expect(page.locator(".tool88 .toolIntro")).to_contain_text(name)
+
+    save_new("설비 A 조회", "A", enroll=True)
+    (first,) = tools().values()
+    assert first["version"] == 1 and json.loads(first["request_settings"]["json"]) == {"params": {"ids": "A"}}
+    save_new("설비 B 조회", "B")
+    before = tools()
+    assert before[first["id"]] == first
+    (second_id,) = before.keys() - {first["id"]}
+    assert before[second_id]["version"] == 1 and before[second_id]["service_id"] == first["service_id"]
+    button(page, "명세 관리")
+    expect(body).to_be_visible()
+    assert json.loads(body.input_value()) == {"params": {"ids": "B"}}
+    body.fill('{"params":{"ids":"C"}}')
+    button(page, "시험 호출")
+    expect_response109(page)
+    button(page, "수정 내용 저장")
+    button(page, "변경 저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text("설비 B 조회")
+    after = tools()
+    assert after.keys() == before.keys() and after[first["id"]] == first
+    assert after[second_id]["version"] == 2
+    assert json.loads(after[second_id]["request_settings"]["json"]) == {"params": {"ids": "C"}}
+    assert [hit[-1]["params"]["ids"] for hit in g.hits] == ["A", "B", "C"]
+
+
 def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     from .test_browser_openapi107 import paste
     from .test_openapi107 import inspection, post
