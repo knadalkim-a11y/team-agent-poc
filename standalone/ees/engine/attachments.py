@@ -42,7 +42,7 @@ def valid_field(field, job):
         and 1 <= field["max_files"] <= 3
         and isinstance(types, list)
         and 1 <= len(types) <= len(EXTENSIONS)
-        and all(t in EXTENSIONS for t in types)
+        and (all(t in EXTENSIONS for t in types) or purpose == "analysis" and types == ["*"])
         and len(set(types)) == len(types)
         and (
             purpose == "evidence"
@@ -118,24 +118,39 @@ def _content(db, row):
 
 def for_send(db, actor, run_id, field, items):
     if field.get("purpose") != "analysis" or not verified(db, run_id, field, items):
-        _fail("file_invalid", "분석용으로 첨부한 원본을 확인하세요.")
+        _fail("file_invalid", "API에 보낼 원본 파일을 확인하세요.")
     files = []
     for item in items:
         row = _find(db, run_id, field["id"], item["id"])
         if row["actor_id"] != _value(actor, "id"):
-            _fail("access_denied", "직접 첨부한 분석용 파일만 전송할 수 있습니다.")
+            _fail("access_denied", "직접 첨부한 파일만 전송할 수 있습니다.")
         files.append((row["name"], _content(db, row)))
     return files
 
 
-def _decode(body, extensions):
+def _external_file(service, db, groups, node, field):
+    """The pinned destination, never an upload flag or file suffix, decides who parses the bytes."""
+    if field["purpose"] != "analysis":
+        return False
+    for link in node.get("api_connections", []):
+        for name, source in link["inputs"].items():
+            if source.get("input") != field["id"]:
+                continue
+            op = service.api_catalog.resolve(db, link["operation_id"], link["version"], groups=groups)
+            part = file_field(op)
+            return bool(part and part["name"] == name and op["method"] == "POST" and not workbooks.registered(op))
+    return False
+
+
+def _decode(body, extensions, *, original=False):
     name, data = body.get("name"), body.get("content")
     if (
         not isinstance(name, str)
         or not NAME.fullmatch(name)
-        or "." not in name
         or name.startswith(".")
-        or name.rsplit(".", 1)[1].lower() not in extensions
+        or name.endswith((".", " "))
+        or not (original and extensions == ["*"])
+        and ("." not in name or name.rsplit(".", 1)[1].lower() not in extensions)
         or not isinstance(data, str)
     ):
         _fail("file_type", "파일 이름과 허용 형식을 확인하세요.")
@@ -148,6 +163,8 @@ def _decode(body, extensions):
         _fail("file_invalid", "파일을 읽지 못했습니다. 다시 선택하세요.")
     if not 0 < len(raw) <= limit:
         _fail("file_size", "파일 크기를 확인하세요.")
+    if original:
+        return name, raw
     if name.lower().endswith(".xlsx"):
         if not raw.startswith(b"PK\x03\x04"):
             _fail("file_type", "XLSX 형식을 확인하세요.")
@@ -356,8 +373,9 @@ def _exchange_file(service, actor, groups, body):
         routing.check_idle(db, run["id"], snapshot)
         if snapshot["condition_results"].get(node["id"]) is not True:
             _fail("job_unavailable", "이 실행 범위에 포함된 작업에 첨부하세요.")
-        name, raw = _decode(body, field["extensions"])
-        if name.lower().endswith(".xlsx"):
+        original = _external_file(service, db, groups, node, field)
+        name, raw = _decode(body, field["extensions"], original=original)
+        if not original and name.lower().endswith(".xlsx"):
             workbooks.check_original(raw)
         result = _store(db, run["id"], field_id, actor_id, name, raw)
         service._work_touch_try(db, run["id"])

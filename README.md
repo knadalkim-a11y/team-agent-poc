@@ -164,7 +164,7 @@ flowchart LR
 
 ## 직접 시작하기
 
-[이전 96번 HTML 데모](docs/mockups/ees-work/design-mock-96-unified.html)를 내려받아 같은 업무를 수정하기 전과 후의 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서 직접 절차와 검증 기준을 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [기본 절차 7개와 API 13개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
+[이전 96번 HTML 데모](docs/mockups/ees-work/design-mock-96-unified.html)를 내려받아 같은 업무를 수정하기 전과 후의 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서 직접 절차와 검증 기준을 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [기본 절차 6개와 조회 API 11개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
 
 [검증 기준 만들기](standalone/README.md#workflow-96) · [입출력 따라가기](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md) · [현재 제품 코드 찾기](#workflow-source)
 
@@ -177,7 +177,7 @@ flowchart LR
 
 **[105번 독립 실행판](standalone/README.md#workflow-105)**에 로그인하면 업무 절차가 열립니다. 절차와 첫 작업을 쓰고, 카드와 GSOP 표를 오가며 다음 작업을 연결하세요. 한 작업에서 여러 API를 호출하고, 결과에 따라 분기하거나 공통 작업에서 합류할 수 있습니다. 담당자가 볼 값과 확인할 일을 함께 지정하면 이번 회차의 결과가 해당 작업에 표시됩니다. 오른쪽에서 실제로 보낸 값과 받은 결과를 대조하고, 진행 중인 절차를 이어서 수행하세요. 관리자는 [사내 HTTP 도구를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
-**[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 새로 시작하면 절차 7개와 API 13개가 등록됩니다. **교대 전 설비 점검**을 열어 그래프에서 **전체 실행**을 누르거나 단계, 작업 또는 API 하나를 고르세요. 입력한 설비와 그 작업의 결과를 확인한 뒤 같은 화면에서 수행하거나 담당자 판단을 보류할 수 있습니다. 내장 조회는 제품에서 제공하는 고정 데이터를 씁니다. **설비 점검표 검토**에서는 직접 첨부한 XLSX·CSV로 분석표와 보고서를 만듭니다. 실제 수행의 입력과 결과, 담당자 판정은 팀 업무 공간에 저장됩니다.
+**[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 새로 시작하면 절차 6개와 조회 API 11개가 등록됩니다. **교대 전 설비 점검**을 열어 그래프에서 **전체 실행**을 누르거나 단계, 작업 또는 API 하나를 고르세요. 입력한 설비와 그 작업의 결과를 확인한 뒤 같은 화면에서 수행하거나 담당자 판단을 보류할 수 있습니다. 내장 조회는 제품에서 제공하는 고정 데이터를 씁니다. **설비 점검표 검토**에서는 직접 첨부한 XLSX·CSV로 분석표와 보고서를 만듭니다. 실제 수행의 입력과 결과, 담당자 판정은 팀 업무 공간에 저장됩니다.
 
 [105번 통합 화면과 구현 범위](docs/mockups/ees-work/unified-20261216/README.md#workspace-105) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-105-20261229.md) · [데이터 모델](docs/specs/workflow-knowledge.md#graph-105) · [기존 자료 이관](standalone/README.md#migration)
 

@@ -5,6 +5,7 @@ import filecmp
 import pytest
 from playwright.sync_api import expect
 
+from .legacy_workbooks import upgrade_legacy_browser
 from .test_browser import ADMIN, CHROME, button, login, screenshot
 from .test_browser import app as app
 from .test_browser_flow import start_live
@@ -50,6 +51,8 @@ def test_workflow_evidence_xlsx_at_limit_round_trips_unchanged(app, xlsx_boundar
 def test_checklist_accepts_30_mib_and_rejects_one_more_byte(app, xlsx_boundary_books):
     page, server = app
     original, oversized = xlsx_boundary_books
+
+    upgrade_legacy_browser(page, server)
     login(page, ADMIN, server.password)
     page.locator(".library .jump").filter(has_text="설비 점검표 검토").click()
     button(page, "전체 실행", ".bar")

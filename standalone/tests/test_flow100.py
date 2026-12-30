@@ -16,6 +16,7 @@ from ees.engine.validation import definition_check
 from ees.engine.workflow_commands import _copy_definition_nodes
 from ees.storage import WORK, transaction
 
+from .legacy_workbooks import install_legacy_workbooks
 from .test_accounts import EMAIL, HOST, activate, add_user, client_for, send, sign_in
 from .test_starters import get, offline, workflow
 from .test_starters import profile as profile
@@ -243,11 +244,22 @@ def test_only_bounded_plain_cell_values_are_used_to_build_fresh_reports():
 @pytest.mark.anyio
 async def test_tool_preview_requires_management_and_writes_no_run_or_file(profile, monkeypatch):
     root, password = profile
+    install_legacy_workbooks(root)
     monkeypatch.setattr(api_http, "invoke_analysis", offline)
     app = create_app(root, HOST)
     async with client_for(app) as c, client_for(app) as peer:
         await sign_in(c, EMAIL, password)
         await activate(peer, await add_user(c))
+        catalog = (await get(c, "catalog"))["api_catalog"]
+        legacy = [op for op in catalog["apis"] if workbooks.registered(op)]
+        assert len(legacy) == 2
+        for op in legacy:
+            assert op["method"] == "POST" and op["local"]
+            with pytest.raises(WorkflowError) as blocked:
+                await api_http.invoke_http(op, {}, {})
+            assert blocked.value.code == "file_confirmation_required"
+        new = {k: v for k, v in legacy[0].items() if k not in ("id", "version", "revision")}
+        await send(c, "api_save", api=dict(new, name="새 점검표"), expected_revision=0, status=400)
         req = dict(action="preview_checklist", api_id=MODEL, version=1, eqId="EQ-1000", **BODY)
         assert (await peer.post("/api/files", json=req)).status_code == 403
         for change in (
@@ -275,6 +287,7 @@ async def test_tool_preview_requires_management_and_writes_no_run_or_file(profil
 @pytest.mark.parametrize("trial", [False, True])
 async def test_two_workbook_calls_share_one_authentic_result_only_inside_that_run(profile, monkeypatch, trial):
     root, password = profile
+    install_legacy_workbooks(root)
     monkeypatch.setattr(api_http, "invoke_analysis", offline)
     app = create_app(root, HOST)
     async with client_for(app) as c, client_for(app) as peer:
@@ -312,6 +325,8 @@ async def test_two_workbook_calls_share_one_authentic_result_only_inside_that_ru
             **token,
             **BODY,
         )
+        opaque = dict(payload, name="문서.xlsx", content=base64.b64encode(b"\xd0\xcf\x11\xe0\x00").decode())
+        assert (await c.post("/api/files", json=opaque)).status_code == 400
         attached = (await c.post("/api/files", json=payload)).json()
         await send(
             c,

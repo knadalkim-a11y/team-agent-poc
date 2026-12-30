@@ -416,7 +416,7 @@ function ToolOverview({ tool, tab, entry, linked, op, pin, setPin, admin, edit, 
       <Locations
         tool={tool}
         entry={entry}
-        allow={usable && data.managed_systems.length > 0 && !previewOnly(tool)}
+        allow={usable && !tool.fileMode99 && data.managed_systems.length > 0 && !previewOnly(tool)}
         onConnect={() => connect(!joining)}
         focus={joining}
         trial={trial}

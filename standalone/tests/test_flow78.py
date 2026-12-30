@@ -1,9 +1,12 @@
 """78. Browser-sized API contracts, actual requests to an isolated loopback fixture."""
 
 import base64
+import hashlib
 import json
 import secrets
 from copy import deepcopy
+from email import policy
+from email.parser import BytesParser
 
 import pytest
 
@@ -317,7 +320,7 @@ def files(purpose):
     )
 
 
-async def upload(c, run, name="설비.log", status=200, **kwargs):
+async def upload(c, run, name="설비.log", status=200, *, raw=b"SYNTHETIC E104\n", **kwargs):
     response = await c.post(
         "/api/files",
         json=dict(
@@ -326,7 +329,7 @@ async def upload(c, run, name="설비.log", status=200, **kwargs):
             field_id="attachments",
             expected_revision=run["revision"],
             name=name,
-            content=base64.b64encode(b"SYNTHETIC E104\n").decode(),
+            content=base64.b64encode(raw).decode(),
             **kwargs,
         ),
     )
@@ -453,6 +456,80 @@ async def test_analysis_requires_operator_path_and_explicit_send(analysis_flow, 
     assert b'name="files"' in body and b'name="device"' in body
     assert "SYNTHETIC" not in str(run)
     assert run["attempts"][0]["result"]["connections"][0]["items"][0]["row"]["code"] == "E104"
+
+
+@pytest.mark.parametrize(
+    "extensions,name",
+    [(["xlsx"], "문서.XLSX"), (["*"], "보호된 문서.xlsx"), (["*"], "content.bin"), (["*"], "document")],
+)
+async def test_external_file_only_preserves_opaque_bytes(flow, provider, monkeypatch, extensions, name):
+    c, hits, definition = flow
+    sid = (await send(c, "api_service_save", service={"name": "문서 접수"}))["service"]["id"]
+    grant = {"base_url": provider[0], "post_read_paths": ["/analyze"]}
+    monkeypatch.setenv("EES_WORK_API_SERVICES", json.dumps({sid: grant}))
+    api = dict(
+        service_id=sid,
+        name="문서 확인",
+        purpose="문서의 확인 결과를 조회합니다.",
+        method="POST",
+        url="/analyze",
+        inputs=[{"name": "files", "wire_name": "sourceFile", "in": "file", "required": True, "type": "array"}],
+        fields=[{"path": "code", "label": "결과 코드"}],
+        result_path="items",
+    )
+    op = (await send(c, "api_save", api=api))["api"]
+    task = definition["nodes"]["lookup"]
+    task["inputs"] = [dict(files("analysis"), extensions=extensions, max_files=1)]
+    task["route"] = {"mode": "end"}
+    task["api_connections"][0].update(
+        operation_id=op["id"], inputs={"files": {"input": "attachments"}}, outputs=["code"]
+    )
+    run = await start(c, one_job(definition, "lookup", task), None)
+
+    # Opaque compound-file signature and arbitrary binary data. No workbook parser can read it.
+    raw = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1\x00EncryptedPackage\xff" + bytes(range(256)) + b"\r\n"
+    for invalid in ("../invalid.xlsx", 'file".xlsx', "file\r\n.xlsx", ".hidden", "name."):
+        await upload(c, run, invalid, raw=raw, status=400)
+    await upload(c, run, name, raw=b"", status=400)
+    if extensions == ["xlsx"]:
+        await upload(c, run, "other.bin", raw=raw, status=400)
+    item = await upload(c, run, name, raw=raw)
+    assert item["name"] == name and item["size"] == len(raw)
+    assert item["sha256"] == hashlib.sha256(raw).hexdigest() and "content" not in item
+    run = await change(c, run, "save_inputs", inputs={"attachments": [item]})
+    args = dict(run_id=run["id"], job_id="lookup", expected_revision=run["revision"])
+    denied = await send(c, "execute_job", status=400, confirm_file_send=True, **args)
+    assert denied["error"]["code"] == "file_service_unconfigured"
+    grant["file_read_paths"] = ["/analyze"]
+    monkeypatch.setenv("EES_WORK_API_SERVICES", json.dumps({sid: dict(grant, actor_ids=[])}))
+    await send(c, "execute_job", status=403, confirm_file_send=True, **args)
+    monkeypatch.setenv("EES_WORK_API_SERVICES", json.dumps({sid: grant}))
+    missing = await send(c, "execute_job", status=400, **args)
+    assert missing["error"]["code"] == "file_confirmation_required"
+    assert not hits
+
+    run = await read(c, run, "lookup", confirm_file_send=True)
+    ((path, kind, body),) = hits
+    assert path == "/ems/analyze" and kind.startswith("multipart/form-data; boundary=")
+    message = BytesParser(policy=policy.default).parsebytes(f"Content-Type: {kind}\r\n\r\n".encode() + body)
+    (file,) = message.iter_parts()
+    assert file.get_param("name", header="content-disposition") == "sourceFile"
+    assert file.get_filename() == name and file.get_payload(decode=True) == raw
+    assert base64.b64encode(raw).decode() not in str(run)
+    assert run["attempts"][0]["result"]["connections"][0]["items"][0]["row"]["code"] == "E104"
+
+
+async def test_evidence_cannot_opt_in_to_opaque_external_upload(flow):
+    c, hits, definition = flow
+    task = definition["nodes"]["review"]
+    task["inputs"] = [dict(files("evidence"), extensions=["*"])]
+    single = one_job(definition, "review", task)
+    await send(c, "create_workflow", definition=single, system_id="EMS", status=400)
+    single["nodes"]["review"]["inputs"][0]["extensions"] = ["xlsx", "txt"]
+    run = await start(c, single, None)
+    for name in ("file.xlsx", "file.txt"):
+        await upload(c, run, name, raw=b"\xd0\xcf\x11\xe0\x00", status=400, purpose="analysis")
+    assert not hits
 
 
 async def test_attachment_visibility_follows_run_access_and_attached_evidence(site):

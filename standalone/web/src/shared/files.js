@@ -10,6 +10,7 @@ export const MAX = 3 * MiB,
 const MAX_XLSX = 30 * MiB
 const uploadLimit = (type) => (type === 'xlsx' ? MAX_XLSX : MAX)
 export function fileLimits(types) {
+  if (types.includes('*')) return 'XLSX 30 MB 이하 · 그 외 파일 3 MB 이하'
   const groups = new Map()
   for (const type of types) {
     const limit = uploadLimit(type)
@@ -21,7 +22,7 @@ export function fileLimits(types) {
 function checkSize(file) {
   need(file && file.size > 0, '빈 파일은 사용할 수 없습니다. 내용이 있는 파일을 선택하세요.')
   const type = ext(file.name)
-  need(file.size <= uploadLimit(type), fileLimits([type]) + '인 파일을 선택해 주세요.')
+  need(file.size <= uploadLimit(type), fileLimits([type || '파일']) + '인 파일을 선택해 주세요.')
 }
 function need(v, reason = '파일을 읽을 수 없습니다. 일반 XLSX 또는 CSV로 다시 저장해 주세요.') {
   if (!v) throw new Error(reason)
@@ -34,7 +35,7 @@ export function letter(i) {
   } while (i >= 0)
   return s
 }
-export const ext = (name) => name.split('.').pop().toLowerCase()
+export const ext = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '')
 export function sizeLabel(n) {
   return n < 1024 ? n + ' B' : n < MiB ? (n / 1024).toFixed(1) + ' KB' : (n / MiB).toFixed(1) + ' MB'
 }
@@ -354,7 +355,20 @@ export async function openTable(file, { firstOnly = false } = {}) {
   )
   return { name: file.name, size: file.size, sheets }
 }
-export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx'], limit = 3) {
+// The input binding, not a display label or optional source hint, identifies the recipient.
+export function fileReceiver(field, calls) {
+  if (field.type !== 'files' || field.purpose !== 'analysis') return
+  return calls.find(({ op, link, l }) =>
+    op?.inputs?.some((p) => p.in === 'file' && (link || l).inputs[p.name]?.input === field.id),
+  )
+}
+
+export async function openOriginals(
+  files,
+  types = ['log', 'txt', 'csv', 'xlsx'],
+  limit = 3,
+  { forward = false } = {},
+) {
   need(files.length > 0 && files.length <= limit, '파일을 1~' + limit + '개 선택해 주세요.')
   need(
     new Set(files.map((f) => f.name)).size === files.length,
@@ -368,9 +382,22 @@ export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx']
   const all = []
   for (const f of files) {
     const t = ext(f.name)
-    need(types.includes(t), '허용 형식을 확인해 주세요. ' + types.join(', '))
-    const bytes = new Uint8Array(await f.arrayBuffer())
+    need(
+      (forward && types.length === 1 && types[0] === '*') || types.includes(t),
+      '허용 형식을 확인해 주세요. ' + types.join(', '),
+    )
     const info = { name: f.name, size: f.size }
+    if (forward) {
+      need(
+        f.name.trim() &&
+          [...f.name].length <= 160 &&
+          !/^[.]|[. ]$|[/\\:\x00-\x1f\x7f<>*?"|]/.test(f.name),
+        '파일 이름을 확인하세요. 경로나 특수문자 없이 160자까지 사용할 수 있습니다.',
+      )
+      all.push(info)
+      continue
+    }
+    const bytes = new Uint8Array(await f.arrayBuffer())
     if (t === 'xlsx') info.preview = await unbook(bytes, { preview: true })
     else {
       const str = textBytes(bytes)

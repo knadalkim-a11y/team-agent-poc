@@ -16,11 +16,19 @@ export const previewOnly = (op) =>
   op?.method !== 'GET' &&
   !metadataOnly(op)
 export const queryKind = (op) =>
-  hasFileInput(op) ? '파일 분석' : previewOnly(op) ? '변경 가능' : '조회 전용'
+  hasFileInput(op)
+    ? op.fileMode99
+      ? '파일 분석'
+      : '파일 전송'
+    : previewOnly(op)
+      ? '변경 가능'
+      : '조회 전용'
 export const operationPurpose = (op) => (op.purpose && op.purpose !== op.name ? op.purpose : '')
 export const methodDetail = (op) =>
   hasFileInput(op)
-    ? '분석할 파일을 서버에 보내는 방식입니다.'
+    ? op.fileMode99
+      ? '제품 안에서 점검표 내용을 읽습니다.'
+      : '원본 파일을 multipart/form-data로 전송합니다.'
     : meanings[op?.method]?.[1] || 'API 문서에 정해진 방식입니다.'
 export const sampleValues = (op) => (op.local ? { ...op.test_values } : {})
 export const examplesFor = (op) => {

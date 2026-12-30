@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from . import training, workbooks
+from . import training
 from .engine.api_catalog import normalize
 from .engine.authoring import WorkflowError, _hash, _now
 from .engine.definition import _dump, _public
@@ -518,237 +518,6 @@ def _publish(work, db, pack, procedures):
     return ids
 
 
-def _checklist():
-    return {
-        "name": "설비 점검표 검토",
-        "system_id": "EMS",
-        "category": "ops",
-        "execution_scope": "system",
-        "job_order": "sequential",
-        "description": "설비 ID와 점검표를 입력하면 점검표 분석 API의 응답 파일이 보고서 생성 API로 전달됩니다.",
-        "nodes": {
-            "root": {
-                "id": "root",
-                "name": "설비 점검표 검토",
-                "type": "p",
-                "parent": None,
-                "children": ["verify", "results"],
-                "deps": [],
-            },
-            "verify": {
-                "id": "verify",
-                "name": "설비 점검",
-                "type": "t",
-                "parent": "root",
-                "children": ["check"],
-                "deps": [],
-            },
-            "check": {
-                "id": "check",
-                "name": "설비 확인과 점검표 분석",
-                "type": "j",
-                "parent": "verify",
-                "children": [],
-                "deps": [],
-                "instructions": "설비를 조회한 뒤 점검표 원본을 분석합니다.",
-                "mode": "tool",
-                "human_confirmation": False,
-                "result_block": "human_confirm",
-                "api_connections": [
-                    {
-                        "id": "state",
-                        "operation_id": "api-ees-v1-state",
-                        "version": 1,
-                        "inputs": {"device": {"input": "machine"}},
-                        "outputs": ["state", "vibration", "eqId"],
-                        "filters": [],
-                        "match": "all",
-                    },
-                    {
-                        "id": "analyze",
-                        "operation_id": "api-ees-99-analyze",
-                        "version": 1,
-                        "inputs": {
-                            "eqId": {
-                                "result": {
-                                    "job_id": "check",
-                                    "connection_id": "state",
-                                    "field": "eqId",
-                                    "mode": "one",
-                                }
-                            },
-                            "files": {"input": "sheet_input"},
-                        },
-                        "outputs": ["report", "rows", "issueCount", "eqId"],
-                        "filters": [],
-                        "match": "all",
-                    },
-                ],
-                "inputs": [
-                    {
-                        "id": "machine",
-                        "name": "설비 ID",
-                        "type": "text",
-                        "required": True,
-                        "scope": "run",
-                        "blank99": True,
-                        "source": {"api_operation_id": "api-ees-v1-state", "api_connection_id": "state"},
-                    },
-                    {
-                        "id": "sheet_input",
-                        "name": "설비 점검표",
-                        "type": "files",
-                        "required": True,
-                        "scope": "run",
-                        "purpose": "analysis",
-                        "extensions": ["xlsx", "csv"],
-                        "max_files": 1,
-                        "source": {"api_operation_id": "api-ees-99-analyze", "api_connection_id": "analyze"},
-                    },
-                ],
-                "connection_deps": [],
-                "completion": {"rule": "결과 파일이 생성됨"},
-                "route": {
-                    "mode": "next",
-                    "next": "makeReport",
-                    "connection_id": "analyze",
-                    "empty": "",
-                    "fail": "",
-                },
-            },
-            "results": {
-                "id": "results",
-                "name": "결과 정리",
-                "type": "t",
-                "parent": "root",
-                "children": ["makeReport"],
-                "deps": [],
-            },
-            "makeReport": {
-                "id": "makeReport",
-                "name": "점검 보고서 작성",
-                "type": "j",
-                "parent": "results",
-                "children": [],
-                "deps": ["check"],
-                "instructions": "앞에서 받은 분석표로 최종 보고서를 만듭니다. 다시 첨부할 필요가 없습니다.",
-                "mode": "tool",
-                "human_confirmation": False,
-                "result_block": "human_confirm",
-                "api_connections": [
-                    {
-                        "id": "report",
-                        "operation_id": "api-ees-99-report",
-                        "version": 1,
-                        "inputs": {
-                            "files": {
-                                "result": {
-                                    "job_id": "check",
-                                    "connection_id": "analyze",
-                                    "field": "report",
-                                    "mode": "one",
-                                }
-                            }
-                        },
-                        "outputs": ["report", "rows", "issueCount"],
-                        "filters": [],
-                        "match": "all",
-                    }
-                ],
-                "inputs": [],
-                "connection_deps": ["check"],
-                "completion": {"rule": "결과 파일이 생성됨"},
-                "route": {"mode": "end"},
-            },
-        },
-    }
-
-
-def _checklist_apis():
-    return [
-        {
-            "name": "점검표 분석",
-            "purpose": "엑셀 또는 CSV 원본을 받아 첫 시트의 점검 항목과 이상 건수를 정리한 분석표를 돌려줍니다.",
-            "method": "POST",
-            "url": "/api/practice/ems/checklists/analyze",
-            "inputs": [
-                {
-                    "name": "eqId",
-                    "wire_name": "eqId",
-                    "label": "설비 ID",
-                    "type": "string",
-                    "required": True,
-                    "in": "body",
-                },
-                {
-                    "name": "files",
-                    "wire_name": "files",
-                    "label": "설비 점검표",
-                    "type": "array",
-                    "required": True,
-                    "extensions": ["xlsx", "csv"],
-                    "in": "file",
-                },
-            ],
-            "result_path": "",
-            "fields": [
-                {"path": "report", "label": "분석표", "type": "array", "file99": True},
-                {"path": "rows", "type": "integer", "label": "점검 건수"},
-                {"path": "issueCount", "type": "integer", "label": "이상 건수"},
-                {"path": "eqId", "type": "string", "label": "설비 ID"},
-            ],
-            "example": {"rows": 6, "issueCount": 2, "report": ["분석표.xlsx"], "eqId": "EQ-0001"},
-            "fileMode99": "analyze",
-        },
-        {
-            "name": "점검 보고서 생성",
-            "purpose": "분석표를 받아 점검 결과와 이상 항목을 나눈 엑셀 보고서를 돌려줍니다.",
-            "method": "POST",
-            "url": "/api/practice/ems/checklists/report",
-            "inputs": [
-                {
-                    "name": "files",
-                    "wire_name": "files",
-                    "label": "분석표",
-                    "type": "array",
-                    "required": True,
-                    "extensions": ["xlsx", "csv"],
-                    "in": "file",
-                }
-            ],
-            "result_path": "",
-            "fields": [
-                {"path": "report", "label": "점검 보고서", "type": "array", "file99": True},
-                {"path": "rows", "type": "integer", "label": "점검 건수"},
-                {"path": "issueCount", "type": "integer", "label": "이상 건수"},
-            ],
-            "example": {"rows": 6, "issueCount": 2, "report": ["점검 보고서.xlsx"]},
-            "fileMode99": "report",
-        },
-    ]
-
-
-def _register_workbooks(work, db):
-    service_id = workbooks.SERVICE
-    current = work.api_catalog._all(db)
-    if db.execute("SELECT 1 FROM work_api_services WHERE id=?", (service_id,)).fetchone() or any(
-        op["id"].startswith(workbooks.PREFIX) for op in current
-    ):
-        # A pre-existing store always wins over the optional starter.
-        return None
-    names = {row[0].casefold() for row in db.execute("SELECT name FROM work_api_services")}
-    service_name = _available(training.SERVICES[service_id], names)
-    db.execute("INSERT INTO work_api_services VALUES (?,?,1)", (service_id, service_name))
-    names = {api["name"].casefold() for api in current}
-    for api in _checklist_apis():
-        api["name"] = _available(api["name"], names)
-        spec = normalize(api, service_id)
-        work.api_catalog._persist(
-            db, {"id": AUTHOR, "role": "admin"}, None, spec, new_id=workbooks.PREFIX + api["fileMode99"]
-        )
-    return _publish(work, db, WORKBOOK_PACK, [("sheet", _checklist())])
-
-
 def register(work):
     """One transaction including the receipt. Never modify an existing publication on startup."""
     with work._db(write=True) as db:
@@ -760,6 +529,10 @@ def register(work):
             row = db.execute("SELECT workflows FROM work_catalog_installations WHERE pack=?", (pack,)).fetchone()
             if row:
                 ids.update(json.loads(row["workflows"]))
+                continue
+            # Read old installation receipts for existing workflows only. New
+            # installations no longer provision a dedicated workbook service.
+            if pack == WORKBOOK_PACK:
                 continue
             if pack == PACK:
                 installed = _register(work, db, pack, training.ORIGINAL, _procedures())
@@ -773,12 +546,7 @@ def register(work):
                         work.api_catalog.resolve(db, training.api_id(alias), 1, groups=set(), for_new=True)
                 except WorkflowError:
                     continue
-                if pack == WORKBOOK_PACK:
-                    installed = _register_workbooks(work, db)
-                    if installed is None:
-                        continue
-                else:
-                    installed = _publish(work, db, pack, [("shift", _shift())])
+                installed = _publish(work, db, pack, [("shift", _shift())])
             db.execute("INSERT INTO work_catalog_installations VALUES(?,?,?)", (pack, _dump(installed), _now()))
             ids.update(installed)
         return ids

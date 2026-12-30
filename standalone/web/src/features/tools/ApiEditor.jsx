@@ -2,7 +2,7 @@ import Direct109 from './Direct109.jsx'
 import Http101 from './Http101.jsx'
 import FileRegistration99 from './FileRegistration99.jsx'
 import ApiRegistration from './Registration.jsx'
-import { prepare, saveOperation } from './registration.js'
+import { fileRequest, prepare, saveOperation } from './registration.js'
 import { useState, useRef } from 'react'
 import {
   ArrowRight,
@@ -139,8 +139,11 @@ export default function ApiEditor({
     data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0],
   )
   const testing = action.kind === 'test'
-  const service = services.find((s) => s.id === form.service_id)
   const file = form.inputs.some((f) => f.in === 'file')
+  // A normal HTTP token grant is not permission to receive files.
+  const fileServices = services.filter((s) => !s.local && !s.managed_route)
+  const available = file ? fileServices : services
+  const service = available.find((s) => s.id === form.service_id)
   const read = readMethod(form) && !file
   const preview = useRef()
   const scroller = useRef()
@@ -188,6 +191,15 @@ export default function ApiEditor({
     select(false)
     scroller.current?.scrollTo({ top: 0 })
   }
+  const openFile = (op) => {
+    setOther(true)
+    open({
+      ...op,
+      ...fileRequest(),
+      service_id: fileServices.find((s) => s.id === op.service_id)?.id || '',
+      body_required: undefined,
+    })
+  }
   const pickGroup = (group) => {
     patch({ result_path: group.path, fields: mappedColumns(group.columns, form.fields) })
   }
@@ -197,7 +209,6 @@ export default function ApiEditor({
     show(null)
     const api = prepare(form, discover)
     if (file) {
-      if (!api.fields.length) throw Error('파일 분석 결과에서 사용할 열을 선택하세요.')
       show({ method: 'POST', preview: true, argument_names: api.inputs.map((x) => x.name) })
       focusResult()
       return
@@ -264,7 +275,7 @@ export default function ApiEditor({
     setServices([...services, s])
     return s
   }
-  if (file && (other === 'workbook' || current?.fileMode99)) {
+  if (file && current?.fileMode99) {
     return (
       <FileRegistration99
         {...{
@@ -281,14 +292,6 @@ export default function ApiEditor({
           confirm,
           saved,
           done,
-        }}
-        returnToForm={() => {
-          if (!locks.pending) {
-            setOther(false)
-            clear()
-            locks.dirty = false
-            update({ ...blank, service_id: form.service_id })
-          }
         }}
       />
     )
@@ -329,15 +332,7 @@ export default function ApiEditor({
           request.setError('')
           useRelativeForm(true)
         }}
-        file={(op) => {
-          setOther('workbook')
-          open({
-            ...op,
-            method: 'POST',
-            inputs: [{ name: 'files', label: '분석할 파일', in: 'file', type: 'array', required: true }],
-          })
-          update((prev) => ({ ...prev, origin101: op.origin101 }))
-        }}
+        file={openFile}
       />
     )
   }
@@ -374,20 +369,7 @@ export default function ApiEditor({
             }
           />
         )}
-        openOther={(op) => {
-          setOther(op.method === 'WORKBOOK' ? 'workbook' : true)
-          open(
-            ['FILE', 'WORKBOOK'].includes(op.method)
-              ? {
-                  ...op,
-                  method: 'POST',
-                  inputs: [
-                    { name: 'files', label: '분석할 파일', in: 'file', type: 'array', required: true },
-                  ],
-                }
-              : op,
-          )
-        }}
+        openOther={openFile}
       />
     )
   }
@@ -491,10 +473,16 @@ export default function ApiEditor({
                   <section className="definition">
                     <div className="def-top">
                       <h2>
-                        {file ? '파일 분석과 결과' : read ? '조회 조건과 결과' : '변경 요청과 결과'}
+                        {file ? '파일 전송 · POST' : read ? '조회 조건과 결과' : '변경 요청과 결과'}
                       </h2>
                       <span className="fill" />
-                      <small>{service?.configured ? '허용 주소 설정됨' : '서비스 설정 확인'}</small>
+                      <small>
+                        {file
+                          ? '조회 전용 경로'
+                          : service?.configured
+                            ? '허용 주소 설정됨'
+                            : '서비스 설정 확인'}
+                      </small>
                     </div>
                     <div className="definition-id">
                       <label>
@@ -505,7 +493,9 @@ export default function ApiEditor({
                           className="field-input"
                           value={form.name}
                           maxLength={180}
-                          placeholder="조회 목적이 드러나게 입력"
+                          placeholder={
+                            file ? '파일을 보내는 목적을 입력하세요' : '조회 목적이 드러나게 입력'
+                          }
                           onChange={(e) => patch({ name: e.target.value })}
                         />
                       </label>
@@ -514,7 +504,7 @@ export default function ApiEditor({
                         <Select
                           label="서비스"
                           value={form.service_id}
-                          options={[...services.map((s) => [s.id, s.name]), ['', '새 서비스']]}
+                          options={[...available.map((s) => [s.id, s.name]), ['', '새 서비스']]}
                           onChange={(service_id) => patch({ service_id })}
                         />
                       </div>
@@ -532,25 +522,11 @@ export default function ApiEditor({
                       <Select
                         label="요청 방식"
                         value={file ? 'FILE' : form.method}
-                        options={[...methods, ['FILE', '사내 API로 파일 전송 · POST']]}
-                        disabled={!!current && file}
+                        options={[...methods, ['FILE', '파일 POST']]}
+                        disabled={!!current}
                         onChange={(method) =>
                           method === 'FILE'
-                            ? patch({
-                                method: 'POST',
-                                inputs: [
-                                  {
-                                    name: 'files',
-                                    label: '분석할 파일',
-                                    in: 'file',
-                                    type: 'array',
-                                    required: true,
-                                  },
-                                  ...form.inputs
-                                    .filter((f) => f.in !== 'file')
-                                    .map((f) => ({ ...f, in: 'body' })),
-                                ],
-                              })
+                            ? openFile(form)
                             : patch({
                                 method,
                                 inputs: file
@@ -565,13 +541,15 @@ export default function ApiEditor({
                         aria-label="요청 경로"
                         autoComplete="off"
                         className="field-input"
-                        placeholder="/equipment 또는 허용된 URL"
+                        placeholder={file ? '/upload' : '/equipment 또는 허용된 URL'}
                         value={form.url}
                         onChange={(e) => patch({ url: e.target.value })}
                       />
                     </div>
                     <p className="input-note">
-                      허용 주소 뒤에 붙는 경로입니다. 주소와 입력에 키나 비밀번호를 넣지 마세요.
+                      {file
+                        ? '선택한 서비스의 기본 주소 뒤에 붙는 경로만 입력하세요. 파일 전송은 운영자가 별도로 허용한 조회 전용 경로에서만 가능합니다.'
+                        : '허용 주소 뒤에 붙는 경로입니다. 주소와 입력에 키나 비밀번호를 넣지 마세요.'}
                     </p>
                     <Parameters op={form} patch={patch} />
                     <Columns
@@ -642,13 +620,12 @@ export default function ApiEditor({
                         <div className="input-note">
                           <b>multipart/form-data</b>
                           <p>
-                            원본은 절차를 수행할 때 첨부합니다. 운영자가 허용한 조회 전용 경로로만 보낼 수
-                            있습니다.
+                            업무 절차에서 파일을 첨부하고 전송을 확인하세요. 암호화된 파일도 열거나
+                            변환하지 않고 원본 그대로 보냅니다.
                           </p>
                           {form.inputs.map((f) => (
                             <p key={f.name}>
-                              {f.label || f.name} · {f.wire_name || f.name} ·{' '}
-                              {f.in === 'file' ? '파일' : '본문'}
+                              {f.in === 'file' ? '파일' : '본문'} · <code>{f.wire_name || f.name}</code>
                             </p>
                           ))}
                         </div>
@@ -685,13 +662,16 @@ export default function ApiEditor({
                         <span className="return-num">{rowCount(form, result.count)}</span>
                       )}
                       <span className="fill" />
-                      <small>{columns.length}개 항목</small>
+                      <small>
+                        {file ? '결과 ' : ''}
+                        {columns.length}개 항목
+                      </small>
                     </div>
                     {result?.preview ? (
                       <p className="input-note">
                         {result.method} · {result.argument_names.length}개 입력을 준비했습니다.{' '}
                         {file
-                          ? '작업에서 첨부 파일과 분석 대상을 확인하세요.'
+                          ? '업무 절차에 연결한 뒤 파일을 첨부할 수 있어요.'
                           : '실제 변경은 절차의 변경 요청에서 승인 후 수행합니다.'}
                       </p>
                     ) : result ? (

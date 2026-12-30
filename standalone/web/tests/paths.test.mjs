@@ -33,6 +33,7 @@ import {
   encodeFile,
   decodeFile,
   fileLimits,
+  fileReceiver,
 } from '../src/shared/files.js'
 import { register99 } from '../src/shared/fileExchange99.js'
 
@@ -579,6 +580,68 @@ test('Damaged original XLSX is rejected before a worksheet is opened or attached
   await assert.rejects(openTable(broken), /파일을 읽을 수 없/)
   await assert.rejects(openOriginals([broken]), /파일을 읽을 수 없/)
   await assert.rejects(openTable(new File([bytes.subarray(0, 32)], 'partial.xlsx')), /암호나 매크로/)
+})
+
+test('Original file delivery identifies the connected API by its bound file parameter', () => {
+  const field = {
+    id: 'upload',
+    type: 'files',
+    purpose: 'analysis',
+    source: { api_connection_id: 'wrong' },
+  }
+  const op = { inputs: [{ name: 'document', in: 'file' }] }
+  const link = { id: 'send', inputs: { document: { input: field.id } } }
+  const wrong = { op, link: { id: 'wrong', inputs: { document: { input: 'other' } } } }
+  for (const receiver of [
+    { op, link },
+    { op, l: link },
+  ]) {
+    assert.equal(fileReceiver(field, [wrong, receiver]), receiver)
+    assert.equal(fileReceiver({ ...field, purpose: 'evidence' }, [receiver]), undefined)
+    assert.equal(fileReceiver(field, [wrong]), undefined)
+  }
+})
+
+test('Files for a remote API stay opaque until upload, including locked XLSX and signed binary data', async () => {
+  const files = ['보안.XLSX', '문서.pdf', 'payload'].map((name) => ({
+    name,
+    size: 8,
+    arrayBuffer: () => assert.fail('selection must not read the file'),
+  }))
+  const names = files.map(({ name, size }) => ({ name, size }))
+  const options = { forward: true }
+  assert.deepEqual(await openOriginals(files, ['*'], 3, options), names)
+  assert.deepEqual(await openOriginals([files[0]], ['xlsx'], 1, options), [names[0]])
+  await assert.rejects(openOriginals([files[1]], ['xlsx'], 1, options), /허용 형식/)
+  await assert.rejects(openOriginals([files[1]], ['*']), /허용 형식/)
+  const locked = new File([Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0)], '잠김.xlsx')
+  await assert.rejects(openOriginals([locked]), /암호나 매크로/)
+  await assert.rejects(openTable(locked), /암호나 매크로/)
+  await assert.rejects(register99(locked), /암호나 매크로/)
+})
+
+test('Unrestricted file extensions retain filename, count and size limits', async () => {
+  const MiB = 1024 ** 2
+  const original = (name, size) => openOriginals([{ name, size }], ['*'], 1, { forward: true })
+  assert.equal(fileLimits(['*']), 'XLSX 30 MB 이하 · 그 외 파일 3 MB 이하')
+  for (const name of ['.txt', 'a/b', '앞.\\경로', '완료.', '공백 ', '문서\n001', 'a'.repeat(161)])
+    await assert.rejects(original(name, 1), /파일 이름/)
+  await assert.rejects(original('binary', 0), /빈 파일/)
+  await assert.rejects(original('binary', 3 * MiB + 1), /3 MB/)
+  await assert.rejects(original('xlsx', 3 * MiB + 1), /3 MB/)
+  await assert.rejects(original('보안.xlsx', 30 * MiB + 1), /30 MB/)
+  await assert.rejects(
+    openOriginals(
+      [
+        { name: 'a', size: 1 },
+        { name: 'b', size: 1 },
+      ],
+      ['*'],
+      1,
+      { forward: true },
+    ),
+    /1개/,
+  )
 })
 
 test('Only XLSX may reach 30 MiB, and no oversized selection is read', async () => {

@@ -321,11 +321,13 @@ function Parameter({ p, i, edit, remove, read, file }) {
       <div className="request-line">
         <b>원본 파일 · 필수</b>
         <label>
-          전송 항목 이름
+          파일 전송 이름
           <input
             className="field-input"
             aria-label="파일 전송 이름"
-            value={p.name}
+            placeholder="file"
+            maxLength={80}
+            value={p.wire_name ?? p.name}
             onChange={(e) => edit({ name: e.target.value, wire_name: e.target.value })}
           />
         </label>
@@ -358,7 +360,7 @@ function Parameter({ p, i, edit, remove, read, file }) {
               className="field-input"
               aria-label={'입력 ' + (i + 1) + ' 전송 이름'}
               value={p.wire_name ?? p.name}
-              placeholder="plantCd"
+              placeholder={file ? 'category' : 'plantCd'}
               onChange={(e) => edit({ name: e.target.value, wire_name: e.target.value })}
             />
           </label>
@@ -377,7 +379,10 @@ function Parameter({ p, i, edit, remove, read, file }) {
             형식
             <Select
               label={'입력 ' + (i + 1) + ' 형식'}
-              options={[...options, ['date', '날짜']]}
+              options={[
+                ...(file ? options.filter(([v]) => v !== 'array' && v !== 'object') : options),
+                ['date', '날짜'],
+              ]}
               value={p.format === 'date' ? 'date' : p.type}
               onChange={(v) =>
                 edit({
@@ -473,7 +478,7 @@ export function Parameters({ op, patch }) {
   return (
     <div className="request-def">
       <div className="horizontal">
-        <h3>{read ? '보낼 값' : '보낼 값'}</h3>
+        <h3>보낼 값</h3>
         <span className="fill" />
         <Btn
           small
@@ -492,6 +497,11 @@ export function Parameters({ op, patch }) {
         </Btn>
       </div>
       {!op.inputs.length && <p>별도 입력이 없습니다. 필요한 조건만 추가하세요.</p>}
+      {file && (
+        <p className="input-note">
+          API 문서의 파일 항목 이름을 적으세요. 파일만 받는 API라면 다른 입력은 필요 없어요.
+        </p>
+      )}
       {op.inputs.map((p, i) => (
         <Parameter
           key={i}
@@ -505,12 +515,13 @@ export function Parameters({ op, patch }) {
 }
 
 export function Columns({ op, patch, groups, selectGroup, discover }) {
+  const file = op.inputs.some((p) => p.in === 'file')
   const edit = (i, v) => patch({ fields: op.fields.map((x, j) => (j === i ? { ...x, ...v } : x)) })
   const [manual, configure] = useState(() => !op.name && !!op.fields.length)
   return (
     <>
       <div className="data-row">
-        <h3>문서에 나온 결과 항목</h3>
+        <h3>{file ? '받을 결과 · 선택' : '문서에 나온 결과 항목'}</h3>
         <span className="fill" />
         {op.method === 'GET' && (
           <Btn small className="flat tinted" onClick={discover}>
@@ -572,7 +583,7 @@ export function Columns({ op, patch, groups, selectGroup, discover }) {
                   <input
                     className="field-input"
                     aria-label={'결과 ' + (i + 1) + ' 경로'}
-                    placeholder="eqId"
+                    placeholder={file ? 'status' : 'eqId'}
                     value={f.path}
                     onChange={(e) =>
                       edit(i, { path: e.target.value, root_value: e.target.value === '$' })
@@ -609,7 +620,7 @@ export function Columns({ op, patch, groups, selectGroup, discover }) {
         <Editable
           value={op.unit || ''}
           label="표 한 줄의 의미 변경"
-          placeholder="설비, 보전 기록 등"
+          placeholder={file ? '항목, 문서 등' : '설비, 보전 기록 등'}
           maxLength={40}
           onChange={(unit) => patch({ unit })}
         />

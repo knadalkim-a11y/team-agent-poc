@@ -129,6 +129,7 @@ export default function Bindings({ def, node, catalog, change }) {
   const list = (catalog?.apis || []).filter(
     (a) =>
       a.can_use &&
+      !a.fileMode99 &&
       a.state === 'active' &&
       [a.name, a.url, a.purpose].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
   )

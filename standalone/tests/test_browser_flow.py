@@ -2,9 +2,13 @@
 
 import json
 import re
+from email import policy
+from email.parser import BytesParser
 
 import pytest
 from playwright.sync_api import expect
+
+from ees import workbooks
 
 from .test_browser import (
     CHROME,
@@ -262,6 +266,9 @@ def test_csv_rows_in_browser(app, provider):
 
 
 def test_file_service_in_browser(app, provider):
+    from io import BytesIO
+    from zipfile import ZipFile
+
     from .test_browser import field, inspect
 
     page, server = app
@@ -279,7 +286,7 @@ def test_file_service_in_browser(app, provider):
     field(page, "열 이름과 시험용 행", "code\treport\nE104\t설비 조치")
     field(page, "목록이 담긴 위치", "items")
     button(page, "입력과 결과 설정")
-    field(page, "API 이름", "설비 로그 분석")
+    field(page, "API 이름", "문서 내용 조회")
     field(page, "요청 경로", "/analyze")
     page.get_by_label("요청 방식", exact=True).select_option("FILE")
     button(page, "요청 미리보기")
@@ -287,65 +294,106 @@ def test_file_service_in_browser(app, provider):
     screenshot(page, "flow-file-register")
     button(page, "목록에 등록")
     button(page, "등록 목록 보기")
-    expect(page.locator(".toolLibrary")).to_contain_text("설비 로그 분석")
-    api = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "설비 로그 분석")
+    expect(page.locator(".toolLibrary")).to_contain_text("문서 내용 조회")
+    api = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "문서 내용 조회")
     assert api["inputs"][0]["in"] == "file" and not hits
     space(page, "guide")
     procedure_action(page, "절차 등록")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
-    field(page, "절차 이름", "설비 로그 진단")
+    field(page, "절차 이름", "접수 문서 확인")
     field(page, "1단계 이름", "파일 점검")
-    field(page, "1.1 작업", "로그 분석")
+    field(page, "1.1 작업", "문서 확인")
     button(page, "편집기에서 열기")
     button(page, "API 연결", ".inspector79")
-    page.locator(".pick-name").filter(has_text="설비 로그 분석").filter(has_text="EMS").click()
+    page.locator(".pick-name").filter(has_text="문서 내용 조회").filter(has_text="EMS").click()
     expect(page.locator(".lookup-param")).to_contain_text("원본 파일")
     button(page, "작업에 연결", ".inspector79")
     button(page, "작업 설정", ".inspector79")
     page.locator(".openData85").click()
-    page.get_by_label("첨부 가능 개수").select_option("1")
+    expect(page.get_by_label("모든 파일 형식", exact=True)).to_be_checked()
+    page.get_by_label("첨부 가능 개수").select_option("3")
     screenshot(page, "flow-connect-file")
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
-    expect(page.locator(".bookTitle")).to_contain_text("설비 로그 진단")
+    expect(page.locator(".bookTitle")).to_contain_text("접수 문서 확인")
     # The isolated read uses a new, private trial. No automatic file
     # transfer on selecting, uploading or starting the workflow afterwards.
     page.locator(".apiRun84").first.click()
     button(page, "시험 실행", ".unitPanel84")
     expect(page.locator(".unitPanel84")).to_contain_text("파일 첨부 대기")
-    page.locator(".unitPanel84 .fileField78 input[type=file]").set_input_files(
-        {"name": "장비.log", "mimeType": "text/plain", "buffer": b"SYNTHETIC E104 SCOPE"}
+    # Encrypt a synthetic sheet with the browser's standard library. The
+    # application and the receiving test API never get a decryption key.
+    original = workbooks._write([("문서", [["항목"], ["합성 데이터"]])])
+    opaque = bytes(
+        page.evaluate(
+            """async data => {
+                const key = await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt'])
+                const iv = crypto.getRandomValues(new Uint8Array(12))
+                const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, new Uint8Array(data))
+                return [...iv, ...new Uint8Array(encrypted)]
+            }""",
+            list(original),
+        )
     )
+    picker = page.locator(".unitPanel84 .fileField78 input[type=file]")
+    assert not picker.get_attribute("accept")
+    picker.set_input_files({"name": "보호문서.xlsx", "mimeType": "application/octet-stream", "buffer": opaque})
+    expect(page.locator(".unitPanel84 .fileField78")).to_contain_text("원본 그대로")
+    expect(page.locator(".unitPanel84 .fileField78 pre")).to_have_count(0)
     button(page, "회차에 첨부", ".unitPanel84")
-    expect(page.locator(".scopeFiles86 .hold84")).to_contain_text("장비.log")
+    expect(page.locator(".scopeFiles86 .hold84")).to_contain_text("보호문서.xlsx")
     expect(page.locator(".scopeFiles86 .hold84")).to_contain_text("/analyze")
     assert not hits
-    button(page, "파일 전송 및 분석", ".unitPanel84")
+    screenshot(page, "encrypted-file-confirm")
+    button(page, "원본 파일 전송", ".unitPanel84")
     expect(page.locator(".unitPanel84")).to_contain_text("시험 완료")
-    assert len(hits) == 1 and b"SYNTHETIC E104 SCOPE" in hits[0][2]
+    ((path, content_type, body),) = hits
+    assert path == "/ems/analyze"
+    parts = BytesParser(policy=policy.default).parsebytes(f"Content-Type: {content_type}\r\n\r\n".encode() + body)
+    (received,) = parts.iter_parts()
+    assert received.get_filename() == "보호문서.xlsx" and received.get_payload(decode=True) == opaque
     assert not inspect(page, "graph")["runs"]
     hits.clear()
     button(page, "실행 패널 닫기")
     manual_session(page)
     button(page, "업무 시작", ".aPrep")
+    # Multiple parts share the API's single file field, each with its own bytes and name.
+    text = "가나다\r\n2026년 12월".encode("utf-16")
+    archive = BytesIO()
+    with ZipFile(archive, "w") as bundle:
+        bundle.writestr("비고.txt", text)
+    blank = page.context.new_page()
+    blank.set_content("<p>Synthetic document</p>")
+    pdf = blank.pdf()
+    blank.close()
+    samples = {"비고.txt": text, "문서.pdf": pdf, "자료.zip": archive.getvalue()}
     page.locator(".fileField78 input[type=file]").set_input_files(
-        {"name": "설비.log", "mimeType": "text/plain", "buffer": b"SYNTHETIC E104\n"}
+        [{"name": key, "mimeType": "application/octet-stream", "buffer": value} for key, value in samples.items()]
     )
     button(page, "회차에 첨부")
-    page.get_by_label("설비.log 받기").wait_for()
+    for name in samples:
+        page.get_by_label(name + " 받기").wait_for()
     screenshot(page, "flow-attached")
     button(page, "입력 저장")
     button(page, "연결된 API 실행")
-    expect(page.locator(".confirmation")).to_contain_text("설비.log")
+    for name in samples:
+        expect(page.locator(".confirmation")).to_contain_text(name)
     assert not hits
     screenshot(page, "flow-send")
-    button(page, "파일 전송 및 분석")
+    button(page, "원본 파일 전송")
     with page.expect_download() as report:
-        button(page, "분석 보고서 받기")
-    assert len(hits) == 1 and hits[0][0] == "/ems/analyze" and b"SYNTHETIC E104" in hits[0][2]
+        button(page, "결과를 텍스트로 받기")
+    ((path, content_type, body),) = hits
+    assert path == "/ems/analyze"
+    message = BytesParser(policy=policy.default).parsebytes(
+        f"Content-Type: {content_type}\r\n\r\n".encode() + body
+    )
+    assert [(item.get_filename(), item.get_payload(decode=True)) for item in message.iter_parts()] == list(
+        samples.items()
+    )
     assert "설비 상태 확인" in report.value.path().read_text(encoding="utf8")
     expect(page.locator(".c71-result")).not_to_contain_text("[object Object]")
     screenshot(page, "flow-report")
@@ -491,6 +539,7 @@ def test_gsop_from_empty_editor(app, provider):
     button(page, "입력·결과와 확인용 파일", ".inspector79")
     page.get_by_role("switch", name="확인용 파일 첨부").click()
     field(page, "파일 입력 이름", "점검 기록")
+    expect(page.get_by_label("모든 파일 형식", exact=True)).to_have_count(0)
     page.get_by_label("첨부 가능 개수").select_option("1")
     screenshot(page, "flow-evidence")
     button(page, "초안 저장", ".toolbar79")

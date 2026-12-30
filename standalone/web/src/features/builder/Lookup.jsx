@@ -231,7 +231,9 @@ function LookupInput({
     return (
       <div className="lookup-param">
         <b>{name} · 원본 파일</b>
-        <p className="input-note">수행할 때 파일을 선택하고 분석 API로 전송하기 전에 직접 확인합니다.</p>
+        <p className="input-note">
+          실행할 때 파일을 첨부하세요. 받을 API를 확인한 뒤 원본을 그대로 보냅니다.
+        </p>
       </div>
     )
   if (p.in === 'file')

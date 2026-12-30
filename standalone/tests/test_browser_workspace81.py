@@ -52,7 +52,7 @@ def test_integrated_home_run_resume_and_history(app):
     expect(page.locator(".bookTitle")).to_have_text("설비 이상 점검")
     assert urlsplit(page.url).path == "/procedures"
     expect(page.locator(".rail")).to_be_visible()
-    expect(page.locator(".library .jump")).to_have_count(7)
+    expect(page.locator(".library .jump")).to_have_count(6)
     expect(page.locator(".structure .jobRow")).to_have_count(5)
     flow = page.locator(".publishedPaths")
     expect(flow.locator(".join100")).to_contain_text("3개 경로 합류")
@@ -191,7 +191,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     page.locator(".rail [data-space=map]").press("Enter")
     expect(page.locator(".vertex.system").first).to_be_visible()
     graph = inspect(page, "graph")
-    assert len(graph["apis"]) == 13 and not graph["runs"]
+    assert len(graph["apis"]) == 11 and not graph["runs"]
     assert "저장하지 않은 설비 진단" not in {item["name"] for item in graph["apis"]}
 
 
@@ -199,7 +199,7 @@ def test_small_home_lists_procedures_first_and_preserves_direct_bookmarks(app):
     page, server = app
     page.set_viewport_size({"width": 360, "height": 740})
     login(page, ADMIN, server.password)
-    expect(page.locator(".library .jump")).to_have_count(7)
+    expect(page.locator(".library .jump")).to_have_count(6)
     destinations(page.locator(".spaceStrip"), "업무 절차")
     screenshot(page, "workspace81-list-small")
     page.locator(".library .jump").filter(has_text="설비 이상 점검").click()
@@ -207,7 +207,7 @@ def test_small_home_lists_procedures_first_and_preserves_direct_bookmarks(app):
     page.locator(".spaceStrip").get_by_role("link", name="도구").press("Enter")
     button(page, "도구 검색")
     expect(page.locator(".toolLibrary")).to_be_visible()
-    expect(page.locator(".toolLibrary .jump")).to_have_count(13)
+    expect(page.locator(".toolLibrary .jump")).to_have_count(11)
     page.goto(server.origin + "/examples?view=inspection&screen=run")
     expect(page.locator(".publishedPaths")).to_be_visible()
     expect(page.locator(".bookTitle")).to_have_text("설비 이상 점검")

@@ -1,13 +1,15 @@
 """React Flow editing and workbook round trips in the signed-in production build."""
 
+import json
 from zipfile import ZipFile
 
 import pytest
 from playwright.sync_api import expect
 
-from ees.starters import _checklist, _inspection, _procedures
+from ees.starters import _inspection, _procedures
 
-from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
+from .legacy_workbooks import upgrade_legacy_browser
+from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot
 from .test_browser import app as app
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -15,6 +17,7 @@ pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromi
 
 def test_trial_and_recorded_run_use_own_workbooks(app):
     page, server = app
+    upgrade_legacy_browser(page, server)
     login(page, ADMIN, server.password)
     page.locator(".library .jump").filter(has_text="설비 점검표 검토").click()
     button(page, "전체 실행", ".bar")
@@ -47,9 +50,9 @@ def test_trial_and_recorded_run_use_own_workbooks(app):
 
 def test_reopen_uploaded_workbook_at_human_review(app):
     page, server = app
+    spec = upgrade_legacy_browser(page, server)
     login(page, ADMIN, server.password)
     page.locator("main .bar").wait_for()
-    spec = _checklist()
     spec["name"] = spec["nodes"]["root"]["name"] = "담당자가 확인하는 점검표"
     spec["nodes"]["check"]["human_confirmation"] = True
     key = publish_definition(page, spec)
@@ -77,35 +80,83 @@ def test_reopen_uploaded_workbook_at_human_review(app):
     assert done["id"] == active["id"] and done["status"] == "completed"
 
 
-def test_register_workbook_without_saving_a_test_file(app):
+@pytest.mark.parametrize("direct", [True, False])
+def test_file_registration_needs_only_a_multipart_field(app, provider, direct):
+    from .test_browser import open_76
+
     page, server = app
-    login(page, ADMIN, server.password)
-    space(page, "tools")
+    base, hits = provider
+    sid = open_76(page, server, base)
+    if direct:
+        server.env["EES_WORK_API_SERVICES"] = json.dumps(
+            {sid: {"base_url": base, "file_read_paths": ["/analyze"]}}
+        )
+        server.start()
+        page.reload()
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
-    button(page, "파일 API")
-    name = "교대 입고 점검표"
+    if direct:
+        button(page, "요청 설정", ".direct109")
+        button(page, "파일 API 등록", ".direct109")
+    else:
+        button(page, "상세 등록", ".direct109")
+        button(page, "파일 API", ".reg-bar")
+    name = "문서 접수 확인"
+    editor = page.locator(".register-work")
+    expect(editor).to_contain_text("multipart/form-data")
+    expect(editor).not_to_contain_text("설비 ID")
+    expect(editor).not_to_contain_text("점검표")
+    editor.get_by_label("서비스", exact=True).select_option(sid)
     page.get_by_label("API 이름", exact=True).fill(name)
-    page.get_by_label("요청 경로 · POST", exact=True).fill("/api/practice/incoming")
-    page.get_by_label("설비 ID", exact=True).fill("EQ-0019")
-    page.locator("input[type=file]").first.set_input_files(
-        {
-            "name": "교대인계.csv",
-            "mimeType": "text/csv",
-            "buffer": "설비,판정\n테스트시료,정상\n배출,이상\n".encode(),
-        }
-    )
-    expect(page.locator(".pickedFile99").first).to_be_visible()
-    button(page, "시험 조회", ".register-work")
-    result = page.locator(".received99")
-    expect(result).to_contain_text("점검 2건 · 이상 1건")
-    screenshot(page, "flow100-register")
-    button(page, "API 등록", ".received99")
-    expect(page.locator(".register-work")).to_contain_text("파일 API 등록 완료")
+    page.get_by_label("요청 경로", exact=True).fill("/analyze")
+    part = page.get_by_label("파일 전송 이름", exact=True)
+    expect(part).to_have_value("file")
+    part.fill("sourceFile")
+    button(page, "요청 미리보기", ".register-work")
+    expect(page.locator(".reg-result")).to_contain_text("POST")
+    screenshot(page, "generic-file-api")
+    button(page, "목록에 등록", ".register-work")
+    expect(editor).to_contain_text("등록 완료")
     (api,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
-    assert api["fileMode99"] == "analyze"
-    assert all(x not in str(api) for x in ("교대인계.csv", "테스트시료", "EQ-0019"))
-    assert not inspect(page, "graph")["runs"]
+    assert api["method"] == "POST" and api["service_id"] == sid and api["url"] == "/analyze"
+    assert not api.get("fileMode99") and not api["fields"]
+    (part,) = api["inputs"]
+    assert part["in"] == "file" and part["wire_name"] == "sourceFile"
+    assert not hits and not inspect(page, "graph")["runs"]
+    if not direct:
+        button(page, "등록 목록 보기", ".register-work")
+        panel = page.locator(".toolPanel")
+        expect(panel).to_contain_text("sourceFile")
+        expect(panel).to_contain_text("multipart/form-data")
+        expect(panel).not_to_contain_text("점검표")
+        assert not hits
+        return
+
+    # The direct "use in work" shortcut must work even with no response fields.
+    button(page, "작업에서 사용", ".register-work")
+    expect(page.locator(".task-pane")).to_contain_text(name)
+    page.locator(".toolbar79 h1 button").click()
+    page.get_by_label("절차 이름", exact=True).fill("문서 접수 검증")
+    button(page, "초안 저장", ".toolbar79")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    expect(page.locator(".bookTitle")).to_contain_text("문서 접수 검증")
+    page.locator(".apiRun84").first.click()
+    button(page, "시험 실행", ".unitPanel84")
+    panel = page.locator(".unitPanel84")
+    expect(panel).to_contain_text("파일 첨부 대기")
+    opaque = b"\x00\xffopaque-file\r\n"
+    panel.locator(".fileField78 input[type=file]").set_input_files(
+        {"name": "문서.bin", "mimeType": "application/octet-stream", "buffer": opaque}
+    )
+    button(page, "회차에 첨부", ".unitPanel84")
+    expect(panel.locator(".hold84").filter(has_text="문서.bin")).to_contain_text("/analyze")
+    assert not hits
+    button(page, "원본 파일 전송", ".unitPanel84")
+    expect(panel).to_contain_text("시험 완료")
+    ((path, _, body),) = hits
+    assert path == "/ems/analyze" and opaque in body
+    assert b'name="sourceFile"' in body and body.count(b"Content-Disposition: form-data") == 1
 
 
 def center(el):
