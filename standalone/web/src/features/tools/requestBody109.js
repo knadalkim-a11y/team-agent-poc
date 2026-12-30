@@ -1,8 +1,15 @@
 import { blocked108, invalid109 } from './safe109.js'
-import { safe101 } from './http101.js'
+import { safe101, base64Text114 } from './http101.js'
 import { pretty109, bind109, parsePayload109, write109, isRecord109 } from './payload109.js'
 import { wireValues } from '../../domain/connections/inputs.js'
-import { bindJson109, newSlot109, readJson109, renderJson109, jsonFilePreview109 } from './jsonBody109.js'
+import {
+  previewJson114,
+  bindJson109,
+  newSlot109,
+  readJson109,
+  renderJson109,
+  jsonFilePreview109,
+} from './jsonBody109.js'
 import {
   octets109,
   withFile109,
@@ -310,7 +317,7 @@ export function bodyPreview109(draft, file) {
         if (!chosen || blocked108(chosen.name)) continue
         parts.push({ type: 'file', name, value: chosen.name, content_type: mediaType(f.content_type) })
       } else if (isJson109(f)) {
-        let value = f.value
+        let value = previewJson114(f, base64Text114)
         if (f.legacy) {
           const body = parsePayload109(f.value)
           if (f.links?.some((l) => l.field?.whole_body)) {

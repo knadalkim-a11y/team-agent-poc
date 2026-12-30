@@ -12,6 +12,8 @@ Linux, Python 3.11, Chromium과 루프백 HTTP 서비스에서 합성 자료를 
 | S114-04 | [게시 화면](../standalone/tests/test_browser_published_files114.py)에서 데이터 흐름과 그래프를 전환하고 CSV 미리보기와 원본 다운로드를 확인했다. [API 제한](../standalone/tests/test_single_api114.py)에서 기존 복수 연결 편집과 새 작업 제한을 확인했다. |
 | S114-05 | [카드 모델](../standalone/web/tests/cards114.test.mjs)에서 단계 번호, 원본 참조, 파일 수신 후 재실행, 이름 중복과 누락, 데이터와 파일을 함께 받는 호출, 반복 입력 덮어쓰기를 검사한다. [요청 형식](../standalone/tests/test_request_bodies109.py)에서는 기존 multipart 도구에서 두 파일을 순서대로 전송한다. [파일 항목](../standalone/web/tests/fileFields114.test.mjs)에서는 명세에 선언된 여러 파일 형식을 구분한다. |
 | S114-06 | [설비 점검 보고서](../standalone/tests/test_browser_reference114.py)에서 점검표를 분석한 뒤 세 파일 중 B설비.xlsx만 골라 보고서를 받았다. 다운로드한 PDF 원본과 요청의 JSON 본문, 비고 조합을 개별 실행과 전체 실행에서 대조했다. [문자열 연결](../standalone/tests/test_text_join114.py)에서는 복제·권한 변경·누락과 여러 행을 검증했다. |
+| S114-07 | [두 보기 전환](../standalone/tests/test_browser_cards114.py)에서 초안과 게시본의 3열 데이터 흐름, 전체 그래프의 작업별 API 한 줄 및 입출력 연결, 게시본 편집 제한을 확인한다. |
+| S114-08 | [HTTP 등록](../standalone/web/tests/registry114.test.mjs)과 [실제 송수신](../standalone/tests/test_registration114.py)에서 요청과 응답의 필수, 배열, Base64, 한글 표시명과 선택 입력 생략을 확인한다. |
 
 ## 화면 대조
 

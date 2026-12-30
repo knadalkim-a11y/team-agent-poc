@@ -63,7 +63,7 @@ function Runner({ draft, route, legacy, close, fields }) {
             files.unshift({ name: value.name, size: value.size })
             return
           }
-          const omit = f.field?.required === false && !value.trim()
+          const omit = (f.field?.required === false || (f.contract114 && !f.required)) && !value.trim()
           if ((!omit && !value.trim()) || blocked108(value)) throw Error(blockText106)
           if (f.place === 'query') d.fills[key] = value
           else if (f.place === 'header') d.headers[key].value = value
@@ -73,9 +73,11 @@ function Runner({ draft, route, legacy, close, fields }) {
             if (f.type === 'integer' && !Number.isSafeInteger(Number(value)))
               throw Error('정확한 정수를 입력하세요.')
             const text = omit
-              ? f.field.whole_body
+              ? f.field?.whole_body
                 ? ''
-                : '""'
+                : f.contract114
+                  ? 'null'
+                  : '""'
               : ['number', 'integer', 'boolean', 'object', 'array'].includes(f.type)
                 ? value
                 : JSON.stringify(value)

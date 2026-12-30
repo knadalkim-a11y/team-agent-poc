@@ -1,4 +1,4 @@
-import { fileFormats } from '../connections/fileInputs.js'
+import { fileFormats, httpFileInputs, httpFileOutputs } from '../connections/fileInputs.js'
 
 // Treat the plan as a description. Actual values come only from the same
 // permission-checked call projections used by the execution inspector.
@@ -7,7 +7,7 @@ function ports(step, call) {
   if (!call.open || !definition?.op) return []
   const { op, l } = definition
   return [
-    ...(op.file_outputs || [])
+    ...httpFileOutputs(op)
       .filter((f) => l.file_outputs?.includes(f.path))
       .map((f) => ({
         key: f.path,
@@ -15,9 +15,19 @@ function ports(step, call) {
         file: true,
         type: fileFormats[f.media_type] || '파일',
         array: f.array,
+        base64: f.base64,
         received: call.actual?.files?.[f.path] || [],
       })),
-    ...call.outputs.map((field) => ({ ...field, file: !!field.file99 })),
+    ...call.outputs.map((field) => {
+      const schema = op.fields?.find((f) => f.path === field.key)
+      return {
+        ...field,
+        file: !!field.file99,
+        type: schema?.type,
+        array: schema?.type === 'array',
+        base64: !!schema?.base64,
+      }
+    }),
   ]
 }
 
@@ -49,6 +59,7 @@ export function publishedData114(unit) {
   for (const step of index.values()) {
     for (const call of step.calls) {
       const inputs = new Map(call.inputs.map((arg) => [arg.key, arg]))
+      const files = httpFileInputs(call.op)
       call.params = (call.op?.inputs || []).map((f) => {
         const input = inputs.get(f.name)
         const parts = input?.raw99?.join
@@ -62,7 +73,18 @@ export function publishedData114(unit) {
             : input?.attachment99
               ? '직접 첨부'
               : input?.value || input?.hint || '선택 안 함'
-        return { label, key: f.name, required: f.required, file: f.in === 'file', source, refs }
+        const file = f.in === 'file'
+        return {
+          label,
+          key: f.name,
+          wireName: f.wire_name || f.name,
+          required: f.required,
+          file,
+          array: file ? files.some((slot) => slot.array) : f.type === 'array',
+          base64: file ? files.some((slot) => slot.base64) : !!f.base64,
+          source,
+          refs,
+        }
       })
     }
   }

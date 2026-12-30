@@ -1,4 +1,4 @@
-import { ports, inputText } from '../../domain/graph/cards114.js'
+import { GraphCard114 } from './GraphCard114.jsx'
 import { labelOf } from '../../domain/connections/plan.js'
 import { ReviewBadge, OutgoingReview } from '../review103/Review.jsx'
 import { PickTarget99 } from './Gestures99.jsx'
@@ -430,38 +430,6 @@ function jobPresentation({ publishedView, editorPreview, f, j, trial }, z, expan
   return { entry, unit, chosen, open, hasCalls, marked, runState }
 }
 
-function MappingSummary({ flow, step }) {
-  const [call] = step.calls
-  const op = call?.op
-  if (!op || step.calls.length !== 1) return null
-  return (
-    <div className="summary114">
-      <b>
-        {op.method} · {call.title}
-      </b>
-      {!!op.inputs.length && (
-        <div>
-          <b>작업 INPUT</b>
-          <b>API 요청 항목</b>
-        </div>
-      )}
-      {op.inputs.map((t) => {
-        const src = call.l.inputs[t.name]
-        const text = inputText(flow.p, src)
-        return (
-          <div key={t.name}>
-            <span title={text}>{text}</span>
-            <span>
-              → {labelOf(t)}
-              {t.required ? ' *' : ''}
-            </span>
-          </div>
-        )
-      })}
-      <small>산출물　{ports(call).map(labelOf).join(' · ') || '없음'}</small>
-    </div>
-  )
-}
 export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) {
   const flow = useFlow()
   const { id, trial, phone, rename, wire, connect, publishedView } = flow
@@ -469,11 +437,21 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) 
   const { entry, chosen } = card
   const { no } = entry
   const activeRow = chosen && (id !== z.id || !!publishedView?.unit.io?.id)
+  const unified =
+    (publishedView ? !!publishedView.cardIndex114 : flow.def?.canvas100?.view === 'data') &&
+    z.apis.length <= 1 &&
+    !z.step.node.api_binding
+  const heading = jobHeading(flow, card, chooseHere)
+  const runJob = publishedView ? (
+    <RunJobButton unit={publishedView.unit} k={z.id} />
+  ) : (
+    !rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />
+  )
 
   return (
     <>
       <div
-        className={cardClass(flow, card, drag.from === z.id)}
+        className={cx(cardClass(flow, card, drag.from === z.id), unified && 'dataFace114')}
         data-anchor={chosen && !activeRow}
         data-job={no}
         data-target={z.id}
@@ -527,19 +505,17 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) 
             </span>
           )
         )}
-        {jobHeading(flow, card, chooseHere)}
-        {publishedView ? (
-          <RunJobButton unit={publishedView.unit} k={z.id} />
+        {unified ? (
+          <GraphCard114 {...{ flow, card, heading, runJob }} />
         ) : (
-          !rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />
-        )}
-        {flow.def?.canvas100?.view === 'data' && !trial && z.apis.length === 1 ? (
-          <MappingSummary flow={flow} step={flow.p.byId.get(z.id)} />
-        ) : (
-          jobInputs(flow, z)
+          <>
+            {heading}
+            {runJob}
+            {jobInputs(flow, z)}
+          </>
         )}
         <OutgoingReview flow={flow} z={z} card={card}>
-          {callsForJob(flow, card)}
+          {!unified && callsForJob(flow, card)}
         </OutgoingReview>
         <ReviewBadge flow={flow} z={z} />
       </div>

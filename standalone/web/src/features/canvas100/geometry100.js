@@ -1,7 +1,11 @@
 // Deterministic layer order is only an initial layout. Free coordinates never
 // feed the plan. Except at a port, no path should enter a task's occupied box.
 export const snap = (n) => Math.round(n / 8) * 8
-export function edgesFor(f) {
+export const cardWidth114 = (compact) => (compact ? 280 : 368)
+// The card already names the supplied fields. Keep their provenance for
+// inspection, but don't route around a second copy of it on the connector.
+const hasReceiptLabel = (line) => !line.cardFlow && !!line.data?.length
+export function edgesFor(f, cardFlow = false) {
   const edges = []
   for (const { job: z } of f.jobs) {
     const destinations = new Map()
@@ -14,7 +18,11 @@ export function edgesFor(f) {
       const ids = parts.map((x) => x.id)
       const label = parts.map((x) => x.text).join(' · ')
       const data = z.step.outgoing.filter((x) => x.to === to).map((x) => x.field)
-      const conditions = parts.some((x) => x.kind !== 'ok')
+      // An implicit API sequence has two successful outcomes which both
+      // advance to the same job. Only distinct routes need a condition label.
+      const straight =
+        cardFlow && ids.includes('ok') && parts.every((x) => x.kind === 'ok' || x.kind === 'empty')
+      const conditions = !straight && parts.some((x) => x.kind !== 'ok')
       const branch = z.route.mode === 'branch'
       const kind = parts.every((x) => ['empty', 'fail'].includes(x.kind))
         ? 'exception'
@@ -30,6 +38,7 @@ export function edgesFor(f) {
         kind,
         conditions,
         branch,
+        ...(cardFlow && { cardFlow }),
         data: [...new Set(data)],
       })
     }
@@ -89,7 +98,7 @@ export function reserveSpace100(rects, membership, outgoing) {
       const margin = distinct ? 30 : 18
       if (next.x >= above.x + above.w + margin || above.x >= next.x + next.w + margin) continue
       const line = outgoing[before]?.find((e) => e.to === key)
-      const labelled = line && (line.branch || line.data.length || line.conditions)
+      const labelled = line && (line.branch || hasReceiptLabel(line) || line.conditions)
       const clear =
         (labelled
           ? 98
@@ -119,8 +128,9 @@ export function geometry100({
   folded = [],
   delta = {},
   compact = false,
+  cardFlow = false,
 }) {
-  const edges = edgesFor(f)
+  const edges = edgesFor(f, cardFlow)
   const parents = edgeIndex(edges, 'to'),
     children = edgeIndex(edges, 'from')
   const membership = Object.fromEntries(groups.flatMap((g) => g.keys.map((k) => [k, g])))
@@ -147,6 +157,7 @@ export function geometry100({
       : levels[r].length
   }
   let y = 12
+  let cardGap = 0
   const natural = {},
     rects = {},
     headers = new Set(),
@@ -163,24 +174,18 @@ export function geometry100({
       0,
       ...row.map((k) => (parents[k] || []).filter((e) => index - rank[e.from] > 1).length),
     )
-    y += (top ? 48 : 20) + Math.max(0, bypasses - 1) * 23
+    // Card gaps already include the frame header at a stage boundary.
+    const padding = cardFlow && index ? (top ? 98 : cardGap) : top ? 48 : 20
+    y += padding + Math.max(0, bypasses - 1) * 23
     own.forEach((g) => headers.add(g))
-    const widths = row.map((k) =>
-      xy[k]
-        ? xy[k].w || 248
-        : row.length === 1
-          ? compact
-            ? 280
-            : 344
-          : row.length === 2
-            ? compact
-              ? 238
-              : 272
-            : compact
-              ? 200
-              : 218,
-    )
-    const gap = own.every((x) => x === own[0]) ? 28 : 52
+    const widths = row.map((k) => {
+      if (cardFlow) return xy[k]?.w || cardWidth114(compact)
+      if (xy[k]) return xy[k].w || 248
+      if (row.length === 1) return compact ? 280 : 344
+      if (row.length === 2) return compact ? 238 : 272
+      return compact ? 200 : 218
+    })
+    const gap = !cardFlow && own.every((x) => x === own[0]) ? 28 : 52
     let x = -(widths.reduce((n, w) => n + w, 0) + gap * (row.length - 1)) / 2
     let max = 0
     for (const [col, k] of row.entries()) {
@@ -188,11 +193,14 @@ export function geometry100({
       const w = widths[col]
       // Long graphs keep unpainted cards in the keyboard order. Reserve
       // their one-line box until ResizeObserver can measure wrapped content.
-      const defaultHeight = job.apis.length
-        ? expand
-          ? 80 + job.apis.length * (compact ? 86 : 62)
-          : 103
-        : 72
+      const defaultHeight =
+        cardFlow && job.apis.length === 1
+          ? 100 + 32 * (expand ? job.apis[0].call?.op?.inputs?.length || 0 : 0)
+          : job.apis.length
+            ? expand
+              ? 80 + job.apis.length * (compact ? 86 : 62)
+              : 103
+            : 72
       const h = sizes[k]?.w === w ? sizes[k].h : defaultHeight
       const box = { x, y, w, h, row: index }
       natural[k] = box
@@ -212,13 +220,14 @@ export function geometry100({
       children[a]?.length === 1 &&
       children[a][0].to === b &&
       !children[a][0].branch &&
-      !children[a][0].data.length &&
+      !hasReceiptLabel(children[a][0]) &&
       !children[a][0].conditions
     const levelEdges = row.flatMap((k) => children[k] || [])
-    const reserved = levelEdges.some((e) => e.data.length || membership[e.from] !== membership[e.to])
+    const reserved = levelEdges.some((e) => hasReceiptLabel(e) || membership[e.from] !== membership[e.to])
     const split = levelEdges.some((e) => e.branch || e.conditions)
     // Reserve the data receipt and the group head, not an empty lane on every edge.
-    y += simple ? 18 : reserved ? 115 : split ? 82 : 59
+    if (cardFlow) cardGap = simple ? 42 : split || reserved ? 98 : 66
+    else y += simple ? 18 : reserved ? 115 : split ? 82 : 59
   }
   // Branch wizards can add several unpositioned tasks at once. Anchor
   // them below their parent in a free-layout document, never on top of it.
@@ -243,7 +252,7 @@ export function geometry100({
                 ref.h +
                 (membership[k] !== membership[last.from] ||
                 last.branch ||
-                last.data?.length ||
+                hasReceiptLabel(last) ||
                 last.conditions
                   ? 118
                   : 38),
@@ -566,7 +575,7 @@ export function route100(e, visible, overrides) {
 }
 function result100(path, manual, e, start, end) {
   const a = path[1]
-  const tag = e.branch || e.conditions || e.data.length
+  const tag = e.branch || e.conditions || hasReceiptLabel(e)
   const segments = path
     .slice(1)
     .map((p, i) => ({ a: path[i], b: p, len: length(p, path[i]), v: p.x === path[i].x }))
@@ -603,15 +612,18 @@ export function placeLines100(layout, showLinks = true) {
     const route = route100(e, layout.visible)
     const data = showLinks && e.data.length > 0
     const condition = e.branch || e.conditions
-    const label = condition || data
+    const label = condition || (data && !e.cardFlow)
     const textWidth = (s) => Array.from(s).reduce((a, c) => a + (/[^\x00-\x7F]/.test(c) ? 12 : 7), 0)
     const w = label
       ? Math.min(
           e.ids.length > 2 ? 285 : 226,
-          Math.max(condition ? textWidth(e.label) + 56 : 0, data ? textWidth(e.data[0]) + 117 : 0),
+          Math.max(
+            condition ? textWidth(e.label) + 56 : 0,
+            data && !e.cardFlow ? textWidth(e.data[0]) + 117 : 0,
+          ),
         )
       : 85
-    const h = data ? 51 : 29
+    const h = data && !e.cardFlow ? 51 : 29
     return { e, route, w, h, showData: data }
   })
   // Each label belongs to one path. Look for a full-width slot clear of every

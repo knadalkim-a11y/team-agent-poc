@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, inspect, login, space
+from .test_browser import ADMIN, CHROME, button, inspect, login, screenshot, space
 from .test_browser import app as app
 from .test_browser_http109 import expect_http_tool_editor
 from .test_file_probe109 import receiver as receiver
@@ -196,3 +196,58 @@ def test_openapi_document_subset_to_next_task(app, receiver):
     assert len(receiver.hits) == 6
     assert json.loads(receiver.hits[-1][-1]) == {"reports": [other]}
     assert not inspect(page, "graph")["runs"]
+
+
+def test_registry_contract_preview_save_and_reopen(app, receiver):
+    """The actual tool workspace persists both the imported and edited contracts."""
+    page, server = app
+    page.set_default_timeout(10000)
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    button(page, "OpenAPI 붙여넣기")
+    page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(_document(receiver, True))
+    button(page, "도구에 적용")
+    editor = page.locator(".direct109")
+    editor.get_by_label("API 이름", exact=True).fill(TARGET)
+    table = editor.locator(".registry114")
+    expect(table.get_by_label("요청 reports 배열")).to_be_checked()
+    expect(table.get_by_label("요청 reports Base64")).to_have_attribute("aria-checked", "true")
+    expect(table.get_by_label("응답 status 필수")).to_be_checked()
+    label = table.get_by_label("요청 reports 표시 이름")
+    label.fill("검토 문서")
+    label.blur()
+    label = table.get_by_label("응답 status 산출물 이름")
+    label.fill("처리 상태")
+    label.blur()
+    button(page, "요청 항목 추가", ".registry114")
+    name = table.get_by_label("요청 input1 항목 키")
+    name.fill("memo")
+    name.blur()
+    table.get_by_label("요청 memo 필수").uncheck()
+    table.get_by_label("요청 memo Base64").click()
+    expect(table.locator(".workCard114")).to_contain_text("처리 상태")
+    screenshot(page, "114-http-registry")
+    button(page, "JSON 보기", ".registry114")
+    expect(table.locator(".workCard114")).to_contain_text("contentBase64")
+    assert not receiver.hits
+    button(page, "서비스 토큰 등록", ".authBlock109")
+    page.get_by_label("서비스 토큰", exact=True).fill(receiver.token)
+    page.get_by_role("radio", name="조회 전용", exact=True).check()
+    button(page, "연결", ".authDialog109")
+    expect(page.locator(".authBlock109")).to_contain_text("연결됨")
+    receiver.response_body = b'{"status":"ok"}'
+    page.get_by_label("시험 파일 선택 1").set_input_files(
+        {"name": "trial.pdf", "mimeType": MIME, "buffer": b"%PDF-1.5\ntrial\n%%EOF"}
+    )
+    button(page, "파일 시험 전송")
+    expect(page.locator(".inspector109")).to_contain_text("ok")
+    assert len(receiver.hits) == 1
+    assert "memo" not in json.loads(receiver.hits[0][-1])
+    button(page, "도구로 저장")
+    button(page, "저장", ".save108")
+    button(page, "도구 보기", ".saved108")
+    expect_http_tool_editor(page, TARGET)
+    expect(table.get_by_label("요청 reports 표시 이름")).to_have_value("검토 문서")
+    expect(table.get_by_label("응답 status 산출물 이름")).to_have_value("처리 상태")
+    expect(table.get_by_label("요청 memo 필수")).not_to_be_checked()
+    expect(table.get_by_label("요청 memo Base64")).to_have_attribute("aria-checked", "true")

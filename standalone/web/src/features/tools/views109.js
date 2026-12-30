@@ -3,6 +3,7 @@ import { indentParams, jsonFilePreview109 } from './jsonBody109.js'
 import { bodyPreview109 } from './requestBody109.js'
 import { authNames109, headerIssue109 } from './headers109.js'
 import { blocked108, headerId109 } from './safe109.js'
+import { base64Text114 } from './http101.js'
 import { typed } from '../../domain/connections/plan.js'
 
 const quote = JSON.stringify
@@ -124,7 +125,8 @@ export function preview109(draft, info, route, file, result) {
       if (input?.required === false && !value.trim()) continue
       const safe = value && !blocked108(value) ? value : '{' + key + '}'
       const parsed = input && safe === value ? typed(safe, input.type) : safe
-      const wire = (v) => (typeof v === 'string' ? v : JSON.stringify(v))
+      const wire = (v) =>
+        input?.base64 && safe === value ? base64Text114(v) : typeof v === 'string' ? v : JSON.stringify(v)
       if (type === 'path') path = path.replace('{' + key + '}', () => encodeURIComponent(wire(parsed)))
       else for (const item of Array.isArray(parsed) ? parsed : [parsed]) query.append(key, wire(item))
     }

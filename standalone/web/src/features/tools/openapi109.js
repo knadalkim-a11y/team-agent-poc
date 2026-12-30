@@ -338,7 +338,18 @@ export function inspectOpenApi(doc) {
           required,
         })
       } else if (secret) warn('경로나 쿼리의 인증 정보는 가져오지 않았습니다.')
-      else params.set(p.in + ' ' + name, { name, in: p.in, value, required })
+      else
+        params.set(p.in + ' ' + name, {
+          name,
+          in: p.in,
+          value,
+          required,
+          ...(p.schema && {
+            type: ['integer', 'number', 'string', 'boolean', 'array'].includes(s.type)
+              ? s.type
+              : 'string',
+          }),
+        })
     }
     if (security.length > 1) warn('여러 인증 방식 중 첫 번째를 적용했습니다.')
     for (const [k] of entries(security[0])) {
@@ -444,6 +455,60 @@ export function inspectOpenApi(doc) {
     if (!fields.length) warn('폼 스키마에서 항목을 찾지 못했습니다. 직접 추가하세요.')
     return fields
   }
+  // Extract named, typed members from the first successful JSON response.
+  // File paths use the same resolver as the existing download rules. Never
+  // retain response examples or arbitrary properties of an imported schema.
+  function registrySchema(op, files) {
+    const outputs = []
+    const requiredFiles = []
+    const arrays = []
+    const scalar = (s) => ['integer', 'number', 'string', 'boolean'].includes(s.type)
+    const safe = (k) =>
+      /^[\w가-힣-]{1,120}$/.test(k) &&
+      !confidential(k) &&
+      !blocked108(k) &&
+      !['__proto__', 'constructor', 'prototype'].includes(k)
+    for (const [mime, media] of entries(resolve(op.requestBody).content)) {
+      if (!jsonMime(mime)) continue
+      const body = schema(media?.schema)
+      for (const [key, prop] of entries(body.properties)) {
+        if (!safe(key)) continue
+        const node = schema(prop)
+        if (node.readOnly || node.type !== 'array') continue
+        const item = schema(node.items)
+        if (!scalar(item) || encodedFile(item) || item.format === 'password' || item.readOnly) continue
+        arrays.push({ key, type: item.type, required: body.required.includes(key) })
+      }
+      break
+    }
+    for (const [status, raw] of entries(op.responses)) {
+      if (!/^2(?:\d\d|XX)$/i.test(status) || ['204', '205'].includes(status)) continue
+      const media = entries(resolve(raw).content).find(([mime]) => jsonMime(mime))?.[1]
+      if (!media?.schema) continue
+      const body = schema(media.schema)
+      for (const [key, prop] of entries(body.properties)) {
+        if (!safe(key)) continue
+        const node = schema(prop)
+        if (node.writeOnly || node.format === 'password') continue
+        const required = body.required.includes(key)
+        if (files.some((rule) => rule.path?.[0] === key)) {
+          if (required) requiredFiles.push(key)
+          continue
+        }
+        const item = node.type === 'array' ? schema(node.items) : node
+        if (!scalar(item) || item.writeOnly || item.format === 'password' || encodedFile(item)) continue
+        outputs.push({
+          path: key,
+          label: clean(str(node.title))?.slice(0, 120) || key,
+          type: node.type,
+          required,
+          ...(node.nullable && { nullable: true }),
+        })
+      }
+      break
+    }
+    return { outputs, requiredFiles, arrays }
+  }
   function bodiesOf(op, method) {
     const req = resolve(op.requestBody)
     const required = !!req.required
@@ -522,6 +587,7 @@ export function inspectOpenApi(doc) {
         url,
         ...values,
         bodies,
+        ...(method !== 'HEAD' && { registry114: registrySchema(op, responseFiles) }),
         ...(responseFiles.length ? { responseFiles } : {}),
         warnings: [...warnings],
       })

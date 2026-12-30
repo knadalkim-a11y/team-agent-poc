@@ -8,7 +8,7 @@ import {
 } from './requestBody109.js'
 import { blockText106, blocked108, invalid109, headerId109 } from './safe109.js'
 import { applyHeaders109, restoredHeaders109 } from './headers109.js'
-import { parse101, safe101 } from './http101.js'
+import { parse101, safe101, base64Text114 } from './http101.js'
 import { matrix109 } from './payload109.js'
 import { detectResponse, selectResponseFields } from './discovery.js'
 import { newId } from '../../domain/graph/actions.js'
@@ -70,6 +70,20 @@ export function read108(draft) {
     }
   })
 
+  for (const input of draft.query114 || []) {
+    const key = input.wire_name
+    if (entries.some((e) => e.key === key))
+      throw invalid108('주소에 이미 사용 중인 요청 항목입니다.', 'query')
+    entries.push({
+      key,
+      type: 'query',
+      value: draft.fills[key] || '',
+      variable: true,
+      label: input.label || key,
+      input,
+      added: true,
+    })
+  }
   return { entries, origin, path: address.url, method }
 }
 export function fieldURL108(raw, key, value, remove = false, insert = false) {
@@ -137,6 +151,10 @@ export function initial109(current, method = 'GET') {
   const settings = current?.request_settings
   return {
     ...editAddress(current),
+    query114: [],
+    output114: current?.fields || [],
+    fileLabel114: current?.inputs?.find((p) => p.in === 'file')?.label || '',
+    contract114: !!current?.fields?.some((f) => f.base64 || f.required != null || f.type === 'array'),
     method: current?.method || method,
     service: current?.service_id || '',
     serviceHint: null,
@@ -223,7 +241,7 @@ export function prepare109(draft, current, route, legacy, file) {
       type: 'array',
       name: 'attachment109',
       wire_name: kind === 'binary' ? 'file' : partName(draft.fileKey),
-      label: '첨부 파일',
+      label: draft.fileLabel114?.trim() || '첨부 파일',
       required: true,
     })
   }
@@ -248,15 +266,17 @@ export function prepare109(draft, current, route, legacy, file) {
         type: 'string',
         required: true,
       }
+      if (!safe101(input.wire_name) || blocked108(input.label)) throw invalid109(blockText106, 'query')
       if (inputs.some((p) => p.name === input.name))
         throw invalid109(f.label + ' 입력 이름이 겹칩니다.', 'query')
       inputs.push(input)
       if (omitted) continue
       if (f.input) value = trialValue(input, f.value, 'field-' + f.key)
       values[input.name] = value
+      if (input.base64) value = Array.isArray(value) ? value.map(base64Text114) : base64Text114(value)
     }
     if (f.type === 'query') {
-      if (!f.variable || !draft.separate?.includes(f.key))
+      if (!f.added && (!f.variable || !draft.separate?.includes(f.key)))
         fixed.append(f.key, f.variable ? '{' + f.key + '}' : f.value)
       for (const part of Array.isArray(value) ? value : [value])
         query.append(f.key, typeof part === 'string' ? part : JSON.stringify(part))

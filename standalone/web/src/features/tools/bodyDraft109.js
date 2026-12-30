@@ -114,7 +114,8 @@ export function initialBody109(current) {
           )
           row.specRows = readJson109(f.json, links)
             .filter(({ id }) => !generated.has(id))
-            .map(({ id, path, type, source }) => {
+            .map(({ id, path, type, source, input }) => {
+              const slotInput = input && inputs.find((p) => p.name === input)
               const saved = labels.get(id)
               const index = f.json_files?.findIndex((slot) => JSON.stringify(slot.path) === id)
               const slot = f.json_files?.[index]
@@ -133,6 +134,9 @@ export function initialBody109(current) {
               return {
                 path,
                 required: saved?.required,
+                ...(slotInput?.base64 && { base64: true }),
+                ...(slotInput?.constraints?.items && { itemType: slotInput.constraints.items.type }),
+                ...(slotInput?.required === false && { contract114: true }),
                 type: source === 'file' ? 'string' : (saved?.nullable_type ?? saved?.schema_type ?? type),
                 inferred: source !== 'file' && !saved?.nullable_type && !saved?.schema_type,
                 ...(source === 'file' ? { file: true } : {}),

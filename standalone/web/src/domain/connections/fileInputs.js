@@ -36,7 +36,8 @@ export function httpFileInputs(op) {
     return {
       name: input.name,
       index,
-      label: label || part.name || input.label,
+      label:
+        (input.label && input.label !== '첨부 파일' ? input.label : label) || part.name || input.label,
       type: 'file',
       required: input.required !== false,
       array: !!slot?.path.some(Number.isInteger) || (!slot && (settings.file_parts?.length || 0) > 1),

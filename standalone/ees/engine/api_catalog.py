@@ -74,9 +74,21 @@ def path(value_, empty=False):
     return raw
 
 
+def _text_encoding(field, kind):
+    if "base64" not in field:
+        return {}
+    if (
+        type(field["base64"]) is not bool
+        or field["base64"]
+        and (kind not in ("string", "array") or field.get("in") in ("file", "path"))
+    ):
+        invalid("문자 또는 문자 배열에만 Base64를 지정하세요. 파일은 파일 항목에서 설정하세요.")
+    return {"base64": True} if field["base64"] else {}
+
+
 def _input_details(item, kind):
     """Only store a field's contract. Never copy example or trial arguments into defaults."""
-    extra = {}
+    extra = _text_encoding(item, kind)
     if item.get("constraints"):
         extra["constraints"] = constraints(item["constraints"], kind)
     if item.get("required_with_body"):
@@ -217,7 +229,7 @@ def _json_template(raw, use_input, maximum):
             )
             or (
                 "schema_type" in field
-                and field["schema_type"] not in ("integer", "number", "boolean", "string", "null")
+                and field["schema_type"] not in ("integer", "number", "boolean", "string", "null", "array")
             )
         ):
             invalid("JSON 항목의 위치, 필수 여부와 자료형을 확인하세요.")
@@ -252,7 +264,9 @@ def _json_template(raw, use_input, maximum):
         if not isinstance(link, dict) or set(link) != {"path", "input"}:
             invalid("JSON 값에 연결할 입력과 위치를 확인하세요.")
         reserve_slot(link)
-        use_input(link["input"], scalar=True)
+        use_input(
+            link["input"], scalar=True, property_slot=bool(link["path"] and isinstance(link["path"][-1], str))
+        )
     for link in list_of(raw.get("json_files", []), 3):
         if not isinstance(link, dict) or "path" not in link or link.keys() - {"path", "name_path", "type_path"}:
             invalid("Base64 파일과 파일명, 미디어 형식을 넣을 JSON 위치를 확인하세요.")
@@ -292,16 +306,17 @@ def _body_settings(raw, method, inputs):
     by_name = {item["name"]: item for item in inputs if item["in"] == "body"}
     variables = set()
 
-    def use_input(name, *, scalar=False):
+    def use_input(name, *, scalar=False, property_slot=False):
         if not isinstance(name, str) or not re.fullmatch("form109_[A-Za-z0-9_-]+", name):
             invalid("본문 항목의 작업 입력 이름을 확인하세요.")
         source = by_name.get(name)
         if (
             not source
             or name in variables
-            or source["type"] not in (("string", "integer", "number", "boolean") if scalar else ("string",))
+            or source["type"]
+            not in (("string", "integer", "number", "boolean", "array") if scalar else ("string",))
             or source["wire_name"] != name
-            or not source["required"]
+            or (not property_slot and not source["required"])
             or source.get("whole_body")
             or source.get("constraints", {}).get("nullable")
         ):
@@ -572,6 +587,11 @@ def normalize(api, service_id, old=None):
             ):
                 invalid("선택한 결과 목록과 해당 목록의 상위 항목만 함께 사용할 수 있습니다.")
         fields.append({"path": key, "label": string(f.get("label") or key, 180), "type": f.get("type", "string")})
+        fields[-1].update(_text_encoding(f, fields[-1]["type"]))
+        if "required" in f:
+            if type(f["required"]) is not bool:
+                invalid("응답 필수 여부를 확인하세요.")
+            fields[-1]["required"] = f["required"]
         if f.get("nullable") is True:
             fields[-1]["nullable"] = True
         if f.get("root_value"):

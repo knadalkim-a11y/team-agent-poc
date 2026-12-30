@@ -316,12 +316,34 @@ export function valueError101(p, value, op) {
   if (p.in === 'header' && /[\r\n]/.test(value)) return '헤더에는 한 줄만 입력하세요.'
   return constraintIssue(p, ['integer', 'number'].includes(p.type) ? Number(value) : value)
 }
+export function base64Text114(value) {
+  if (typeof value !== 'string') return value
+  const bytes = new TextEncoder().encode(value)
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(text)
+}
+
+// Only the preview is encoded here. Probe arguments stay as logical values
+// until the server serializes the request and checks the destination.
+function previewBody114(settings, wire, inputs) {
+  const body = JSON.parse(renderJson109(settings, wire))
+  for (const b of settings.bindings || []) {
+    if (Object.hasOwn(wire, b.input) || !inputs.some((p) => p.name === b.input && p.required === false))
+      continue
+    const last = b.path.at(-1)
+    const parent = b.path.slice(0, -1).reduce((v, k) => v?.[k], body)
+    if (typeof last === 'string' && parent && Object.hasOwn(parent, last)) delete parent[last]
+  }
+  return body
+}
 export function request101(op, values = {}, safe = false) {
   let url = definition101(op)
   const settings = op.request_settings
   let body = settings && Object.hasOwn(settings, 'body') ? structuredClone(settings.body) : {}
   const headers = Object.fromEntries((settings?.extra || []).map(({ key, value }) => [key, value])),
     args = {},
+    wire = {},
     query = new URLSearchParams()
   for (const p of op.inputs || []) {
     const k = p.wire_name || p.name,
@@ -344,6 +366,8 @@ export function request101(op, values = {}, safe = false) {
       if (p.type === 'boolean' && ['true', 'false'].includes(String(raw))) val = String(raw) === 'true'
     }
     args[p.name] = val
+    if (p.base64) val = Array.isArray(val) ? val.map(base64Text114) : base64Text114(val)
+    wire[p.name] = val
     if (
       p.in === 'body' &&
       (settings?.json ||
@@ -378,16 +402,16 @@ export function request101(op, values = {}, safe = false) {
     body:
       settings?.body_type === 'text'
         ? settings.text_input
-          ? args[settings.text_input]
+          ? wire[settings.text_input]
           : settings.text
         : settings?.json
-          ? JSON.parse(renderJson109(settings, args))
+          ? previewBody114(settings, wire, op.inputs || [])
           : body,
     ...(settings?.form
       ? {
           form: settings.form.map((f) => ({
             key: f.key,
-            value: f.json ? renderJson109(f, args) : f.input ? args[f.input] : f.value,
+            value: f.json ? renderJson109(f, wire) : f.input ? wire[f.input] : f.value,
             ...(f.part ? { part: true } : {}),
           })),
         }

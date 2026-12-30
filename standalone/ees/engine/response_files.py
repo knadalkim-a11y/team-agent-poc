@@ -104,7 +104,20 @@ def normalize_files(raw):
             if not mime or (mime.startswith("multipart/") != (item["kind"] == "multipart")):
                 invalid("응답 파일의 미디어 형식을 확인하세요.")
             rule["media_type"] = mime
-        if set(item) != set(rule) or rule in rules:
+        if "label" in item:
+            if not _public(item["label"]) or not item["label"].strip():
+                invalid("응답 파일의 산출물 이름을 확인하세요.")
+            rule["label"] = item["label"]
+        if "required" in item:
+            if type(item["required"]) is not bool:
+                invalid("응답 파일 필수 여부를 확인하세요.")
+            rule["required"] = item["required"]
+
+        # Labels and requiredness cannot distinguish duplicate declarations.
+        def identity(entry):
+            return {k: v for k, v in entry.items() if k not in ("label", "required")}
+
+        if set(item) != set(rule) or any(identity(r) == identity(rule) for r in rules):
             invalid("응답 파일 설정의 항목과 중복 여부를 확인하세요.")
         rules.append(rule)
     return rules
@@ -122,7 +135,8 @@ def output_fields(operation):
             {
                 "path": f"@file/{index}",
                 "type": "file",
-                "label": ".".join(keys)[:180] or f"응답 파일 {index + 1}",
+                "label": rule.get("label") or ".".join(keys)[:180] or f"응답 파일 {index + 1}",
+                **({"required": rule["required"]} if "required" in rule else {}),
                 "array": "*" in path or rule["kind"] == "multipart",
                 "media_type": rule.get("media_type", _OCTETS),
                 "has_name": "name_path" in rule or rule["kind"] != "base64",
@@ -144,7 +158,7 @@ def capture_for(operation, paths):
     return {path: [] for path in paths}
 
 
-def _expected(value, path):
+def _expected(value, path, *, optional=False):
     # A hidden or malformed element must never shift the position of a later file.
     if not path:
         return 1
@@ -152,17 +166,24 @@ def _expected(value, path):
     if key == "*" and isinstance(value, list) and len(value) <= MAX_FILES:
         return sum(_expected(item, tail) for item in value)
     if isinstance(value, dict) and key in value:
-        return _expected(value[key], tail)
+        return _expected(value[key], tail, optional=optional)
+    if optional and isinstance(value, dict) and key not in value:
+        return 0
     if isinstance(value, list) and type(key) is int and key < len(value):
         return _expected(value[key], tail)
     invalid("응답 파일의 위치와 개수를 확인하세요.", "api_result_mapping_invalid")
 
 
 def _capture(capture, hints, files, root=None):
-    for path in capture:
+    for path in list(capture):
         hint = hints[int(path.split("/")[1])]
         selected = [f for f in files if f["declared"] and f["rule"] == hint]
-        if not selected or hint["kind"] == "base64" and len(selected) != _expected(root, hint["path"]):
+        optional = hint.get("required") is False
+        expected = _expected(root, hint["path"], optional=optional) if hint["kind"] == "base64" else len(selected)
+        if optional and not expected and not selected:
+            del capture[path]
+            continue
+        if not selected or len(selected) != expected:
             invalid("선택한 응답 파일을 모두 받지 못했습니다.", "api_result_mapping_invalid")
         capture[path] = selected
 

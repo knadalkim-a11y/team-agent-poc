@@ -1,6 +1,7 @@
 """Perform declared HTTP operations against deployment-owned service endpoints."""
 
 import asyncio
+import base64
 import http.client
 import json
 import math
@@ -117,18 +118,40 @@ def json_slots(value, path=()):
             yield from json_slots(item, (*path, key))
 
 
-def json_segments(text):
+def json_segments(text, *, omit=()):
     """Pair the original JSON text with the paths of its literal null slots."""
     slots = iter(json_slots(json.loads(text)))
     # The catalog has already checked the JSON, duplicate keys and each path.
     # Preserve fixed number lexemes, ordering and whitespace. A quoted "null"
     # (including escaped quotes) is never a slot or a substitution instruction.
-    start = 0
+    start = key_start = 0
+    kept = []
+    separator = re.compile(r"\s*,")
     for match in re.finditer(r'"(?:[^"\\]|\\.)*"|null', text):
-        if match[0] == "null":
-            yield text[start : match.start()], next(slots)
+        if match[0] != "null":
+            key_start = match.start()
+            continue
+        path = next(slots)
+        if path not in omit:
+            kept.append(text[start : match.start()])
+            yield "".join(kept), path
+            kept.clear()
             start = match.end()
-    yield text[start:], None
+            continue
+        if not path or not isinstance(path[-1], str):
+            fail("api_input_required", "배열 항목을 지정하세요.")
+        # For a null object member the preceding string token is its key.
+        # Remove the left comma, or the right comma for leading omissions.
+        before = text[start:key_start].rstrip()
+        start = match.end()
+        if before.endswith(","):
+            kept.append(before[:-1])
+        else:
+            kept.append(before)
+            if comma := separator.match(text, start):
+                start = comma.end()
+    kept.append(text[start:])
+    yield "".join(kept), None
 
 
 def render_json(template, arguments, maximum):
@@ -136,8 +159,10 @@ def render_json(template, arguments, maximum):
     if not template.get("bindings"):
         return text
     names = {tuple(link["path"]): link["input"] for link in template["bindings"]}
+    # A missing optional property is omitted. Array indexes are never shifted.
+    missing = {path for path, name in names.items() if name not in arguments}
     chunks = []
-    for prefix, path in json_segments(text):
+    for prefix, path in json_segments(text, omit=missing):
         chunks.append(prefix)
         if path is not None:
             value = arguments[names[path]] if path in names else None
@@ -314,9 +339,11 @@ def _wire(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def _path(value, path):
+def _path(value, path, *, optional=False):
     for key in path.split(".") if path else ():
         if not isinstance(value, dict) or key not in value:
+            if optional:
+                return None
             fail("api_result_mapping_invalid", "실제 응답에서 연결한 결과 경로를 찾지 못했습니다.")
         value = value[key]
     return value
@@ -353,11 +380,11 @@ def _field_in_row(row, lineage, field):
     if key == "$" and field.get("root_value") is True:
         return row
     if "[]" not in key:
-        return _path(row, key)
+        return _path(row, key, optional=field.get("required") is False)
     pos = key.rindex("[]") + 2
     if key[:pos] not in lineage:
         fail("api_result_mapping_invalid", "결과 목록에 없는 항목입니다.")
-    return _path(lineage[key[:pos]], key[pos + 1 :])
+    return _path(lineage[key[:pos]], key[pos + 1 :], optional=field.get("required") is False)
 
 
 def _output_budget(limit):
@@ -432,6 +459,35 @@ class _OutboundHeaders(dict):
         self.auth_names = [name for name in initial if name.lower() not in ("accept", "accept-encoding")]
 
 
+def _transfer_text(field, value, *, receive=False):
+    """Plain UTF-8 in the workflow. Base64 is applied once at the HTTP boundary."""
+    if not field.get("base64") or value is None:
+        return value
+
+    def transform(item):
+        try:
+            if isinstance(item, str):
+                if receive:
+                    text = base64.b64decode(item, validate=True).decode("utf-8")
+                    if "\0" not in text:
+                        return text
+                else:
+                    return base64.b64encode(body_text(item, 64000).encode()).decode("ascii")
+        except ValueError:
+            pass
+        if receive:
+            fail("api_result_mapping_invalid", "응답의 Base64 문자와 UTF-8 형식을 확인하세요.")
+        fail("api_input_type", "Base64 입력은 문자 또는 문자 배열이어야 합니다.")
+
+    return [transform(item) for item in value] if isinstance(value, list) else transform(value)
+
+
+def _wire_arguments(fields, values):
+    return {
+        field["name"]: _transfer_text(field, values[field["name"]]) for field in fields if field["name"] in values
+    }
+
+
 def _target(operation, arguments, config, actor):
     base = config["base_url"]
     address = operation.get("url", "")
@@ -472,6 +528,8 @@ def _target(operation, arguments, config, actor):
     }
     rendered = set()
     check_body(fields, arguments)
+    original = arguments
+    arguments = _wire_arguments(operation["inputs"], original)
     body_present = bool(operation.get("body_required")) or "body" in settings
     has_whole_body = any(field.get("whole_body") for field in fields.values())
     if has_whole_body and sum(field["in"] == "body" for field in fields.values()) != 1:
@@ -506,7 +564,7 @@ def _target(operation, arguments, config, actor):
                 fail("api_input_required", "필수 API 입력이 없습니다: " + name)
             continue
         val, place, wire = arguments[name], field["in"], field.get("wire_name", name)
-        if not valid_input(field, val):
+        if not valid_input(field, original[name]):
             fail("api_input_type", "입력 형식과 선택값을 확인하세요 · " + field.get("label", name))
         if place == "path":
             if (
@@ -801,7 +859,7 @@ async def invoke_analysis(
         body = await asyncio.to_thread(attachments.json_body, data, settings["json_files"], files, parts)
     else:
         headers["Content-Type"], body = attachments.multipart(
-            operation, values, files, json_body=data if settings else None
+            operation, _wire_arguments(other, values), files, json_body=data if settings else None
         )
     if inspection is not None:
         _inspect_request(inspection, operation, path, headers, data, secrets, values)
@@ -948,6 +1006,7 @@ def _inspect_request(inspection, operation, path, headers, data, secrets, argume
     }
     settings = operation.get("request_settings", {})
     if settings.get("form"):
+        arguments = _wire_arguments(operation["inputs"], arguments)
         rows = [
             {"key": k, "value": json.loads(v), "part": True} if part else {"key": k, "value": v}
             for k, v, part in attachments.form_values(settings, arguments)
@@ -1237,7 +1296,10 @@ def _project_response(
         fail("api_result_mapping_invalid", "연결한 결과 필드를 확인해 주세요.")
     if status == 204 or method == "HEAD" or not raw and not chosen:
         if capture:
-            fail("api_result_mapping_invalid", "선택한 응답 파일이 없습니다.")
+            rules = operation.get("response_files", [])
+            if any(rules[int(key.split("/")[1])].get("required") is not False for key in capture):
+                fail("api_result_mapping_invalid", "선택한 응답 파일이 없습니다.")
+            capture.clear()
         return {**result, "status": "succeeded", "completeness": "empty"}
     rules = operation.get("response_files", [])
     parsed, files = _read_response(
@@ -1311,8 +1373,9 @@ def _project_response(
                 continue
             if SECRET_NAME.search(key):
                 fail("api_result_mapping_invalid", "인증 정보는 결과로 표시할 수 없습니다.")
-            val = _field_in_row(row, lineage, field)
-            if not (val is None and field.get("nullable")) and not _matches(val, field.get("type", "any")):
+            val = _transfer_text(field, _field_in_row(row, lineage, field), receive=True)
+            allow_empty = field.get("nullable") or field.get("required") is False
+            if not (val is None and allow_empty) and not _matches(val, field.get("type", "any")):
                 fail("api_result_mapping_invalid", "실제 응답이 연결한 결과 자료형과 다릅니다.")
             projected[key] = _safe_output(val, secrets, reserve=reserve)
         items.append(

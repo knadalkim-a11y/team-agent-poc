@@ -302,13 +302,14 @@ export function Wire100({ id, data }) {
   const unit = publishedView?.unit || (trial ? editorPreview : null)
   const transfer = showData && transferState100(unit, e, observed)
   const Icon = transfer?.skipped ? Link2Off : Link2
-  const showCondition = e.branch || e.conditions || selected || (can && !e.folded && showData)
+  const showCondition =
+    e.branch || e.conditions || (!e.cardFlow && (selected || (can && !e.folded && showData)))
   const bundled = parts.length > 1
   const { d, end } = route
   const name = f.byJob[e.from]?.no + ' → ' + f.byJob[e.to]?.no
   const spec = { from: e.from, to: e.to, ids: e.ids }
   const edit = can && !e.folded
-  const hasTag = e.branch || e.conditions || showData
+  const hasTag = e.branch || e.conditions || (!e.cardFlow && showData)
   const color =
     selected || peek
       ? 'var(--blue97)'
@@ -329,6 +330,32 @@ export function Wire100({ id, data }) {
     if (e.ids.length > 1) return a.open('line', { ...spec, adding: true })
     a.more(e.from, spec)
   }
+  const receipt = showData && (
+    <button
+      type="button"
+      className="send100"
+      aria-label={
+        e.cardFlow ? transfer.text + (edit ? ' · 입력 연결 편집' : ' · 입출력 보기') : undefined
+      }
+      data-receipt100={transfer.skipped ? 'skipped' : transfer.delivered ? 'sent' : 'planned'}
+      title={transfer.text + ' · ' + (can ? '입력 연결 편집' : '입출력 보기')}
+      onClick={(ev) => {
+        ev.stopPropagation()
+        if (edit) return design.show('data', { from: e.to })
+        if (unit && transfer.focus) {
+          if (transfer.delivered || !unit.display)
+            return unit.inspectLink(ev, e.from, e.to, transfer.focus)
+          return unit.inspectData(ev, {
+            job: e.to,
+            id: makeKey(e.to, transfer.focus.receiverId),
+          })
+        }
+        select(e.from, 'data', { to: e.to })
+      }}
+    >
+      <Icon size={12} /> {!e.cardFlow && <span>{transfer.text}</span>}
+    </button>
+  )
   return (
     <g
       className={
@@ -394,7 +421,10 @@ export function Wire100({ id, data }) {
         <div
           className={
             'edgeChip100 nodrag nopan ' +
-            (route.segments.length === 1 && Math.abs(route.segments[0].a.y - route.segments[0].b.y) < 48
+            (peek ? 'hover114 ' : '') +
+            (!e.cardFlow &&
+            route.segments.length === 1 &&
+            Math.abs(route.segments[0].a.y - route.segments[0].b.y) < 48
               ? 'tightOnly '
               : '') +
             e.kind +
@@ -419,7 +449,7 @@ export function Wire100({ id, data }) {
             maxWidth: pos.max || 204,
           }}
         >
-          {(hasTag || selected) && (
+          {(hasTag || (selected && !e.cardFlow)) && (
             <div className="label100" title={tooltip}>
               {showCondition && (
                 <div className={'parts100' + (bundled ? ' bundled100' : '')}>
@@ -444,32 +474,11 @@ export function Wire100({ id, data }) {
                   ))}
                 </div>
               )}
-              {showData && (
-                <button
-                  type="button"
-                  className="send100"
-                  data-receipt100={transfer.skipped ? 'skipped' : transfer.delivered ? 'sent' : 'planned'}
-                  title={transfer.text + ' · ' + (can ? '입력 연결 편집' : '입출력 보기')}
-                  onClick={(ev) => {
-                    ev.stopPropagation()
-                    if (edit) return design.show('data', { from: e.to })
-                    if (unit && transfer.focus) {
-                      if (transfer.delivered || !unit.display)
-                        return unit.inspectLink(ev, e.from, e.to, transfer.focus)
-                      return unit.inspectData(ev, {
-                        job: e.to,
-                        id: makeKey(e.to, transfer.focus.receiverId),
-                      })
-                    }
-                    select(e.from, 'data', { to: e.to })
-                  }}
-                >
-                  <Icon size={12} /> <span>{transfer.text}</span>
-                </button>
-              )}
+              {!e.cardFlow && receipt}
             </div>
           )}
-          {edit && !hasTag && !selected && (
+          {e.cardFlow && receipt}
+          {edit && !hasTag && (!selected || e.cardFlow) && (
             <button
               className="adjust100"
               type="button"
@@ -477,7 +486,7 @@ export function Wire100({ id, data }) {
               aria-label={name + ' 연결 설정'}
               onClick={click}
             >
-              <ArrowDown size={12} /> 연결
+              <ArrowDown size={12} /> {!e.cardFlow && '연결'}
             </button>
           )}
           {edit && (

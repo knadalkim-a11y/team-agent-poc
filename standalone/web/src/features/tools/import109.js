@@ -2,7 +2,7 @@ import { checkDocument } from './openapi.js'
 import { readSpec } from './readSpec109.js'
 import { inspectOpenApi } from './openapi109.js'
 import { initial109 } from './request109.js'
-import { importBody109 } from './requestBody109.js'
+import { importBody109, bodyPatch109 } from './requestBody109.js'
 import { blocked108, blockText106 } from './safe109.js'
 import { needsSecure109 } from './headers109.js'
 
@@ -29,6 +29,25 @@ export function applySpec(op, index = 0, serviceName = '') {
   const fills = new Map()
   for (const p of op.parameters) {
     const value = blocked108(p.value) ? '' : p.value
+    const input = {
+      in: p.in,
+      name: p.name,
+      wire_name: p.name,
+      type: p.type || 'string',
+      label: p.name,
+      required: p.required,
+    }
+    if (p.in === 'query' && !p.required && !value) {
+      draft.query114.push(input)
+      continue
+    }
+    if (p.type) {
+      draft.addressInputs.push(input)
+      if (p.in === 'query') {
+        draft.variables.push(p.name)
+        if (!p.required) draft.separate.push(p.name)
+      }
+    }
     if (p.in === 'path') fills.set(p.name, value)
     else if (p.required || value) qs.set(p.name, value || '{' + p.name + '}')
   }
@@ -62,6 +81,42 @@ export function applySpec(op, index = 0, serviceName = '') {
   return {
     ...draft,
     ...importBody109(fields),
+    importedName114: op.summary === op.id ? '' : op.summary?.slice(0, 80),
+    output114: op.registry114?.outputs || [],
+    contract114: !!op.registry114?.outputs.length,
     ...(op.responseFiles?.length ? { responseFiles: op.responseFiles } : {}),
   }
+}
+
+// In the workflow editor a primitive list is one API input. Keep the low-level
+// spec reader's indexed controls for nested records and attachment slots.
+export function registryDraft114(op, index, service) {
+  const draft = applySpec(op, index, service)
+  const schema = op.registry114
+  if (!schema) return draft
+  if (draft.responseFiles?.length)
+    draft.responseFiles = draft.responseFiles.map((rule) =>
+      schema.requiredFiles.includes(rule.path?.[0]) ? { ...rule, required: true } : rule,
+    )
+  if (schema.arrays.length && ['json', 'jsonfile'].includes(draft.bodyType)) {
+    let doc = draft.bodyItems[0]
+    for (const { key, type, required } of schema.arrays) {
+      const rows = doc.specRows?.filter((r) => r.path[0] === key)
+      if (!rows?.length || rows.some((r) => r.file || r.path.length !== 2 || r.omitted || r.hasDefault))
+        continue
+      doc = {
+        ...doc,
+        links: [
+          ...doc.links.filter((r) => r.path[0] !== key),
+          { path: [key], type: 'array', source: 'user' },
+        ],
+        specRows: [
+          ...doc.specRows.filter((r) => r.path[0] !== key),
+          { path: [key], type: 'array', itemType: type, required, contract114: true },
+        ],
+      }
+    }
+    Object.assign(draft, bodyPatch109([doc], 'json', 'spec'))
+  }
+  return draft
 }

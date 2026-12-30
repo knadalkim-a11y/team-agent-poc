@@ -1,0 +1,356 @@
+/* Use the same card footprint in the editable and the published graph.
+   The canvas measures these rows to place connection handles and branches. */
+.workspace86.edition94 .desk79 .board79 .lanes98 .task100 .node79.card80.dataFace114 {
+  padding: 0 10px 5px;
+  row-gap: 0;
+  border-radius: 11px;
+  background: var(--base97);
+}
+.edition94 .task100 .dataFace114 {
+  --touchGC: max(26px, var(--tap100, 25px));
+  --mintGC: color-mix(in srgb, var(--green97) 10%, var(--base97));
+  --accentGC: var(--green97);
+  color: var(--text97);
+}
+.edition94 .dataFace114 .headGC114 {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  margin: 0 -10px;
+  padding: 3px 7px 3px 13px;
+  min-height: 38px;
+  background: color-mix(in srgb, var(--hint97) 43%, var(--base97));
+  border-bottom: 1px solid var(--borderSoft97);
+  border-radius: 10px 10px 0 0;
+}
+.edition94 .task100.on100 .dataFace114 .headGC114 {
+  background: var(--hint97);
+}
+/* The generic heading normally takes the entire first row, including space
+   for an icon. Share it with the API name without changing the drag handle. */
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114
+  .headGC114
+  .nodeHeader79:not(.inline80) {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 48%;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 0;
+  min-height: var(--touchGC);
+}
+.edition94 .task100 .dataFace114 .headGC114 .nodeHeader79 .taskIcon79 {
+  display: none;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114
+  .headGC114
+  .nodeText79 {
+  min-width: 0;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114
+  .headGC114
+  .taskHeading80 {
+  display: flex;
+  flex-flow: row nowrap;
+  gap: 5px;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114
+  .headGC114
+  .number79 {
+  color: var(--blue97);
+  font-size: 12px;
+  font-weight: 700;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114
+  .headGC114
+  .taskHeading80
+  b {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114
+  .headGC114
+  .nodeStatus79:has(> svg:only-child) {
+  display: none;
+}
+.edition94 .task100 .dataFace114 :is(.headGC114, .chipsGC114, .rowsGC114) button:not(.nodeHeader79) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touchGC);
+  min-width: var(--touchGC);
+  margin: 0;
+  gap: 3px;
+  letter-spacing: -0.2px;
+  font-size: 12px;
+  font-weight: 580;
+  line-height: 1.35;
+  border-radius: 5px;
+  padding: 3px 4px;
+}
+.edition94
+  .task100
+  .dataFace114
+  :is(.headGC114, .chipsGC114)
+  :is(.job81, .jobRun84, .launch84, .play81, .iconGC114) {
+  position: static;
+  flex: none;
+  width: var(--touchGC);
+  height: var(--touchGC);
+  color: var(--blue97);
+  padding: 1px;
+  background: var(--base97);
+  border: 1px solid var(--borderSoft97);
+}
+.edition94 .task100 .dataFace114 .apiGC114 {
+  flex: 1 1 45%;
+  color: var(--faint97);
+  box-shadow: -1px 0 var(--border97);
+  border-radius: 0;
+  text-align: left;
+}
+.edition94 .task100 .dataFace114 .apiGC114 b {
+  flex: none;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 750;
+  padding: 2px 4px;
+  background: var(--hint97);
+  color: var(--blue97);
+}
+.edition94 .task100 .dataFace114 .apiGC114 b[data-get],
+.edition94 .task100 .dataFace114 .chipGC114[data-file] {
+  background: var(--mintGC);
+  color: var(--accentGC);
+}
+.edition94 .task100 .dataFace114 .apiGC114 span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.edition94 .dataFace114 .hintGC114 {
+  color: var(--faint97);
+  font-size: 12px;
+}
+.edition94 .task100 .dataFace114 .linkGC114 {
+  color: var(--blue97);
+  border: 1px solid var(--border97);
+  background: var(--base97);
+}
+.edition94 .dataFace114 :is(.linkGC114, .hintGC114, .iconGC114, .chipGC114, .sourceGC114) svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.edition94 .dataFace114 .rowsGC114 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px 0;
+  min-width: 0;
+}
+.edition94 .dataFace114 .rowGC114 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  min-width: 0;
+  align-items: center;
+  font-size: 12px;
+}
+.edition94 .dataFace114 .labelsGC114,
+.edition94 .dataFace114 .chipsGC114 > small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  font-weight: 620;
+  color: var(--faint97);
+}
+.edition94 .dataFace114 .labelsGC114 span + span {
+  grid-column: 3;
+}
+.edition94 .task100 .dataFace114 .rowsGC114 .sourceGC114 {
+  width: 100%;
+  justify-content: flex-start;
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  color: var(--text97);
+}
+.edition94 .dataFace114 .sourceGC114 span {
+  flex: 1;
+  text-align: left;
+}
+.edition94 .dataFace114 :is(.sourceGC114, .chipGC114, .paramGC114) span {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.edition94 .dataFace114 .sourceGC114 svg:first-child {
+  background: var(--hint97);
+  color: var(--blue97);
+  border-radius: 3px;
+  box-sizing: border-box;
+  height: 18px;
+  width: 18px;
+  padding: 2px;
+}
+.edition94 .dataFace114 .sourceGC114[data-file] svg:first-child {
+  color: var(--accentGC);
+  background: var(--mintGC);
+}
+.edition94 .dataFace114 .sourceGC114 svg:last-child:not(:first-child) {
+  width: 12px;
+  color: var(--faint97);
+}
+.edition94 .dataFace114 .arrowGC114 {
+  justify-self: center;
+  width: 18px;
+  height: 16px;
+  stroke-width: 1.6;
+  color: var(--blue97);
+}
+.edition94 .dataFace114 .paramGC114 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.edition94 .dataFace114 .paramGC114 b {
+  color: var(--danger, #c93630);
+}
+.edition94 .dataFace114 .paramGC114 small {
+  background: var(--hint97);
+  color: var(--blue97);
+  padding: 1px 4px;
+  border-radius: 4px;
+  margin-left: auto;
+  flex: none;
+}
+.edition94 .dataFace114 .chipsGC114 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 0 2px;
+}
+.edition94 .dataFace114 .productsGC114 {
+  border-top: 1px solid var(--borderSoft97);
+}
+.edition94 .dataFace114 .chipsGC114 + .productsGC114 {
+  margin-top: 4px;
+}
+.edition94 .task100 .dataFace114 .chipGC114 {
+  color: var(--blue97);
+  background: var(--hint97);
+  max-width: 100%;
+}
+.edition94 .task100 .dataFace114 .chipGC114[draggable='true'] {
+  cursor: grab;
+}
+.edition94 .task100 .dataFace114 .chipGC114 .handleGC114 {
+  width: 10px;
+}
+.edition94 .dataFace114 .emptyGC114 {
+  color: var(--faint97);
+  font-size: 12px;
+  padding: 5px;
+}
+.edition94 .task100 .dataFace114 .chipsGC114 .iconGC114 {
+  margin-left: auto;
+  border-color: transparent;
+}
+.edition94
+  .task100
+  .dataFace114
+  :is(.headGC114, .chipsGC114, .rowsGC114)
+  button:not(.nodeHeader79, :disabled):hover {
+  color: var(--blue97);
+  background: var(--hint97);
+  outline: 1px solid var(--blue97);
+}
+@container node100 (max-width:290px) {
+  .edition94 .task100 .dataFace114 .headGC114 {
+    flex-wrap: wrap;
+  }
+  .edition94 .task100 .dataFace114 .apiGC114 {
+    flex-wrap: wrap;
+  }
+  .edition94 .dataFace114 .rowGC114 {
+    grid-template-columns: minmax(0, 1.1fr) 18px minmax(0, 1fr);
+  }
+}
+
+.desk79 .board79 > .pane79.paneTabs114 {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.graphTabs114 {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  gap: 6px;
+  white-space: nowrap;
+}
+.graphTabs114 > :is(button, span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px 0;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 580;
+}
+.graphTabs114 > span {
+  color: var(--blue97, #235af1);
+  border-color: currentColor;
+  font-size: 14px;
+  font-weight: 700;
+}
+.graphTabs114 button:hover {
+  color: var(--blue97, #235af1);
+}
+@media (max-width: 760px) {
+  .graphTabs114 svg {
+    display: none;
+  }
+}
