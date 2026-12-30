@@ -23,7 +23,7 @@ export function RunProgress({ unit }) {
       <div className="now93" role="status" aria-atomic="true">
         <div className="badge93">
           <LoaderCircle size={16} className="spin84" aria-hidden />
-          <strong>{trial ? '시험 실행 중' : '실제 수행 중'}</strong>
+          <strong>{trial ? '초안 실행 중' : '실제 수행 중'}</strong>
           <span>
             {job.stage}단계 · {unit.p.stages[job.stage - 1]?.name}
           </span>

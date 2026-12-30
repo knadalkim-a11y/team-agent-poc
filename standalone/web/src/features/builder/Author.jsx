@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { ConnectionList } from '../connections/ConnectionList.jsx'
 import {
   Braces,
@@ -20,8 +20,7 @@ import { Icon, Modal } from '../../shared/WorkspaceUI.jsx'
 import { categories } from '../../domain/graph/model.js'
 import { appendNode } from '../../domain/graph/actions.js'
 import { parseWork, canConvert, convert, updateConnections } from '../../domain/graph/editConnections.js'
-import { ApiTrail, Panel, countText } from '../connections/ConnectionPanel.jsx'
-import { previewTask } from '../../domain/connections/preview.js'
+import { ApiTrail, Panel } from '../connections/ConnectionPanel.jsx'
 import { linksOf, pin, connectionRows } from '../../domain/connections/plan.js'
 
 function OutlinePreview({ stages }) {
@@ -382,10 +381,6 @@ export function JobSettings({
       !node.tool_reference &&
       (!node.result_block || node.result_block === 'human_confirm'))
   const upgrade = canConvert(node, steps, ops)
-  const preview = React.useMemo(
-    () => (grouped ? previewTask(steps, node, ops) : []),
-    [steps, node, ops, grouped],
-  )
   const instructions = (
     <Field
       label="수행 내용"
@@ -414,12 +409,6 @@ export function JobSettings({
           register={register}
           initial={initial}
           onClose={onClose}
-          results={preview}
-          sampleLabel="등록한 응답 예시 · 실제 호출 없음"
-          preview={(links, i) => {
-            const sample = previewTask(steps, node, ops, links).find((r) => r.id === links[i]?.id)
-            return sample ? '예시 · ' + countText(sample) : null
-          }}
           patch={(values) => change((d) => updateConnections(d.nodes[node.id], values, ops))}
         />
       ) : (

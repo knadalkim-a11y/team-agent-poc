@@ -105,7 +105,7 @@ function Heading({ p, k, flow, testStage, back, current, select, unit84 }) {
       {unit84 && <RunStageButton unit={unit84} k={current} />}
       {testStage && (
         <TextBtn className="stagePlay78" icon={Play} onClick={() => testStage(current)}>
-          {active}단계 시험
+          {active}단계 실행
         </TextBtn>
       )}
     </div>
@@ -174,7 +174,7 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
       className="cardTest78"
       icon={testOne ? Play : ChevronRight}
       small
-      label={job.no + (testOne ? ' 작업만 시험' : ' 작업 상세')}
+      label={job.no + (testOne ? ' 작업만 실행' : ' 작업 상세')}
       onClick={() => (testOne ? testOne(k) : select(k, 'detail'))}
     />
   )
@@ -590,11 +590,6 @@ function MapTest({ ctx, k, choice, scenario, setScenario }) {
             {jobOf(p, k).no} <ArrowRight size={13} />
             {jobName(p, choice.to)}
           </span>
-          {startScope && (
-            <TextBtn icon={Play} onClick={() => startScope('all', k, scenario)}>
-              이 조건으로 시험
-            </TextBtn>
-          )}
         </div>
       )}
     </div>
@@ -749,7 +744,7 @@ export function RouteCanvas(props) {
             onClick={props.unit84.back}
             title={
               props.unit84.source89.name +
-              (props.unit84.source89.tested ? ' · 시험 결과로 돌아가기' : ' · 도구로 돌아가기')
+              (props.unit84.source89.tested ? ' · 호출 결과로 돌아가기' : ' · 도구로 돌아가기')
             }
           >
             <span>도구로 돌아가기</span>
@@ -788,7 +783,7 @@ export function RouteCanvas(props) {
           {!reachable.has(k) && (
             <p className="mapHint78">
               전체 절차에서 이 작업으로 연결되는 경로가 없습니다.
-              {!p.published && ' 이 작업만 시험할 수 있습니다.'}
+              {!p.published && ' 이 작업만 실행할 수 있습니다.'}
             </p>
           )}
           <div className="anchor78">

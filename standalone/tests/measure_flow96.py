@@ -46,11 +46,11 @@ window.timeResult = (selector, text) => {
         if (selector) {
           const match = document.querySelector(selector)
           return match && (!text || match.textContent.includes(text))
-            && (!selector.includes('simulate80') || document.querySelector('.mapInner79 [data-target] .nodeHeader79'))
+            && (!selector.includes('.toolbar79') || document.querySelector('.mapInner79 [data-target] .nodeHeader79'))
         }
         return document.querySelector('.bookTitle')?.textContent.trim() === title
           && (sequential ? document.querySelector('.publishedPaths [data-task],.taskStep')
-            : document.querySelectorAll('.quickGraph84 .inspect91').length === 3)
+            : document.querySelectorAll('.quickGraph84 [data-task]').length === 5)
           && document.querySelector('.bar button')
       }
       const check = () => {
@@ -71,7 +71,7 @@ window.timeResult = (selector, text) => {
     }
     if (!selector) return start()
     // Track the whole gesture too. Static editor files can load before click.
-    if (selector.includes('simulate80')) {
+    if (selector.includes('.toolbar79')) {
       window.addEventListener('pointerdown', () => { pressed = performance.now() }, {once:true, capture:true})
     }
     window.addEventListener('click', start, {once:true, capture:true})
@@ -175,14 +175,23 @@ def measure(browser, server, key, case, moves, network):
         )
     errors = []
     page.on("pageerror", lambda _: errors.append("page error"))
-    page.on(
-        "request",
-        lambda req: (
-            errors.append("unexpected request")
-            if req.method == "POST" or not req.url.startswith((server.origin + "/", "data:", "blob:"))
-            else None
-        ),
-    )
+
+    def watch(request):
+        if not request.url.startswith((server.origin + "/", "data:", "blob:")):
+            errors.append("unexpected origin")
+        elif request.method == "POST":
+            # Only the temporary test server's saved draft can be executed.
+            data = request.post_data_json
+            read = request.url == server.origin + "/api/trial" and data.get("workflow_id") == key
+            run = request.url == server.origin + "/api/command" and data.get("action") in {
+                "try_open",
+                "execute_job",
+                "review_job",
+            }
+            if not data.get("try_window") or not (read or run):
+                errors.append("unexpected write")
+
+    page.on("request", watch)
     page.add_init_script(
         OBSERVER.replace("__TITLE__", json.dumps(TITLES[case])).replace("__SEQUENTIAL__", json.dumps(sequential))
     )
@@ -202,27 +211,36 @@ def measure(browser, server, key, case, moves, network):
             row[load + "Res"] = resources(page)
         row["nodes"] = page.locator(".publishedPaths [data-task]").count()
         if not sequential:
+            if page.locator(".quickGraph84 .inspect91").count() != 3:
+                button(".publishedPaths", "API 펼치기").click()
+                page.locator(".quickGraph84 .inspect91").nth(2).wait_for()
             row["details"] = click(
                 page, page.locator("[data-task=collect] .jobResult91"), ".readout91[data-mode=job]", "실행 전"
             )
             page.evaluate(SETTLE)
-        row["edit"] = click(page, button(".bar", "편집"), ".toolbar79 .simulate80")
-        page.locator(".simulate80").wait_for()
+        start = ".toolbar79 :is(.runDraft, .simulate80)"
+        row["edit"] = click(page, button(".bar", "편집"), start)
+        page.locator(start).wait_for()
         page.evaluate(SETTLE)
         row["editRes"] = resources(page)
         row["editNodes"] = page.locator(".mapInner79 [data-target]").count()
         assert row["nodes"] == row["editNodes"] == job_count
-        row["trial"] = click(page, page.locator(".simulate80"), ".trial81", "전체 절차 시험")
+        current = page.locator(".runDraft").count()
+        panel = ".editorExecution .whole89" if current else ".trial81"
+        launch = "전체 실행" if current else "전체 절차 시험"
+        row["panel"] = click(page, page.locator(start), panel, launch)
         page.evaluate(SETTLE)
-        row["run"] = click(
-            page, button(".trial81", "전체 절차 시험"), '.trial81[aria-label="시험 결과"]', "다시 시험"
-        )
+        if current and not sequential:
+            page.locator(panel).get_by_label("설비 ID", exact=True).fill("EQ-0007")
+        row["engine"] = "saved-draft" if current else "legacy-simulation"
+        row["run"] = click(page, button(panel, launch), panel, "담당자 확인 대기" if current else "다시 시험")
         if sequential:
             row["moves"] = []
             for i in range(1, min(job_count, moves + 1)):
                 n, label = i // 2 + 1, "판정" if i % 2 else "이력"
                 title = f"{n}.{i % 2 + 1} {n}구역 보전 {label}"
-                row["moves"].append(click(page, button(".trial81", "확인 완료"), ".trial81 .detail78 h3", title))
+                target = ".editorExecution .whole89" if current else ".trial81 .detail78 h3"
+                row["moves"].append(click(page, button(panel, "확인 완료"), target, title))
         assert not errors, errors
         return row
     finally:
@@ -233,7 +251,8 @@ def report(case, rows):
     for side in ("before", "after"):
         data = [r[side] for r in rows]
         print(case, side, len(rows), "pairs", flush=True)
-        for key in ("cold", "warm", "details", "edit", "trial", "run", "moves"):
+        print("  execution engine:", data[0]["engine"])
+        for key in ("cold", "warm", "details", "edit", "panel", "run", "moves"):
             if key not in data[0]:
                 continue
             series = (

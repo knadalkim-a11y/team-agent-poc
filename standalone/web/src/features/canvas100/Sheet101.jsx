@@ -460,7 +460,7 @@ function Foot101({ freeLayout, flip }) {
       {publishedView ? (
         <GuideFooter />
       ) : trial ? (
-        <span>{trial.summary || '시험 진행 중'}</span>
+        <span>{trial.summary || '실행 중'}</span>
       ) : (
         <>
           <button className="sheetInfo101" onClick={() => select('root')}>

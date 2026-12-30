@@ -112,6 +112,20 @@ def test_new_post_edit_wire_json_recheck_and_human_confirmation(app, gateway109)
     assert source["route"]["next"] == reviewer["id"] and reviewer["route"]["mode"] == "end"
     assert all(v not in str(draft) for v in ["REQ-301", "REQ-502", "L-03", "운영 1조", g.secret])
     assert not inspect(page, "graph")["runs"] and len(g.hits) == 2
+    # No registration sample or earlier direct call is used to run the draft.
+    button(page, "전체 실행", ".toolbar79")
+    draft_panel = page.locator(".editorExecution .whole89")
+    expect(draft_panel).not_to_contain_text("시험")
+    line = draft_panel.get_by_label("조회 라인", exact=True)
+    expect(line).to_have_value("")
+    line.fill("L-05")
+    assert len(g.hits) == 2
+    g.failure = 200, {"requestId": "DRAFT-8", "state": "대기", "pending": 8, "owner": {"team": "별도 조"}}
+    button(page, "전체 실행", ".whole89")
+    expect(draft_panel.locator(".results104")).to_contain_text("8", timeout=12000)
+    assert len(g.hits) == 3 and g.hits[-1][3]["params"]["ids"] == "L-05"
+    assert not inspect(page, "graph")["runs"]
+    button(page, "편집으로 돌아가기", ".toolbar79")
     # Confirm with a different result. The reviewer must see this run's value.
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
@@ -119,11 +133,11 @@ def test_new_post_edit_wire_json_recheck_and_human_confirmation(app, gateway109)
     g.failure = 200, {"requestId": "NEXT-719", "state": "처리 중", "pending": 719, "owner": {"team": "운영 3조"}}
     button(page, "전체 실행", ".bar")
     page.get_by_label("조회 라인", exact=True).fill("L-07")
-    button(page, "실제 수행", ".whole89")
+    button(page, "전체 실행", ".whole89")
     review = page.locator(".whole89 .results104")
     expect(review).to_contain_text("719", timeout=13000)
     expect(review).not_to_contain_text("REQ-301")
-    assert len(g.hits) == 3 and g.hits[-1][3]["params"]["ids"] == "L-07"
+    assert len(g.hits) == 4 and g.hits[-1][3]["params"]["ids"] == "L-07"
     screenshot(page, "edit110-runtime")
 
 

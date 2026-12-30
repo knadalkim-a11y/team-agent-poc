@@ -1,14 +1,12 @@
-import { focusEvidence, zeroReason } from '../review103/result.js'
-import { simulatePath } from '../../domain/graph/sim98.js'
-import { screened } from '../../domain/connections/plan.js'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { zeroReason } from '../review103/result.js'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Check,
   CheckSquare2,
   ChevronDown,
   ClipboardCheck,
   Eye,
-  FlaskConical,
+  Play,
   MousePointer2,
   Plus,
   PencilLine,
@@ -16,7 +14,6 @@ import {
 } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { makeKey } from '../../domain/connections/plan.js'
-import { rowsFromExample } from '../../domain/connections/preview.js'
 import { newId } from '../../domain/graph/actions.js'
 import { deliveryCoverage, writePolicy } from '../../domain/graph/routing.js'
 import {
@@ -34,19 +31,21 @@ import { asReview, usableFields, chosenFields, columnId, rowText } from '../revi
 import { planned, fieldList, summarize } from '../review103/brief.js'
 import { BriefResults, ReviewActions } from '../review103/Brief.jsx'
 
-function samples(call) {
-  try {
-    return rowsFromExample(call.op) || []
-  } catch {
-    return []
-  }
-}
-function infoFor(a, p, to) {
+function infoFor(a, p, to, recent) {
   const base = asReview(a.job.step, a.call)
   if (!base) return null
   const path = deliveryCoverage(p, a.job.id, to)
   if (!path.possible) return null
-  return { id: apiRef(base), a, path, base, fields: usableFields(a.call), rows: samples(a.call) }
+  const result = recent?.get(makeKey(a.job.id, a.call.l.id))
+  return {
+    id: apiRef(base),
+    a,
+    path,
+    base,
+    fields: usableFields(a.call),
+    rows: result?.items?.map((i) => i.row) || [],
+    received: !!result,
+  }
 }
 const visibleSource = (r, f) => r && pointsTo(r, refFrom(r, columnId(f)))
 export function sourceWithColumns(base, fields, policy) {
@@ -60,7 +59,7 @@ export function sourceWithColumns(base, fields, policy) {
 }
 
 export function ReviewSetup({ p, to, patch, node, reviews, contexts, assigned, missing, apiButton }) {
-  const { setReviewPicker, cardMode, phone, startScope, locked, supported } = useFlow()
+  const { setReviewPicker, cardMode, phone, startScope, locked, supported, recent } = useFlow()
   const [pick, setPick] = useState(false),
     [preview, see] = useState(false)
   const [expanded, expand] = useState({}),
@@ -76,7 +75,7 @@ export function ReviewSetup({ p, to, patch, node, reviews, contexts, assigned, m
   }, [pick, onCanvas, preview, to, setReviewPicker])
   const groups = planned(p, to)
   const options = fieldList(groups)
-  const available = reviews.map((a) => infoFor(a, p, to)).filter(Boolean)
+  const available = reviews.map((a) => infoFor(a, p, to, recent)).filter(Boolean)
   const showOptions = available.length > 0
   const explicit = reviewSources(node)
   const current = explicit.length ? explicit : groups.map((g) => g.source)
@@ -250,7 +249,7 @@ export function ReviewSetup({ p, to, patch, node, reviews, contexts, assigned, m
                 <p>
                   {selectedItems
                     ? '수행할 때는 이번 절차에서 받은 값을 보여줘요.'
-                    : '담당자가 볼 항목을 고르세요. 오른쪽은 시험값이에요.'}
+                    : '담당자가 볼 항목을 고르세요. 호출한 API는 최근 응답도 표시합니다.'}
                 </p>
               )}
               {searchable && (
@@ -330,7 +329,9 @@ export function ReviewSetup({ p, to, patch, node, reviews, contexts, assigned, m
                                   />
                                   <span title={key}>{f.label}</span>
                                   <small title={example}>
-                                    {many ? rows.length + '건' : example || '시험값 없음'}
+                                    {many
+                                      ? rows.length + '건'
+                                      : example || (item.received ? '결과 0건' : '아직 호출 전')}
                                   </small>
                                 </label>
                                 {selected && (
@@ -555,8 +556,8 @@ export function ReviewSetup({ p, to, patch, node, reviews, contexts, assigned, m
               disabled={locked}
               onClick={() => startScope('all', to)}
             >
-              <FlaskConical size={15} />
-              이전 결과까지 전체 절차로 시험
+              <Play size={15} />
+              처음부터 실행
             </button>
           )}
         </>
@@ -599,59 +600,23 @@ function EmptyRoute({ p, to, group, manual }) {
     </div>
   )
 }
-function routeAdvice(p, to, trace) {
-  const startInput = trace.order.find((id) =>
-    p.byId.get(id)?.node.route?.rules?.some((r) => r.rhs?.kind === 'input'),
-  )
-  if (startInput && p.byId.get(startInput).index < p.byId.get(to)?.index)
-    return '시작 입력에 따라 경로가 달라져요. ‘조회부터 시험’에서 기준값을 넣어 보세요.'
-  if (trace.order.includes(to) || trace.block || trace.wait) return ''
-  const bypass = trace.order.findLast((id) => {
-    const j = p.byId.get(id),
-      e = trace.jobs[id]?.edge
-    return (
-      j?.node.route?.mode === 'branch' &&
-      !j.node.route.judge &&
-      j.index < p.byId.get(to)?.index &&
-      e &&
-      (!e.to || p.byId.get(e.to)?.index > p.byId.get(to)?.index)
-    )
-  })
-  if (!bypass) return ''
-  const chosen = trace.jobs[bypass].edge
-  const next = p.byId.get(chosen.to)
-  const why = next ? '‘' + next.title + '’으로 이동해요.' : '절차가 종료돼요.'
-  return '등록한 시험값으로는 이 작업을 건너뛰고 ' + why + ' ‘조회부터 시험’에서 응답을 바꿔 보세요.'
-}
-function Preview({ node, groups, assigned, checks, to }) {
-  const { p } = useFlow()
-  const trace = useMemo(() => simulatePath(p), [p])
-  const advice = routeAdvice(p, to, trace)
+function Preview({ node, groups, assigned, checks }) {
+  const { recent } = useFlow()
   const items = groups.map((g) => {
-    const raw = samples(g.call)
-    const rows = raw.filter((row) => screened(g.call.l, row))
-    const route = g.step.node.route
-    const choice =
-      rows.length &&
-      route?.mode === 'branch' &&
-      !route.judge &&
-      route.connection_id === g.call.l.id &&
-      trace.order.includes(to) &&
-      !route.rules?.some((r) => r.rhs?.kind === 'input')
-        ? trace.jobs[g.step.key]?.edge
-        : null
-    return focusEvidence(
-      {
-        ...g,
-        rows,
-        fields: chosenFields(g.call, g.source),
-        api: makeKey(g.step.key, g.call.l.id),
-        reason: raw.length && !rows.length ? zeroReason(raw.length) : '',
-      },
-      choice?.matched_rows,
-      raw.length,
-      choice?.text,
-    )
+    const api = makeKey(g.step.key, g.call.l.id)
+    const result = recent?.get(api)
+    const rows = result?.items?.map((i) => i.row) || []
+    return {
+      ...g,
+      api,
+      rows,
+      fields: chosenFields(g.call, g.source),
+      reason: !result
+        ? '아직 호출 전입니다. 앞 작업에서 API를 호출하세요.'
+        : rows.length
+          ? ''
+          : zeroReason(result.received),
+    }
   })
   const brief = summarize(node, items) || {
     node,
@@ -665,8 +630,10 @@ function Preview({ node, groups, assigned, checks, to }) {
     [note, write] = useState(brief.note || '')
   return (
     <div className="preview104">
-      <p role="status" className={advice ? 'advice105' : undefined}>
-        {advice || '등록한 시험값입니다. 실제 호출이나 저장은 하지 않아요.'}
+      <p role="status">
+        {items.some((i) => i.rows.length)
+          ? '편집 중 받은 응답입니다. 수행할 때는 그 회차의 결과를 표시합니다.'
+          : '확인 항목과 담당자에게 보일 내용을 미리 봅니다.'}
       </p>
       {assigned && <small>함께 볼 입력 · {assigned.label}</small>}
       {items.length > 0 && <BriefResults brief={brief} preview />}

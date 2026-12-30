@@ -1,9 +1,10 @@
 # MVP 검증 시나리오
 
-실행한 판정만 기록하며 키·사내 URL·업무 데이터는 제외합니다. 판이 바뀌면 재검증합니다. [진행·배포 상태](../docs/STATUS.md)
+버전별로 재검증한 결과만 기록. 키·사내 URL·업무 자료 제외. [배포](../docs/STATUS.md)
 
 합성 자료 통과
 
+- [초안 실행](standalone-direct-execution-20261230.md)
 - [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
 - <a id="standalone-http109"></a>[S109-01~10 HTTP 허용·토큰·수행과 POST 파일 첨부·시험 전송](standalone-http109-20261229.md) · 2026-12-30
 - <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI 붙여넣기·파일·시험값·HTTP와 HTTPS 인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29

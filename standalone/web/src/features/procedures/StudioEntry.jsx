@@ -3,7 +3,7 @@ import { useLoad, Wait } from '../../shared/ActionUI.jsx'
 // The editor toolbar needs additional Korean font subsets. Request them with
 // the module, before laying out a long graph. This never reads user data.
 function loadStudio() {
-  document.fonts?.load("500 14px 'Noto Sans KR Variable'", '시뮬레이션').catch(() => {})
+  document.fonts?.load("500 14px 'Noto Sans KR Variable'", '전체 실행').catch(() => {})
   return import('../builder/Studio.jsx')
 }
 

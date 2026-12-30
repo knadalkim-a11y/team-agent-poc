@@ -179,6 +179,7 @@
     gap: 6px;
   }
 }
+.workspace86 .editorExecution > .unitPanel84,
 .workspace86 .book .unitPanel84,
 .workspace86 .book .infoTask84 {
   --pad84: 19px;
@@ -958,4 +959,16 @@
 }
 .workspace86 .quickGraph84 .boardHead78 .phases78 button:focus-visible {
   outline-offset: -2px;
+}
+
+/* Pin the draft runner to the existing editor inspector on desktop and mobile. */
+.workspace86 .desk79 .editorExecution > .unitPanel84 {
+  flex: 1;
+  width: 100%;
+  border-left: 0;
+  overflow: hidden;
+}
+.workspace86 .editorExecution[data-inspecting] > .execution85,
+.workspace86 .editorExecution .splitter91 {
+  display: none;
 }

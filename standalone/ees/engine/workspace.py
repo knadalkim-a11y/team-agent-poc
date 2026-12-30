@@ -328,7 +328,7 @@ class WorkspaceMixin:
     def _work_try_window(body):
         supplied = _try_window_hash(body)
         if not supplied:
-            _fail("try_window_required", "이 창의 시험 정보를 확인하지 못했습니다. 화면을 새로 고쳐 주세요.")
+            _fail("try_window_required", "이 창의 실행 정보를 확인하지 못했습니다. 화면을 새로 고쳐 주세요.")
         return supplied
 
     def _work_deadline(self, job, values):
@@ -1334,11 +1334,11 @@ class WorkspaceMixin:
                     except WorkflowError:
                         pass
                 capabilities["can_author"] = bool(capabilities["managed_systems"])
-                if selected_workflow:
-                    # A visible system or factory is not necessarily writable.
-                    # Use the same participant check as start_run, scoped to this
-                    # selection. Commands always authorize again in the write.
-                    selected_system = selected_workflow["system_id"]
+                # New editors have a system but no saved workflow ID yet.
+                # Use the same participant check as start_run. Commands always
+                # authorize again in the write, including after a system change.
+                selected_system = selected_workflow["system_id"] if selected_workflow else system_id
+                if selected_system:
 
                     def participant_at(site_id):
                         try:
@@ -1888,7 +1888,18 @@ class WorkspaceMixin:
             db.execute("UPDATE work_runs SET snapshot=? WHERE id=?", (_dump(snapshot), run_id))
 
     def _work_create_try(
-        self, db, actor, groups, row, factory_id, window, skills, basis, previous_nodes=None, scope=None
+        self,
+        db,
+        actor,
+        groups,
+        row,
+        factory_id,
+        window,
+        skills,
+        basis,
+        previous_nodes=None,
+        scope=None,
+        editor=None,
     ):
         """A try of the saved draft, checked like start_run minus publication and
         the one-open-run rule: a try and real work never block each other."""
@@ -1928,7 +1939,33 @@ class WorkspaceMixin:
         conditions = _factory_condition_results(definition, attributes)
         original_hash = _draft_hash(definition)
         execution_jobs = None
-        if scope is not None:
+        inputs = {}
+        snapshot = {"definition": definition, "condition_results": conditions}
+        if editor is not None:
+            # Resolve the requested graph against the saved definition under
+            # the same write lock. Never take nodes or paths from the browser.
+            pick = editor["editor_pick"]
+            inputs = editor.get("inputs", {})
+            if not isinstance(pick, dict) or not isinstance(inputs, dict):
+                _fail("invalid_inputs", "실행 범위와 입력값을 확인하세요.")
+            if pick.get("kind") == "all":
+                routing.published_trial(snapshot, pick)
+            else:
+                inputs = routing.published_scope(self, db, groups, snapshot, pick, inputs)
+                execution_jobs = frozenset(snapshot["unit84"]["keys"])
+            fields = {
+                field["id"]: field
+                for node in definition["nodes"].values()
+                if execution_jobs is None or node["id"] in execution_jobs
+                for field in node.get("inputs", [])
+                if field.get("scope", "run") == "run"
+            }
+            if not inputs.keys() <= fields.keys():
+                _fail("invalid_inputs", "선택한 범위의 입력값을 확인하세요.")
+            errors = self._work_input_errors(db, definition, list(fields.values()), inputs, False)
+            if errors:
+                _fail("invalid_inputs", "\n".join(errors))
+        elif scope is not None:
             execution_jobs = routing.scope_draft(self, db, groups, definition, scope, conditions)
         api_errors = binding_errors(self, db, groups, definition, execution_jobs=execution_jobs)
         if api_errors:
@@ -1975,6 +2012,7 @@ class WorkspaceMixin:
         # Skills are pinned the way publication pins them, or jobs with skills
         # would fail with skill_version_changed.
         snapshot = {
+            **snapshot,
             "definition": {**definition, "resource_versions": {"skills": skills}},
             "definition_hash": draft_hash,
             "factory": dict(factory) | {"attributes": attributes} if factory else None,
@@ -1989,7 +2027,8 @@ class WorkspaceMixin:
         }
         if scope is not None:
             snapshot["try"]["scope"] = scope
-        routing.start(snapshot, scope)
+        if editor is None:
+            routing.start(snapshot, scope)
         # A try is stored as cancelled so the previous program ignores it
         # (rollback); mode='try' is live here. Version 0 is never published.
         db.execute(
@@ -2001,7 +2040,7 @@ class WorkspaceMixin:
                 factory_id,
                 _value(actor, "id"),
                 _dump({"group_ids": []}),
-                _dump({}),
+                _dump(inputs),
                 _dump(snapshot),
                 now,
                 now,
@@ -2039,6 +2078,11 @@ class WorkspaceMixin:
             self._work_sweep_tries_inline(db)
             draft = json.loads(row["draft"])
             existing = self._work_find_try(db, row["id"], draft, body, window)
+            editor = body if "editor_pick" in body else None
+            if editor is not None:
+                _revision(body, row["revision"])
+                if existing or "trial_scope" in body or body.get("draft_hash") != _draft_hash(draft):
+                    _fail("revision_conflict", "초안이나 실행 범위가 바뀌었습니다. 다시 열어 주세요.")
             if existing:
                 # Opened again in this window: kept as it is even if a newer save
                 # exists (the screen offers to start over); only its cleanup waits.
@@ -2056,6 +2100,7 @@ class WorkspaceMixin:
                     skills,
                     basis,
                     scope=body.get("trial_scope"),
+                    editor=editor,
                 )
         else:
             old = self._work_try_gate(
@@ -2075,7 +2120,7 @@ class WorkspaceMixin:
             if self._work_try_busy(db, old["id"]):
                 _fail("try_running", "실행 중인 작업이 끝난 뒤 다시 해 주세요.")
             if json.loads(old["snapshot"])["try"].get("scope") != body.get("trial_scope"):
-                _fail("target_mismatch", "다른 시험 범위입니다. 선택한 시험을 새로 여세요.")
+                _fail("target_mismatch", "다른 실행 범위입니다. 범위를 다시 선택하세요.")
             previous_nodes = json.loads(old["snapshot"])["definition"]["nodes"]
             # The new try runs where the current saved draft runs: a draft that
             # moved between system-wide and per-factory must not inherit the old

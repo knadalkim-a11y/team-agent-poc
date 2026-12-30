@@ -6,12 +6,10 @@ import {
   Braces,
   Check,
   ArrowDown,
-  Eye,
   UserRound,
   TriangleAlert,
   Link2,
 } from 'lucide-react'
-import { Modal } from '../../shared/WorkspaceUI.jsx'
 import Configure from './Configure.jsx'
 import {
   linksOf,
@@ -37,23 +35,9 @@ export function ApiTrail({ node, catalog }) {
     </span>
   )
 }
-export function Panel({
-  node,
-  catalog,
-  steps,
-  number,
-  patch,
-  results,
-  sampleLabel,
-  preview,
-  register,
-  initial,
-  onClose,
-  children,
-}) {
+export function Panel({ node, catalog, steps, number, patch, register, initial, onClose, children }) {
   const links = linksOf(node)
-  const [editor, open] = useState(null),
-    [tab, choose] = useState(null)
+  const [editor, open] = useState(null)
   const required = !links.length || node.human_confirmation !== false
   useEffect(() => {
     if (initial) open({ index: links.length, initial })
@@ -99,7 +83,6 @@ export function Panel({
             const op = pin(catalog, item)
             const sources = sourcesFor(prev, node, index, catalog)
             const error = validateLink(item, op, sources)
-            const result = results?.find((r) => r.id === item.id)
             const belongs = Object.values(item.inputs).some((v) => v.result)
             return (
               <li key={item.id} className={error ? 'c71-invalid' : ''}>
@@ -129,16 +112,6 @@ export function Panel({
                       )}
                     </small>
                   </button>
-                  {result && (
-                    <button className="c71-sample" onClick={() => choose(item.id)}>
-                      <Eye size={14} />
-                      <span>
-                        {sampleLabel ? '예시 · ' : ''}
-                        {countText(result)}
-                      </span>
-                      <ChevronRight size={13} />
-                    </button>
-                  )}
                 </div>
               </li>
             )
@@ -219,13 +192,7 @@ export function Panel({
           close={close}
           apply={connect}
           register={register}
-          preview={preview}
         />
-      )}
-      {tab && results && (
-        <Modal title="API 결과 미리보기" className="c71-dialog" large close={() => choose(null)}>
-          <Evidence results={results} initial={tab} example sampleLabel={sampleLabel} />
-        </Modal>
       )}
     </div>
   )
@@ -380,7 +347,7 @@ function ResultRows({ result }) {
     </div>
   )
 }
-export function Evidence({ results, initial, example = false, sampleLabel = '시안용 데이터' }) {
+export function Evidence({ results, initial }) {
   const [tab, set] = useState(initial || results.at(-1)?.id)
   const result = results.find((r) => r.id === tab) || results.at(-1)
   if (!result) return null
@@ -389,9 +356,8 @@ export function Evidence({ results, initial, example = false, sampleLabel = '시
       <div className="c71-head">
         <strong>
           <Braces size={16} />
-          {example ? '예상 결과' : 'API별 결과'}
+          API별 결과
         </strong>
-        {example && <small>{sampleLabel}</small>}
       </div>
       <div className="c71-tabs" role="group" aria-label="결과를 볼 API">
         {results.map((r, i) => (

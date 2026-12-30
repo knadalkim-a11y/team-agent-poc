@@ -240,7 +240,6 @@ export default function FileRegistration99({
                       value={values[f.name]}
                       onChange={set(f.name)}
                       disabled={request.pending}
-                      samples={false}
                     />
                   ))}
                 {!done && (

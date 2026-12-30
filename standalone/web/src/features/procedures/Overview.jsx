@@ -111,9 +111,6 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
                       receiver={call.title}
                       disabled={unit.busy}
                       onChange={(v) => unit.prepare99(field.id, v)}
-                      samples={unit.p.byId
-                        .get(job.id)
-                        ?.calls?.some((c) => c.l.id === call.api && c.op?.id === 'api-ees-v1-state')}
                     />
                   )
                 }

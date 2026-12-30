@@ -157,7 +157,6 @@ const themed = [
   '/shared/dataflow/progress.css',
   '/features/procedures/layout.css',
   '/features/simulation/playback.css',
-  '/features/simulation/criteria.css',
 ]
 function convert(rules, { postcss }) {
   const file = rules.source?.input?.file?.replaceAll('\\', '/')

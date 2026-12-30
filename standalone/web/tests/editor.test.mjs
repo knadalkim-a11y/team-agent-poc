@@ -199,6 +199,7 @@ test('A connection rehearsal substitutes earlier sibling outputs and cannot adva
   assert.throws(() => boundary(p, { ...one, connectionId: 'status' }))
   const fields = entryFields(p, scope.list[0], scope)
   assert.equal(fields.length, 1)
+  assert.ok(!Object.hasOwn(fields[0], 'sample'))
   const form = formsFor(p, one)
   form[left.id].values[fields[0].id] = 'AL-704'
   const trace = rehearse(p, one, form)

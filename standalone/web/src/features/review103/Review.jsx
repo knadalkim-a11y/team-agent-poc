@@ -18,14 +18,7 @@ export function ReviewBadge({ flow, z }) {
     return null
   const info = reviewInfo(p, z.id)
   const run = unit?.display?.run
-  const trace = !view && flow.trial?.rehearsal95?.result?.trace
-  const item = trace?.steps?.find((t) => t.key === z.id)
-  const brief =
-    run && !unit?.display?.example90
-      ? reviewBrief(p, z.id, { run })
-      : item
-        ? reviewBrief(p, z.id, { trace })
-        : null
+  const brief = run ? reviewBrief(p, z.id, { run }) : null
   const done = brief?.info
   const groups = planned(p, z.id)
   const meta = done || info
@@ -72,7 +65,7 @@ export function ReviewBadge({ flow, z }) {
         target?.scrollIntoView({ block: 'start' })
       })
   }
-  const labels = fieldList(groups).map((c) => c.label)
+  const labels = fieldList(brief?.groups || groups).map((c) => c.label)
   const samples = brief?.lines.map((v) => v.label + ' ' + v.value) || []
   const entries = samples.length ? samples : labels
   const line =
@@ -122,8 +115,7 @@ export function ReviewBadge({ flow, z }) {
 
 export function ReviewOverview({ unit, job }) {
   const groups = planned(unit.p, job.id)
-  const tested =
-    unit.display && !unit.display.example90 && reviewBrief(unit.p, job.id, { run: unit.display.run })
+  const tested = unit.display && reviewBrief(unit.p, job.id, { run: unit.display.run })
   if (tested)
     return (
       <BriefResults brief={tested} inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id })} />
@@ -209,13 +201,7 @@ export function OutgoingReview({ flow, z, card, children }) {
     )
   }
   const display = view?.unit?.display
-  const trace = !view && flow.trial?.rehearsal95?.result?.trace
-  const brief =
-    display && !display.example90
-      ? reviewBrief(p, target.id, { run: display.run })
-      : trace
-        ? reviewBrief(p, target.id, { trace })
-        : null
+  const brief = display && reviewBrief(p, target.id, { run: display.run })
   const matches = (brief?.groups || planned(p, target.id)).filter((g) => g.step.key === z.id && !g.reason)
   const info = matches[0]
   if (card.open || !info || (view && !view.links)) return children

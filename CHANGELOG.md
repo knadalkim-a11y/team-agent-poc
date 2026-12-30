@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 업무 절차와 편집기에서 직접 실행
+
+[업무 그래프](standalone/README.md#draft-execution)에서 실행할 범위를 고르고 실제 조회 결과로 다음 작업과 담당자 확인을 진행한다. 시험·연습과 가상 응답 입력을 걷어냈다. 편집 실행은 초안을 저장하되 팀 이력과 분리한다. 기존 게시본, 회차, 첨부와 검증 기준은 보존한다. [검증 기록](evals/standalone-direct-execution-20261230.md)
+
 ## 2026-12-30 · 내 계정에서 화면 버전과 배포 시각 확인
 
 [내 계정](standalone/README.md#deployment-info)에 화면 버전과 사내 배포 시각을 한국 시간으로 표시한다. 열린 탭이 이전 버전이면 현재 서버 버전을 함께 표시한다. 같은 버전의 재기동과 실제 교체를 구분한다. [검증 기록](evals/standalone-71-20261220.md#deployment-info)

@@ -61,7 +61,6 @@
 .c71-head,
 .c71-head strong,
 .c71-link,
-.c71-sample,
 .c71-check,
 .c71-choose > span,
 .c71-breadcrumb,
@@ -170,13 +169,10 @@
 .c71-item:hover {
   border-color: #a9bee9;
 }
-.c71-item .c71-choose,
-.c71-item .c71-sample {
+.c71-item .c71-choose {
   width: 100%;
   text-align: left;
   border-radius: 10px;
-}
-.c71-item .c71-choose {
   padding: 11px 13px 10px;
   display: flex;
   flex-direction: column;
@@ -198,21 +194,6 @@
 .c71-choose small svg {
   vertical-align: -2px;
   color: var(--api-blue);
-}
-.c71-item .c71-sample {
-  color: var(--api-teal);
-  padding: 7px 13px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  font-weight: 590;
-  background: #f3f9f8;
-  border-radius: 0 0 10px 10px;
-}
-.c71-sample span {
-  flex: 1;
-}
-.c71-item .c71-sample:hover {
-  background: #e7f5f2;
 }
 .c71-invalid .c71-item {
   border-color: #ebc99b;

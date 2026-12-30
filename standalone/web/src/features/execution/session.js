@@ -13,7 +13,6 @@ import {
   insideScope,
   nextApi,
   planScope,
-  liveValue,
   validateScope,
   openPlan,
 } from '../../domain/execution/scope.js'
@@ -122,17 +121,6 @@ function selector(unit) {
         : {}),
   }
 }
-function trialValues(plan, source, inputs) {
-  // Deliberately copied into the private trial form. No historical row is
-  // supplied as evidence, and no value is written back to the live run.
-  const values = {}
-  for (const field of plan.fields) {
-    const prior = liveValue(field, source)
-    values[field.id] = inputs[field.id] ?? prior?.value ?? source.inputs[field.id]
-  }
-  return values
-}
-
 export function resumePacket(run) {
   const files = pendingFields(run)
   const waiting = !files.length && !!pendingDecisions(run)
@@ -147,19 +135,31 @@ export function resumePacket(run) {
   }
 }
 export async function runSelection(bridge, base, cmd, progress) {
-  const test = cmd.trial === true
+  // The surface owns the execution mode. A stale practice button must never
+  // become a team command. A draft is always pinned to its saved revision.
+  if (cmd.trial || cmd.from_live) throw Error(stateMessage)
+  const editor = base.editor
   const prepared = { ...(cmd.prepared99 || {}), ...(cmd.inputs || {}) }
-  const fromLive = test && cmd.from_live
-  const windowKey = test ? { try_window: (bridge.memory.tryWindow ??= newId('try')) } : {}
-  const load = async (id, trial = test) => {
-    const state = trial
-      ? await bridge.inspect('trial', { ...windowKey, published: true, run_id: id })
+  const windowKey = editor ? { try_window: editor.window } : {}
+  const load = async (id) => {
+    const state = editor
+      ? await bridge.inspect('trial', {
+          ...windowKey,
+          workflow_id: cmd.workflow_id,
+          factory_id: cmd.factory_id,
+        })
       : await bridge.inspect('state', { run_id: id })
-    const r = trial ? state.try : state.run
-    if (!r || r.workflow_id !== cmd.workflow_id || r.id !== id) throw Error(stateMessage)
+    const r = editor ? state.try : state.run
+    if (
+      !r ||
+      r.workflow_id !== cmd.workflow_id ||
+      r.id !== id ||
+      (editor && (!r.trial || r.try?.draft_hash !== editor.hash))
+    )
+      throw Error(stateMessage)
     return r
   }
-  const original = cmd.run_id ? await load(cmd.run_id, test && !fromLive) : null
+  const original = cmd.run_id ? await load(cmd.run_id) : null
   if (
     original &&
     (original.revision !== cmd.revision || !original.can_write || original.status !== 'open')
@@ -177,7 +177,7 @@ export async function runSelection(bridge, base, cmd, progress) {
     r = result.run || (await load(r.id))
   }
   if (cmd.action === 'finish84') {
-    if (!r || test || r.unit84 || r.path?.current) throw Error(stateMessage)
+    if (!r || editor || r.unit84 || r.path?.current) throw Error(stateMessage)
     await mutate('close_run')
     return { run: r, trial: false }
   }
@@ -187,7 +187,7 @@ export async function runSelection(bridge, base, cmd, progress) {
   if (cmd.cancel) {
     if (
       !original ||
-      test ||
+      editor ||
       (whole ? original.unit84 || !original.path || original.version !== cmd.version : !original.unit84)
     )
       throw Error(stateMessage)
@@ -206,14 +206,10 @@ export async function runSelection(bridge, base, cmd, progress) {
   }
   if (
     whole &&
-    (fromLive ||
-      !base.supported ||
-      !base.proc.graph_execution ||
-      original?.unit84 ||
-      (original && !original.path))
+    (!base.supported || !base.proc.graph_execution || original?.unit84 || (original && !original.path))
   )
     throw Error(stateMessage)
-  const full = !!original && !original.unit84 && !fromLive
+  const full = !!original && !original.unit84
   const pick = original?.unit84 || cmd.pick
   if (
     original &&
@@ -226,15 +222,13 @@ export async function runSelection(bridge, base, cmd, progress) {
     ? stepPlan(selection, original ? original.path.current : selection.unit.entry)
     : selection
   const unit = original?.unit84 || plan.unit
-  if (!original || fromLive) {
-    const current = fromLive ? planScope(base.p, { ...pick, entry: original.path.current }) : plan
-    if (fromLive && current.unit.entry !== original.path.current)
-      throw Error('현재 작업이나 API를 선택해 단독 시험하세요.')
-    const values = fromLive ? trialValues(current, original, cmd.inputs) : cmd.inputs
+  if (!original) {
+    const current = plan
+    const values = cmd.inputs
     const error = validateScope(current, values)
     for (const f of current.fields) {
       if (f.prepareFile && values[f.id]?.length && !available99(values[f.id][0]))
-        throw Error('선택한 점검표를 다시 첨부하세요.')
+        throw Error('선택한 파일을 다시 첨부하세요.')
     }
     if (error) throw Error(error)
     const inputs = Object.fromEntries(
@@ -246,17 +240,27 @@ export async function runSelection(bridge, base, cmd, progress) {
         .map((f) => [f.id, values[f.id]]),
     )
     const started = await bridge.submit({
-      ...(whole && !test
-        ? { action: 'start_run', graph_run: true }
-        : { action: 'start_scope', pick: selector(current.unit), trial: test }),
+      ...(editor
+        ? { action: 'try_open', editor_pick: selector(current.unit), draft_hash: editor.hash }
+        : whole
+          ? { action: 'start_run', graph_run: true, version: cmd.version }
+          : { action: 'start_scope', pick: selector(current.unit), trial: false, version: cmd.version }),
       workflow_id: cmd.workflow_id,
-      version: cmd.version,
       expected_revision: base.revision,
       inputs,
-      factory_id: cmd.factory_id || original?.factory_id || '',
+      factory_id: cmd.factory_id || '',
       ...windowKey,
     })
     r = started.run
+    if (
+      editor &&
+      (!r?.trial ||
+        r.try?.draft_hash !== editor.hash ||
+        r.workflow_id !== cmd.workflow_id ||
+        r.version !== 0 ||
+        (whole ? !!r.unit84 : r.unit84?.kind !== current.unit.kind))
+    )
+      throw Error(stateMessage)
     if (!r.path) throw Error(stateMessage)
   } else if (full && !cmd.decision && !cmd.attach && !cmd.resume) {
     if (original.version !== cmd.version) throw Error(stateMessage)
@@ -391,7 +395,7 @@ export async function runSelection(bridge, base, cmd, progress) {
     const revision = r.revision
     const next = unit.kind === 'api' ? unit.connectionId : nextApi(r, key)
     const call = base.p.byId.get(key)?.calls.find((c) => c.l.id === next)
-    progress?.({ run: r, unit, trial: test, call: { key, id: next, name: call?.title || node.name } })
+    progress?.({ run: r, unit, trial: !!editor, call: { key, id: next, name: call?.title || node.name } })
     let failed = ''
     try {
       await bridge.submit({
@@ -428,14 +432,14 @@ export async function runSelection(bridge, base, cmd, progress) {
     }
     if (unit.kind === 'job') break
   }
-  if (!issue && (r.unit84 || whole) && !r.path.current && !test) {
+  if (!issue && (r.unit84 || whole) && !r.path.current && !editor) {
     try {
       await mutate('close_run')
     } catch (e) {
       issue = e.message || stateMessage
     }
   }
-  if (whole && test && !r.path.current && !issue) {
+  if (editor && !r.path.current && !issue) {
     // A trial has no close_run. Only its presentation finishes here.
     r = { ...r, status: 'completed' }
     r.outcome = outcomeOf(r)
@@ -444,7 +448,7 @@ export async function runSelection(bridge, base, cmd, progress) {
     run: r,
     whole,
     inputKey: inputKey || (whole && issue && !files.length && !waiting ? r.path.current : ''),
-    trial: test,
+    trial: !!editor,
     unit: r.unit84 || unit,
     full,
     waiting,

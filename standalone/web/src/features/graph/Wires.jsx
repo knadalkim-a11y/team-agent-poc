@@ -21,7 +21,7 @@ import { jobName, targets } from '../../domain/graph/routing.js'
 export function RunButton({ kind, job, api, title }) {
   const { startScope, editorPreview, trial, supported, live, locked } = useFlow()
   if (!supported || !job || (trial && !live)) return null
-  const what = { stage: '이 단계만 시험', job: '이 작업만 시험', api: 'API 입출력' }[kind]
+  const what = { stage: '이 단계만 실행', job: '이 작업만 실행', api: 'API 입출력' }[kind]
   const label = title + ' · ' + what
   if (live) return live.controls({ kind, job, api, title })
   return (
@@ -33,7 +33,7 @@ export function RunButton({ kind, job, api, title }) {
       onClick={() =>
         kind === 'api' && editorPreview
           ? editorPreview.open({ key: job, connectionId: api })
-          : startScope(kind, job, '', api)
+          : startScope(kind, job, api)
       }
     >
       <Pic icon={kind === 'api' ? Braces : Play} size={kind === 'api' ? 13 : 15} />

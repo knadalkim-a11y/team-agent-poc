@@ -1,7 +1,6 @@
 import { useFree100 } from '../canvas100/useFree100.js'
 import { Outline100, GSOP100 } from '../canvas100/Outline100.jsx'
 import { FreePanel100 } from '../canvas100/Panels100.jsx'
-import { FlaskConical } from 'lucide-react'
 import { useDesign98 } from './useDesign98.js'
 import { GraphPanel98 } from './GraphPanel98.jsx'
 import { rememberFocus } from '../../shared/activity.js'
@@ -23,7 +22,6 @@ import {
   PenLine,
   Info,
   Braces,
-  History,
 } from 'lucide-react'
 import { useMedia } from '../../shared/WorkspaceUI.jsx'
 
@@ -291,53 +289,28 @@ export default function Board(props) {
       else undo()
     }
   }
-  const trialDisplay = useMemo(
-    () =>
-      trial && Object.keys(trial.answers || {}).length
-        ? {
-            trial: true,
-            unit: { kind: trial.onlyApi ? 'api' : 'selection', keys: [...(trial.scope || [])] },
-          }
-        : null,
-    [trial],
-  )
-  const callRows = useMemo(() => {
-    const calls = []
-    if (trial && !live)
-      for (const a of f.apis) {
-        const current = trial.answers?.[a.id]
-        if (!current?.evidence) continue
-        calls.push({
-          ...current.evidence,
-          key: a.job.id,
-          operation_id: a.call.l.operation_id,
-          version: a.call.l.version,
-          status: current.failed ? 'failed' : 'succeeded',
-          count: current.rows.length,
-        })
-      }
-    return describeTransfer(p, calls, trialDisplay)
-  }, [p, f, trial, live, trialDisplay])
+  const callRows = useMemo(() => describeTransfer(p, [], null), [p])
   const editorPreview = live
     ? null
-    : {
-        trialActive: trial,
-        display: trialDisplay,
-        editingDraft: true,
-        p,
-        busy: trial ? false : locked,
-        canTest: props.supported,
-        marks: new Map(),
-        calls: callRows.flatMap((c) => (c.open && c.actual ? [c.actual] : [])),
-        ioCalls: callRows,
-        io: activeApi ? { job: activeApi.job.id, id: activeApi.id } : null,
-        ioJob: activeApi?.job.id,
-        apiProblem: (key) => issues.some((x) => x.id === key),
-        previewResult: (key) => !trial && props.model?.results.get(key),
-        inspectData: (e, focus) => select(focus?.id || focus.job),
-        inspectLink: (e, from, to, link) => select(makeKey(to, link.receiverId)),
-        open: ({ key, connectionId }) => select(makeKey(key, connectionId), 'main', true),
-      }
+    : props.executionUnit
+      ? { ...props.executionUnit, trialActive: trial }
+      : {
+          display: null,
+          editingDraft: true,
+          p,
+          busy: trial ? false : locked,
+          canTest: props.supported,
+          marks: new Map(),
+          calls: callRows.flatMap((c) => (c.open && c.actual ? [c.actual] : [])),
+          ioCalls: callRows,
+          io: activeApi ? { job: activeApi.job.id, id: activeApi.id } : null,
+          ioJob: activeApi?.job.id,
+          apiProblem: (key) => issues.some((x) => x.id === key),
+          previewResult: (key) => !trial && props.model?.results.get(key),
+          inspectData: (e, focus) => select(focus?.id || focus.job),
+          inspectLink: (e, from, to, link) => select(makeKey(to, link.receiverId)),
+          open: ({ key, connectionId }) => select(makeKey(key, connectionId), 'main', true),
+        }
   const ctx = {
     editorPreview,
     ...props,
@@ -436,14 +409,15 @@ export default function Board(props) {
           <div className="improve83" role="status">
             <Info size={15} />
             <span>
-              실행 기록에서 열었습니다. {props.fromHistoryView} · 수정 후 시험하고 새 판으로 게시하세요.
+              실행 기록에서 열었습니다. {props.fromHistoryView} · 수정한 내용을 확인하고 새 판으로
+              게시하세요.
             </span>
           </div>
         )}
         <div
           className="body79"
           role="region"
-          aria-label={live ? '업무 진행' : trial ? '초안 시험' : '절차 편집'}
+          aria-label={live ? '업무 진행' : trial ? '초안 실행' : '절차 편집'}
         >
           {((!narrow && rail) || (narrow && popup?.kind === 'tree')) && !wide && <Outline100 />}
           <MapEditor />
@@ -528,13 +502,7 @@ export default function Board(props) {
                 </Btn>
               )}
               <Btn kind="primary" onClick={() => openPanel(true)}>
-                {live
-                  ? '작업 열기'
-                  : props.checkingCriterion
-                    ? '비교 결과'
-                    : trial
-                      ? '시험 보기'
-                      : '설정'}
+                {live ? '작업 열기' : trial ? '실행 보기' : '설정'}
               </Btn>
             </div>
           )}
@@ -546,7 +514,6 @@ export default function Board(props) {
 function EditingTools() {
   const {
     openRegistrationPanel,
-    openTrialHistory,
     popup,
     pop,
     locked,
@@ -560,7 +527,6 @@ function EditingTools() {
     blocked,
     startScope,
     j,
-    criterionCount,
     saved,
     dirty,
     save,
@@ -570,9 +536,6 @@ function EditingTools() {
     <>
       {openRegistrationPanel && (
         <Btn icon={Braces} className="utility92" label="API 등록" onClick={openRegistrationPanel} />
-      )}
-      {openTrialHistory && (
-        <Btn icon={History} className="utility92" label="시험 기록" onClick={openTrialHistory} />
       )}
       <Btn
         icon={BookOpen}
@@ -600,36 +563,15 @@ function EditingTools() {
       )}
       <Btn
         icon={Play}
-        label={supported ? '흐름 연습 · 모의 실행' : '시험 실행 한 번 확인'}
-        tip={
-          supported
-            ? '외부 요청 없이 예시와 이전 결과로 흐름을 확인합니다. API를 호출하려면 카드의 입출력을 여세요.'
-            : '값을 넣어 한 번 따라보고 결과에서 기준을 저장합니다.'
-        }
-        className="simulate80"
+        label="전체 실행"
+        tip="오른쪽에서 입력을 확인한 뒤 초안을 저장하고 실행합니다. 팀 기록에는 남지 않습니다."
+        className="runDraft"
         kind="outline"
         disabled={locked || !p.steps.length || (!supported && blocked)}
-        onClick={() => startScope('all', j?.job.id || p.steps[0].key)}
+        onClick={() => startScope('all', p.steps[0].key)}
       >
-        <span>{supported ? '흐름 연습' : '시험 실행'}</span>{' '}
-        <span className="one96">{supported ? '모의 실행' : '한 번 확인'}</span>
+        <span>전체 실행</span>
       </Btn>
-      {supported && p.steps.length > 0 && (
-        <Btn
-          icon={FlaskConical}
-          className="openSim95"
-          size={15}
-          label={'시뮬레이션 ' + (criterionCount ? '기준 ' + criterionCount + '개 비교' : '기준 비교')}
-          tip="저장한 기준으로 수정 전후의 경로와 전달값을 비교합니다."
-          disabled={locked}
-          onClick={() => startScope('check95', p.steps[0].key)}
-        >
-          시뮬레이션{' '}
-          <span className="hint96">
-            {criterionCount ? '기준 ' + criterionCount + '개 비교' : '기준 비교'}
-          </span>
-        </Btn>
-      )}
       <Btn
         icon={Save}
         kind="primary"
@@ -654,7 +596,7 @@ function EditingTools() {
   )
 }
 function Actions() {
-  const { doc, select, back, dirty, saved, trial, closeTrial, checkingCriterion } = useFlow()
+  const { doc, select, back, dirty, saved, trial, closeRun, executionUnit } = useFlow()
   return (
     <div className={cx('toolbar79 action80', !trial && 'editing96')}>
       {!trial && (
@@ -676,7 +618,7 @@ function Actions() {
         </button>
       </h1>
       {trial ? (
-        <span className="saveState80">{checkingCriterion ? '시뮬레이션' : '초안 시험'}</span>
+        <span className="saveState80">초안 실행</span>
       ) : (
         <span className={cx('saveState80', dirty && 'dirty80')}>
           {dirty ? '저장 전' : saved ? '초안' : '새 절차'}
@@ -688,10 +630,9 @@ function Actions() {
           <Btn
             icon={ArrowLeft}
             kind="outline"
-            label={
-              checkingCriterion ? '시뮬레이션 닫고 편집으로 돌아가기' : '시험 닫고 편집으로 돌아가기'
-            }
-            onClick={closeTrial}
+            label="편집으로 돌아가기"
+            disabled={executionUnit?.busy}
+            onClick={closeRun}
           >
             <span>편집으로 돌아가기</span>
           </Btn>
@@ -728,7 +669,7 @@ function Help() {
       <b>연결한 순서로 확인하기</b>
       <p>
         ‘GSOP 읽기’에서 전체 또는 한 경로만 읽을 수 있어요. ‘경로 미리보기’에서 조건을 바꾸거나 ▶ 버튼으로
-        필요한 범위만 시험하세요. 시뮬레이션은 실제 API를 호출하지 않습니다.
+        입력을 확인하고 실행하면 연결된 API를 호출합니다. 초안 실행은 팀의 실행 기록에 남지 않습니다.
       </p>
     </div>
   )

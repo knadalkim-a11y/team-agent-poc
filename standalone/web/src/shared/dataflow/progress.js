@@ -27,9 +27,7 @@ function receiptMark(row, display) {
   return {
     receipt: row,
     state,
-    label: row.incomplete
-      ? '미확인'
-      : problem || (display.example90 ? '예시' : display.trial ? '시험 완료' : '수행 완료'),
+    label: row.incomplete ? '미확인' : problem || (display.trial ? '초안 실행 완료' : '수행 완료'),
     warn: state !== 'done',
   }
 }
@@ -72,7 +70,7 @@ export function currentProgress(unit) {
             : d.run.outcome?.state === 'incomplete'
               ? '미확인'
               : d.trial
-                ? '시험 완료'
+                ? '초안 실행 완료'
                 : '수행 완료'
   return { job, status }
 }

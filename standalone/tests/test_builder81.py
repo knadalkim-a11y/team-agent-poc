@@ -334,3 +334,59 @@ async def test_single_api_keeps_prerequisites_without_forwarding_them(flow):
         c, "execute_job", job_id="lookup", run_id=run["id"], expected_revision=run["revision"], try_window=window
     )
     assert hits == ["/ems/equipment?plantCd=P01"]
+
+
+@pytest.mark.parametrize("kind", ["api", "job", "stage", "all"])
+async def test_editor_uses_only_the_current_saved_graph_and_private_window(flow, kind):
+    c, hits, definition = flow
+    access = (await get(c, "workspace?system_id=EMS"))["capabilities"]["start_access"]
+    assert access["system_id"] == "EMS" and access["system"]
+    draft = await send(c, "create_workflow", definition=definition, system_id="EMS")
+    wid = draft["workflow_id"]
+    saved = (await get(c, "workspace?workflow_id=" + wid))["workflow"]
+    target = {"workflow_id": wid, "try_window": secrets.token_urlsafe()}
+    pick = {"kind": kind, "key": "lookup"}
+    if kind == "api":
+        pick["connectionId"] = "state"
+    args = dict(
+        target,
+        editor_pick=pick,
+        expected_revision=saved["revision"],
+        draft_hash=saved["draft_hash"],
+        inputs={"plant": "P01"},
+    )
+    for status, change_set in [
+        (409, dict(expected_revision=saved["revision"] + 1)),
+        (409, dict(draft_hash="old")),
+        (409, dict(trial_scope={"kind": "job", "id": "collect"})),
+        (400, dict(editor_pick=dict(pick, key="obsolete"))),
+        (400, dict(editor_pick=dict(pick, nodes={}))),
+        (400, dict(inputs={"plant": "P01", "unknown": "value"})),
+        (400, dict(inputs={"plant": ["P01"]})),
+    ]:
+        await send(c, "try_open", **{**args, **change_set}, status=status)
+    r = (await send(c, "try_open", **args))["run"]
+    assert r["trial"] and r["try"]["draft_hash"] == saved["draft_hash"]
+    assert r["path"]["current"] == "lookup" and r["inputs"] == {"plant": "P01"}
+    if kind != "all":
+        assert r["unit84"]["kind"] == kind and r["unit84"]["keys"] == ["lookup"]
+    await send(c, "try_open", **args, status=409)
+    assert not hits
+    await send(
+        c,
+        "execute_job",
+        job_id="lookup",
+        run_id=r["id"],
+        expected_revision=r["revision"],
+        try_window=target["try_window"],
+    )
+    assert len(hits) == 1 and "P01" in hits[0]
+    hidden = await c.post("/api/trial", json=dict(target, try_window=secrets.token_urlsafe()))
+    assert hidden.json()["try"] is None
+    result = (await c.post("/api/trial", json=target)).json()["try"]
+    assert result["attempts"][0]["result"]["connections"][0]["items"]
+    assert result["path"]["current"] == ("collect" if kind == "all" else "")
+    assert not (await get(c, "graph"))["runs"]
+    unchanged = await get(c, "workspace?workflow_id=" + wid)
+    assert unchanged["workflow"]["draft"] == saved["draft"]
+    assert not unchanged["runs"]

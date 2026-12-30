@@ -102,7 +102,7 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     expect(page.locator(".bookTitle")).to_contain_text("설비 위치 확인", timeout=15000)
     button(page, "전체 실행", ".bar")
     page.get_by_label("설비 번호", exact=True).fill("UU-03,UU-04,UU-05")
-    button(page, "실제 수행", ".whole89")
+    button(page, "전체 실행", ".whole89")
     expect(page.locator(".whole89")).to_contain_text("실행 기록에서", timeout=15000)
     assert len(g.hits) == 2 and g.hits[-1] == (
         True,

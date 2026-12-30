@@ -260,7 +260,7 @@ test('nullable JSON values survive workflow trials, direct inputs and fixed sour
       if (source.input) {
         if (required) {
           assert.throws(() => run({}), /입력/)
-          assert.throws(() => trialPlan(op, l, {}, () => {}), /시험값/)
+          assert.throws(() => trialPlan(op, l, {}, () => {}), /값을 입력하세요/)
         } else {
           assert.deepEqual(run({}), {})
           assert.deepEqual(run({ userInput: '' }), {})

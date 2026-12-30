@@ -367,7 +367,7 @@
   .edit80 .action80 .tools79 > .read80 {
     display: inline-flex;
   }
-  .edit80 .action80 .tools79 > .b79.simulate80 {
+  .edit80 .action80 .tools79 > .b79.runDraft {
     background: var(--tint);
   }
   .edit80 .side80 .fields80 {
@@ -463,11 +463,11 @@
 }
 @media (max-width: 519px) {
   .edit80 .action80 .tools79 > .b79.save80 span,
-  .edit80 .action80 .tools79 > .b79.simulate80 span {
+  .edit80 .action80 .tools79 > .b79.runDraft span {
     display: none;
   }
   .edit80 .action80 .tools79 > .b79.save80,
-  .edit80 .action80 .tools79 > .b79.simulate80 {
+  .edit80 .action80 .tools79 > .b79.runDraft {
     min-width: 39px;
     min-height: 40px;
   }
@@ -571,4 +571,66 @@
   border: 0;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Keep the title on the first row and the three labelled actions together. */
+@media (max-width: 559px) {
+  .workspace86.edition94 .desk79 .toolbar79.action80.editing96 {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1px 4px;
+    padding: 3px 8px 6px;
+  }
+  .workspace86.edition94 .desk79 .action80.editing96 .tools79 {
+    display: contents;
+  }
+  .workspace86.edition94 .desk79 .action80.editing96 :is(.end79, .pills79, .hist80, .divider79) {
+    display: none;
+  }
+  .workspace86.edition94 .desk79 .action80.editing96 h1 {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+    font-size: 15px;
+  }
+  .workspace86.edition94 .desk79 .action80.editing96 h1 button {
+    min-height: 34px;
+  }
+  .workspace86.edition94 .desk79 .action80.editing96::after {
+    content: '';
+    height: 0;
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .workspace86.edition94 .desk79 .action80.editing96 .b79 {
+    min-height: 34px;
+    height: 34px;
+    padding-inline: 4px;
+    min-width: 31px;
+  }
+  .workspace86.edition94 .desk79 .action80 .tools79 > .b79:is(.runDraft, .save80, .publish81) {
+    order: 2;
+    width: auto;
+    flex: 1 0 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    min-height: 34px;
+    height: 34px;
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .workspace86.edition94 .desk79 .action80 .tools79 > .b79:is(.save80, .runDraft, .publish81) span {
+    display: inline;
+  }
+  .workspace86.edition94 .desk79 .action80 .tools79 > .b79:is(.publish81, .save80) svg {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .workspace86.edition94 .desk79 .action80 .tools79 > .b79.runDraft svg {
+    display: none;
+  }
 }

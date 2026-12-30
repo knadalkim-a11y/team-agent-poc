@@ -85,7 +85,7 @@ export function formsFor(p, pick) {
       job.key,
       {
         values: Object.fromEntries(
-          entryFields(p, job, scope).map((f) => [
+          entryFields(p, job, scope, fieldSample).map((f) => [
             f.id,
             f.in === 'file' || f.type === 'files' ? [] : (f.example ?? f.sample ?? ''),
           ]),

@@ -119,8 +119,7 @@ export function Data98() {
     if (sources.length === 1) apply(sources[0].key)
     else document.querySelector('.sources98 button')?.focus()
   }
-  const preset = () =>
-    update({ constant: current?.constant ?? call.op.test_values?.[field.name] ?? field.enum?.[0] ?? '' })
+  const preset = () => update({ constant: current?.constant ?? '' })
   const facts = useMemo(() => pathIssues(p, true), [p])
   const fallback =
     field && ref && !file

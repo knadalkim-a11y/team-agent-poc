@@ -443,7 +443,7 @@ function Card({ step, model, selected, select, openPicker, addTask, relocate, te
               className="cardTestInline"
               small
               icon={Play}
-              label={no + ' 작업만 시험'}
+              label={no + ' 작업만 실행'}
               onClick={() => testOne(t.id)}
             />
           )}
@@ -676,7 +676,7 @@ export function Canvas(props) {
                     <IconBtn
                       small
                       icon={Play}
-                      label={no + '단계 시험'}
+                      label={no + '단계 실행'}
                       onClick={() => props.testStage(items[0].node.id)}
                     />
                   )}
@@ -737,7 +737,7 @@ export function Canvas(props) {
           model.results.size > 0 && (
             <span className="text-icon good">
               <CheckCircle2 size={15} />
-              시험 조회 {model.count}회
+              API 호출 {model.count}회
             </span>
           )
         )}

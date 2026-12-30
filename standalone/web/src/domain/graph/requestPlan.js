@@ -8,7 +8,7 @@ import { argumentsFor, repeatPlan } from '../connections/preview.js'
 
 export function onlyCall(job, connectionId) {
   const call = job?.calls.find((c) => c.l.id === connectionId)
-  if (!call) throw Error('시험할 API 연결을 선택하세요.')
+  if (!call) throw Error('실행할 API 연결을 선택하세요.')
   const inputs = job.inputs.filter((a) => a.link.id === connectionId)
   const refs = inputs.map((a) => a.src.input || a.src.table?.input)
   return {
@@ -25,7 +25,7 @@ export function onlyCall(job, connectionId) {
 
 export function boundary(p, { kind, key, connectionId }) {
   const job = jobOf(p, key) || (kind === 'all' ? p.steps[0] : null)
-  if (!job || !['all', 'stage', 'job', 'api'].includes(kind)) throw Error('시험 범위를 선택하세요.')
+  if (!job || !['all', 'stage', 'job', 'api'].includes(kind)) throw Error('실행 범위를 선택하세요.')
   if (kind === 'api') {
     const isolated = onlyCall(job, connectionId)
     return {
@@ -68,7 +68,7 @@ export function replacement(job, link, name, ref) {
   if (ref.mode === 'each') return JSON.stringify([job.key, link.id, ref.job_id, ref.connection_id])
   return JSON.stringify([job.key, link.id, name])
 }
-function appendInputColumn(fields, id, origin, job, arg) {
+function appendInputColumn(fields, id, origin, job, arg, makeSample) {
   if (!fields.has(id))
     fields.set(id, {
       id,
@@ -81,18 +81,19 @@ function appendInputColumn(fields, id, origin, job, arg) {
           ? job.calls.find((c) => c.l.id === arg.link.id).title + ' · 반복 입력'
           : '반복 입력',
       columns: [],
-      sample: [{ line: 1, values: {} }],
+      ...(makeSample && { sample: [{ line: 1, values: {} }] }),
     })
   const f = fields.get(id)
   f.columns.push({ key: arg.name, label: arg.label, type: arg.f?.type })
-  f.sample[0].values[arg.name] = fieldSample(arg.f || {})
+  if (makeSample) f.sample[0].values[arg.name] = makeSample(arg.f || {})
 }
 
 function outsideScope(scope, ref) {
   return !!ref && (scope.kind === 'api' || !scope.keys.has(ref.job_id))
 }
 
-export function entryFields(p, job, scope) {
+// Only the legacy criterion reader opts in to generated sample values.
+export function entryFields(p, job, scope, makeSample) {
   const fields = new Map()
   for (const field of job.node.inputs || []) {
     const arg = job.inputs.find((x) => x.src.input === field.id)
@@ -102,7 +103,7 @@ export function entryFields(p, job, scope) {
       fields.set(field.id, {
         ...arg.f,
         id: field.id,
-        sample: fieldSample(arg.f || {}),
+        ...(makeSample && { sample: makeSample(arg.f || {}) }),
         name: arg.label,
         ...(field.type === 'single'
           ? { type: 'single', options: field.options, enum: field.options?.map((o) => o.id || o) }
@@ -119,15 +120,22 @@ export function entryFields(p, job, scope) {
         id: arg.src.input,
         name: arg.label,
         origin: jobOf(p, arg.src.shared.job_id)?.title,
-        sample: fieldSample(arg.f || {}),
+        ...(makeSample && { sample: makeSample(arg.f || {}) }),
       })
     }
     const ref = arg.src.result
     if (!outsideScope(scope, ref)) continue
     const id = replacement(job, arg.link, arg.name, ref)
     const origin = jobOf(p, ref.job_id)?.title
-    if (ref.mode === 'each') appendInputColumn(fields, id, origin, job, arg)
-    else fields.set(id, { ...arg.f, id, name: arg.label, sample: fieldSample(arg.f || {}), origin })
+    if (ref.mode === 'each') appendInputColumn(fields, id, origin, job, arg, makeSample)
+    else
+      fields.set(id, {
+        ...arg.f,
+        id,
+        name: arg.label,
+        ...(makeSample && { sample: makeSample(arg.f || {}) }),
+        origin,
+      })
   }
   return [...fields.values()]
 }

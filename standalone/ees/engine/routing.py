@@ -15,7 +15,7 @@ from .definition import _dump
 from .reviews import item_basis, lookup_empty, requires_graph_review, review_contract, review_sources
 
 SKIP = "선택한 실행 경로 밖"
-OUTSIDE = "시험 범위 밖"
+OUTSIDE = "실행 범위 밖"
 NUMERIC = ("integer", "number")
 ORDER = ("gt", "gte", "lt", "lte")
 TEXT = ("contains", "notContains")
@@ -648,7 +648,7 @@ def allowed(snapshot, job_id):
 def check_active(snapshot, job_id):
     if "path" in snapshot or "trial_scope" in snapshot:
         if snapshot["condition_results"].get(job_id) is not True or not allowed(snapshot, job_id):
-            _fail("job_unavailable", "지금 실행할 수 있는 경로와 시험 범위를 확인하세요.")
+            _fail("job_unavailable", "현재 경로와 실행 범위를 확인하세요.")
 
 
 def check_idle(db, run_id, snapshot):
@@ -818,7 +818,7 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
         and set(scope) == ({"kind", "id", "connection_id"} if scope["kind"] == "api" else {"kind", "id"})
         and isinstance(scope.get("id"), str)
         and nodes.get(scope["id"], {}).get("type") == ("t" if scope["kind"] == "stage" else "j"),
-        "시험할 단계, 작업 또는 API 연결을 선택하세요.",
+        "실행할 단계, 작업 또는 API 연결을 선택하세요.",
     )
     stage = nodes[scope["id"]]
     single = scope["kind"] == "api"
@@ -833,7 +833,7 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
             (node.get("api_connections") or node.get("mode", "human") == "human")
             and node.get("result_block") != "change_request"
             and not node.get("api_binding"),
-            "단계·작업 시험은 조회 API와 담당자 확인에서 사용할 수 있습니다.",
+            "단계·작업 실행은 조회 API와 담당자 확인에서 사용할 수 있습니다.",
         )
         # A unit may not silently lose a comparison value from outside the
         # selected path. A single API read has no enclosing routing decision.
@@ -858,11 +858,11 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
             # never returned to the authoring layer or attached to a live run.
             chosen = scope["connection_id"]
             selected = next((link for link in node.get("api_connections", []) if link["id"] == chosen), None)
-            _check(isinstance(chosen, str) and selected, "이 작업에서 시험할 API를 선택하세요.")
+            _check(isinstance(chosen, str) and selected, "이 작업에서 실행할 API를 선택하세요.")
             op = service.api_catalog.resolve(db, selected["operation_id"], selected["version"], groups=groups)
             _check(
                 api_http.is_read(op) or attachments.analysis(op),
-                "조회 API만 시험할 수 있습니다.",
+                "조회 API만 실행할 수 있습니다.",
             )
             node.pop("context_input", None)
             node["api_connections"] = [selected]
@@ -912,7 +912,7 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
                     origin = (ref["job_id"], ref["connection_id"])
                     _check(
                         field["type"] in (*NUMERIC, "string", "boolean"),
-                        "반복할 입력이 목록 또는 개체입니다. 전체 절차에서 시험하세요.",
+                        "반복할 입력이 목록 또는 개체입니다. 전체 절차에서 실행하세요.",
                     )
                     if origin not in groups_of_rows:
                         groups_of_rows[origin] = {
@@ -982,7 +982,7 @@ def published_trial(snapshot, pick):
     ids = ordered_jobs(definition)
     _check(
         ids and pick == {"kind": "all", "key": ids[0]} and graph_execution(definition),
-        "게시된 절차를 처음부터 시험하세요.",
+        "전체 실행은 첫 작업부터 시작하세요.",
     )
     snapshot["graph_run"] = True
     start(snapshot)
@@ -999,7 +999,7 @@ def published_scope(service, db, groups, snapshot, pick, values):
     definition = snapshot["definition"]
     conditions = snapshot["condition_results"]
     nodes = definition["nodes"]
-    message = "게시된 단계, 작업 또는 API를 다시 선택하세요."
+    message = "단계, 작업 또는 API를 다시 선택하세요."
     _check(
         isinstance(pick, dict)
         and pick.get("kind") in ("api", "job", "stage")

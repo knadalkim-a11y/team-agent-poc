@@ -65,12 +65,12 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
   const [busy, setBusy] = useState(false),
     [issue, fail] = useState(''),
     [over, setOver] = useState(false)
-  const label = f.label || f.name || '점검표'
+  const label = f.label || f.name || '파일'
   const accepts = f.extensions || ['xlsx', 'csv', 'txt', 'log']
   const accept = f.original110 ? undefined : accepts.map((t) => '.' + t).join(',')
   const current = assets99(value)[0],
     valid = available99(current)
-  const example = accepts.includes('xlsx')
+  const example = !f.original110 && accepts.includes('xlsx')
   const id = useId()
   useEffect(
     () => () => {
@@ -206,10 +206,6 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
       )}
       {!valid && example && (
         <div className="sampleLinks99">
-          <button type="button" disabled={disabled || busy} onClick={() => load([template99()])}>
-            <Paperclip size={14} aria-hidden />
-            예시 엑셀 첨부
-          </button>
           <button
             type="button"
             disabled={disabled || busy}
@@ -226,7 +222,7 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
       {!compact && (
         <small className="safe99">
           {valid
-            ? '시험·수행 시 EES 서버에 전송합니다. 수행 파일은 해당 회차에 저장됩니다.'
+            ? '실행 시 EES 서버에 전송합니다. 수행 파일은 해당 회차에 저장됩니다.'
             : '첫 시트의 값을 읽습니다. 민감한 정보가 없는지 확인하세요.'}
         </small>
       )}
@@ -240,7 +236,6 @@ export function Field99({
   disabled,
   receiver = '',
   compact = false,
-  samples = true,
   withTitle = true,
 }) {
   const [touched, visit] = useState(false)
@@ -251,14 +246,6 @@ export function Field99({
   const issue = touched && entry ? validateValue(f, value) : ''
   const equipment = !file && /^(설비|장비)\s*(ID|번호)$/i.test(title)
   const chosen = f.enum?.length ? f.enum : f.options?.map((o) => o.id)
-  const cases = f.httpInput101
-    ? f.sampleSet101 || []
-    : [
-        ['EQ-0001', '정상'],
-        ['EQ-0007', '이상'],
-        ['EQ-EMPTY', '결과 없음'],
-        ['EQ-FAIL', '호출 실패'],
-      ].filter(([key]) => !chosen?.length || chosen.includes(key))
   return (
     <div
       className="inputUnit99"
@@ -320,23 +307,6 @@ export function Field99({
           {issue}
         </div>
       )}
-      {equipment && samples && !!cases.length && (
-        <div className="presets99" role="group" aria-label="설비 조회 예시">
-          <small>예시</small>
-          {cases.map(([v, title]) => (
-            <button
-              type="button"
-              key={v}
-              title={v}
-              aria-pressed={v === value}
-              disabled={disabled}
-              onClick={() => onChange(v)}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
@@ -354,12 +324,6 @@ export function CallInput99({ unit, call, compact = false }) {
           value={unit.prepared99[f.id]}
           compact={compact}
           onChange={(v) => unit.prepare99(f.id, v)}
-          samples={
-            call.api === 'state' ||
-            unit.p.byId
-              .get(call.jobKey)
-              ?.calls?.some((c) => c.l.id === call.api && c.op?.id === 'api-ees-v1-state')
-          }
         />
       ))}
     </div>

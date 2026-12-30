@@ -45,7 +45,7 @@ import { geometry100, placeLines100, vacancy } from './geometry100.js'
 const EMPTY = {}
 // A 34px hit area remains over 24 screen pixels down to this zoom.
 const DETAIL_ZOOM = 0.75
-const SHORT_FIT = 0.84
+const SHORT_FIT = 0.78
 const fitZoom = (box, bounds) =>
   Math.min(1, (box.clientWidth - 20) / bounds.w, (box.clientHeight - 18) / bounds.h)
 const speed = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200)
@@ -258,7 +258,7 @@ function Rail100({ zoom, home, fit, change, guidance, flipLayout }) {
         <GuideFooter />
       ) : trial ? (
         <span className="trialFoot80">
-          <Play size={13} /> {trial.summary || '시험 중'}
+          <Play size={13} /> {trial.summary || '실행 중'}
         </span>
       ) : (
         <>
@@ -266,7 +266,7 @@ function Rail100({ zoom, home, fit, change, guidance, flipLayout }) {
             <FileText size={15} />
             절차 정보
           </button>
-          {!trial && !!model?.count && <span className="previewCount81">시험 조회 {model.count}회</span>}
+          {!trial && !!model?.count && <span className="previewCount81">API 호출 {model.count}회</span>}
           {message ? (
             <span
               className={a?.dragging ? 'toast100 dragMsg100' : 'toast100'}
@@ -470,17 +470,18 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     if (box.current) box.current.locateTask100 = locate
   })
   const lastFocus = useRef(focus === p.steps[0]?.key ? focus : null)
-  const underway = publishedView?.unit?.busy
+  const runUnit = publishedView?.unit || flow.executionUnit
+  const underway = runUnit?.busy
   useEffect(() => {
     if (underway) hide([])
   }, [!!underway])
-  const key = publishedView?.unit?.activeKey || trial?.active
+  const key = runUnit?.activeKey || trial?.active
   useLayoutEffect(() => {
     if (!ready || !focus) return
     if (lastFocus.current === focus && !key) return
     const opening = lastFocus.current === null
     lastFocus.current = focus
-    if (key && publishedView?.unit?.followProgress?.current === false) return
+    if (key && runUnit?.followProgress?.current === false) return
     // A draft can open on the final step. Reveal it before paint, so a
     // queued pan cannot pull subsequent keyboard focus back to that step.
     if (opening) {
@@ -496,7 +497,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     const dims = canvasWidth + '-' + canvasHeight
     if (dims === panelSize.current) return
     panelSize.current = dims
-    if (!key || publishedView?.unit?.followProgress?.current === false || dragRef.current) return
+    if (!key || runUnit?.followProgress?.current === false || dragRef.current) return
     const tick = requestAnimationFrame(() => locate(key, true, false))
     return () => cancelAnimationFrame(tick)
   }, [ready, canvasWidth, canvasHeight, key])
@@ -532,7 +533,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
       place: (pos, except) => vacancy(view.current.rects, pos, except, 248),
     }
   function jump() {
-    if (publishedView?.unit) publishedView.unit.followProgress.current = true
+    if (runUnit) runUnit.followProgress.current = true
     locate(key || focus || p.steps[0]?.key)
   }
   const handleSizes = useCallback((changes) => {
@@ -1015,7 +1016,10 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
             connectionLineType={ConnectionLineType.SmoothStep}
             connectionLineStyle={{ stroke: 'var(--blue97)', strokeWidth: 2.2, strokeDasharray: '5 4' }}
             onMoveStart={(ev) => {
-              if (ev) intention.current = 'manual'
+              if (ev) {
+                intention.current = 'manual'
+                if (underway) runUnit.followProgress.current = false
+              }
             }}
             onMoveEnd={(ev, v) => {
               displayZoom(v.zoom)

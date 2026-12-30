@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { blank, outline, appendNode } from '../src/domain/graph/actions.js'
 import {
   project,
+  previewPath,
+  pathTo,
   decide,
   stepsOut,
   compare,
@@ -719,4 +721,33 @@ test('CSV delimiters ignore quoted punctuation and match the workbook service', 
       ],
     )
   }
+})
+
+test('The visual preview follows edges only, including merged failures and nested choices', () => {
+  const { d, a, b, c, h } = setup()
+  b.route = {
+    mode: 'branch',
+    connection_id: 'second',
+    empty: h.id,
+    fail: h.id,
+    otherwise: h.id,
+    rules: [rule('code', 'eq', 'E104', c.id)],
+  }
+  c.route = { mode: 'next', connection_id: 'third', next: h.id, empty: h.id, fail: h.id }
+  const p = project(outline(d), catalog)
+  const before = structuredClone(d)
+  const full = previewPath(p, pathTo(p, c.id))
+  assert.deepEqual(full.order, [a.id, b.id, c.id, h.id])
+  assert.equal(Object.hasOwn(full.jobs[a.id], 'calls'), false)
+  assert.deepEqual(previewPath(p, { [a.id]: 'match0', [b.id]: 'other' }).order, [a.id, b.id, h.id])
+  for (const outcome of ['empty', 'fail']) {
+    const path = previewPath(p, { [a.id]: outcome })
+    assert.deepEqual(path.order, [a.id, h.id])
+    assert.equal(path.jobs[a.id].key, outcome)
+  }
+  assert.deepEqual(previewPath(p, { [a.id]: 'other' }).order, [a.id])
+  assert.equal(pathTo(p, 'gone'), null)
+  assert.equal(pathTo({ steps: [] }, 'gone'), null)
+  assert.deepEqual(previewPath({ steps: [] }).order, [])
+  assert.deepEqual(d, before)
 })

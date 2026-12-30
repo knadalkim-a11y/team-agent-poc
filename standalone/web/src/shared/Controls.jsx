@@ -1,5 +1,5 @@
 import { Theme } from './Theme.jsx'
-import { Search, ShieldCheck, UserRound, History } from 'lucide-react'
+import { Search, ShieldCheck, UserRound } from 'lucide-react'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { Braces, ChevronDown, Workflow, Pencil, X } from 'lucide-react'
 import { useWork } from './WorkspaceUI.jsx'
@@ -162,7 +162,7 @@ export function Editable({
 
 // Keep the editor and the full-page API workbench in different focus scopes.
 // Returning from registration never unmounts the procedure under construction.
-export function Surface({ title, api = false, back, register, status, history, headerScope, children }) {
+export function Surface({ title, api = false, back, register, status, headerScope, children }) {
   const { WorkspaceLinks } = useWork() || {}
   const ref = useRef()
   useLayoutEffect(() => {
@@ -209,12 +209,6 @@ export function Surface({ title, api = false, back, register, status, history, h
                 </button>
               )}
             </>
-          )}
-          {history && (
-            <button type="button" className="trialHistory78" onClick={history} aria-label="시험 기록">
-              <History />
-              <span>시험 기록</span>
-            </button>
           )}
         </nav>
         {headerScope}

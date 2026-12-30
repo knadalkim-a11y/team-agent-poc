@@ -158,25 +158,25 @@ export function plan(jobs, ops, records) {
 }
 
 export function trialPlan(op, link, trial, lookup, remaining = 100, existing = false) {
-  if (!readMethod(op)) throw Error('조회 API만 시험 조회할 수 있습니다.')
+  if (!readMethod(op)) throw Error('조회 API만 호출할 수 있습니다.')
   const inputs = {}
   for (const p of op.inputs) {
     const v = link.inputs[p.name]
     if (!v && p.required) throw Error((p.label || p.name) + ' 값을 설정하세요.')
     if (!v) continue
     if (v.table || (p.in === 'file' && !op.fileMode99 && !v.input))
-      throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
+      throw Error('작업 설정을 적용한 후 실행할 때 파일을 선택하세요.')
     if (v.input) {
       if (p.in === 'file' && !trial[p.name]?.length) throw Error('파일을 첨부하세요.')
       if (!sendsNull(p, trial[p.name]) && (trial[p.name] == null || trial[p.name] === '')) {
         if (!p.required) continue
-        throw Error(p.label + ' 시험값을 입력하세요.')
+        throw Error((p.label || p.name) + ' 값을 입력하세요.')
       }
       inputs[p.name] = { constant: trial[p.name] }
     } else if (v.result) {
       const data = lookup(v.result)
       if (!data) {
-        const issue = Error('입력값을 제공하는 API를 먼저 시험 조회하세요.')
+        const issue = Error('입력값을 제공하는 API를 먼저 호출하세요.')
         issue.waitingFor = v.result
         throw issue
       }
