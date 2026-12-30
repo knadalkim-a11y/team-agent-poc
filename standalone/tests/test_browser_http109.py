@@ -302,6 +302,7 @@ def test_response_list_selection_in_inspector_is_saved_without_another_call(app,
     expect(panel).to_contain_text("결과 위치")
     expect(page.get_by_role("region", name="호출 결과", exact=True)).to_have_count(0)
     expect_save_in_view(page, "도구로 저장")
+    screenshot(page, "save-after-trial114")
     page.set_viewport_size({"width": 1440, "height": 1130})
     page.locator(".direct109").evaluate("el => {el.scrollTop=0}")
     screenshot(page, "inspector-response109")

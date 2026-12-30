@@ -280,7 +280,17 @@ function ContractTable({ rows, response, change, files, disabled, hint }) {
   )
 }
 
-export default function Registry114({ draft, info, result, update, attach, title, busy, bodyMode }) {
+export default function Registry114({
+  draft,
+  info,
+  result,
+  update,
+  attach,
+  renameResponse,
+  title,
+  busy,
+  bodyMode,
+}) {
   const [error, warn] = useState('')
   let request = []
   let invalid = ''
@@ -301,7 +311,8 @@ export default function Registry114({ draft, info, result, update, attach, title
         (patch.remove || 'array' in patch || 'fileObject' in patch || 'type' in patch)
       )
         attach(undefined)
-      update(data)
+      if (out && row && Object.keys(patch).length === 1 && 'label' in patch) renameResponse(data)
+      else update(data)
       warn('')
     } catch (e) {
       warn(e.message)
