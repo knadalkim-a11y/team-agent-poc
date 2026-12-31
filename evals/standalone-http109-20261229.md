@@ -365,6 +365,7 @@ Linux·Python 3.11에서 `standalone/` 기준 `python -B -m pytest -q --tb=short
 - 일반 JSON 요청으로 기존 문자열과 같은 위치에서 파일만 받은 경우 표시 이름을 보존하고 도구 판을 갱신한다. 다른 기존 열이 사라지는 경우 저장을 차단한다. CSV를 해제하고 사용자가 다시 시험하면 해제 상태를 유지해야 한다. 재선택·미리보기·저장으로 외부 API를 재호출하지 않는다.
 - `node --test tests/receiveFiles113.test.mjs tests/registry114.test.mjs tests/sendFiles113.test.mjs`에서 배열 경로 중복, 명세와 표시 이름 우선, 문자열과 파일 중복 방지, 같은 편집에서의 해제와 12개 한도를 확인한다.
 - 보호 문서 송신은 합성 바이트로 확인하며 사내 수신 서버의 자동 복호화는 검증 범위에 포함하지 않는다.
+- 후속 확인에서 `8e52f48183c4` 배포본의 해제 버튼이 390px 접근성 검사에서 `label-content-name-mismatch`로 실패했다. 버튼의 표시 문구를 접근 가능한 이름으로 그대로 사용하고 390px와 1440px의 수신 상태를 접근성 검사에 추가했다.
 
 <a id="team-registration"></a>
 

@@ -6,7 +6,7 @@ import json
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import CHROME, button, inspect, space
+from .test_browser import CHROME, button, inspect, screenshot, space
 from .test_browser import app as app
 from .test_browser_cards114 import connect
 from .test_browser_composer109 import _upload_from_yaml
@@ -116,6 +116,8 @@ def test_undeclared_response_keeps_opt_out_across_retries_and_can_be_reenabled(a
     assert encoded not in page.content()
     for width in (1440, 390):
         page.set_viewport_size({"width": width, "height": 940})
+        enabled.scroll_into_view_if_needed()
+        screenshot(page, f"receive-file-selected-{width}")
         assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     button(page, "data.csv 미리보기")
     expect(page.get_by_role("dialog", name="파일 미리보기")).to_contain_text("AX1")
