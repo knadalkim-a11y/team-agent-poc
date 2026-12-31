@@ -344,7 +344,11 @@ export function changeResponse114(rows, row, patch) {
 }
 
 export function registeredFields114(draft, result) {
-  if (draft.contract114) return draft.output114.map(({ itemType, ...field }) => field)
+  // A trial may upgrade a plain OpenAPI string to a file. Save only the visible output.
+  if (draft.contract114)
+    return responseRows114(draft, result)
+      .filter((row) => !row.file)
+      .map(({ input: { itemType, ...field } }) => field)
   return result.op.fields.map((field) => {
     const old = draft.output114.find((f) => f.path === field.path)
     if (!old) return field
