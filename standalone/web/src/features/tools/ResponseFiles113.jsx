@@ -107,7 +107,11 @@ export function ResponseFiles113({ rules = [], configured = [], files, received,
             <div className="ruleHead113">
               <ArrowDownToLine size={17} aria-hidden />
               <strong>
-                {enabled ? '파일로 받기' : detected ? '파일이 감지되었습니다' : '파일로 받기'}
+                {detected
+                  ? enabled
+                    ? '자동 감지 · 파일로 받기'
+                    : '파일이 감지되었습니다'
+                  : '파일로 받기'}
               </strong>
               <small>{items.length > 1 ? items.length + '개' : null}</small>
               <button
@@ -121,13 +125,14 @@ export function ResponseFiles113({ rules = [], configured = [], files, received,
                 {enabled ? (
                   <>
                     <Check size={14} />
-                    설정됨
+                    설정됨 · 해제
                   </>
                 ) : (
                   <>파일로 받기</>
                 )}
               </button>
             </div>
+            {!enabled && rules.length >= 12 && <p>파일을 추가하려면 기존 12개 중 하나를 해제하세요.</p>}
             {found ? (
               items.map((file, i) => <Attachment file={file} key={i} open={open} />)
             ) : received ? (

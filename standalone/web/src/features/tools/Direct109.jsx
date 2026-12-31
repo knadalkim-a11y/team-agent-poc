@@ -30,7 +30,7 @@ import {
 import { AuthDialog109, ServiceAuth109 } from './Auth109.jsx'
 import { ImportDialog } from './Import109.jsx'
 import Inspector109 from './Inspector109.jsx'
-import { ruleKey, setResponseRule } from './responseFiles113.js'
+import { editFileChoices, fileOnlyMapping, receiveFiles113, setResponseRule } from './responseFiles113.js'
 import RunPreview109 from './RunPreview109.jsx'
 import { Select109, useRoutes109 } from './Token109.jsx'
 import RequestBody109 from './RequestBody109.jsx'
@@ -412,11 +412,10 @@ export default function Direct109(props) {
     (['DELETE', 'PUT', 'PATCH'].includes(draft.method) || (post && !(route ? route.read : draft.read)))
   const canSave =
     result &&
-    !result.unmapped &&
     (result.preview || !result.groups.length || result.fields.length > 0) &&
-    (!receivedFiles.length ||
-      result.fields.length > 0 ||
-      receivedFiles.some(({ rule }) => draft.responseFiles?.some((r) => ruleKey(rule) === ruleKey(r))))
+    (receivedFiles.length && !result.fields.length
+      ? fileOnlyMapping(receivedFiles, draft.responseFiles, current?.fields)
+      : !result.unmapped)
   const err = issue?.message || request.error
   const problem = useRef(null)
   useLayoutEffect(() => {
@@ -457,6 +456,7 @@ export default function Direct109(props) {
       ('method' in change && change.method !== draft.method) ||
       ('raw' in change && change.raw.split('?')[0] !== draft.raw.split('?')[0])
     ) {
+      change = { skippedFiles: [], ...change }
       if (!draft.contract114 || change.method === 'HEAD')
         change = { responseFiles: [], offeredFiles: [], ...change }
       if (change.method === 'HEAD') change = { output114: [], contract114: false, ...change }
@@ -471,7 +471,7 @@ export default function Direct109(props) {
     ) {
       attach(undefined)
     }
-    set((d) => ({ ...d, ...change }))
+    set((d) => editFileChoices(d, change))
     locks.dirty = true
     show(null)
     editName(false)
@@ -482,11 +482,12 @@ export default function Direct109(props) {
     const responseFiles = setResponseRule(draft.responseFiles, rule, checked)
     if (responseFiles.length > 12) return
     locks.dirty = true
-    set((d) => ({
-      ...d,
-      offeredFiles: d.offeredFiles?.length ? d.offeredFiles : d.responseFiles,
-      responseFiles,
-    }))
+    set((d) =>
+      editFileChoices(d, {
+        offeredFiles: d.offeredFiles?.length ? d.offeredFiles : d.responseFiles,
+        responseFiles,
+      }),
+    )
   }
   function changeURL(text, key, clear = false) {
     const { raw, method } = splitPrefix108(text)
@@ -536,7 +537,7 @@ export default function Direct109(props) {
 
     manage(false)
     reset((i) => i + 1)
-    update({ responseFiles: [], offeredFiles: [], ...next })
+    update({ responseFiles: [], offeredFiles: [], skippedFiles: [], ...next })
     locks.dirty = false
   }
   function secureHeader(key) {
@@ -607,11 +608,13 @@ export default function Direct109(props) {
       try {
         const got = await execute109(draft, editing, route, legacy, bridge, catalog, file)
         const files = got.inspection?.files || []
-        setReceivedFiles(files)
-        if (files.length) {
+        if (files.length && !got.preview) {
+          const { received, responseFiles } = receiveFiles113(draft, files)
+          setReceivedFiles(received)
+          set((d) => ({ ...d, responseFiles }))
           got.inspection = { ...got.inspection }
           delete got.inspection.files
-          if (!got.fields.length && !current?.fields?.length) {
+          if (!got.fields.length && fileOnlyMapping(received, responseFiles, current?.fields)) {
             got.emptyMessage = ''
             got.unmapped = false
           }
@@ -706,7 +709,7 @@ export default function Direct109(props) {
   function replaceDraft(next) {
     reset((i) => i + 1)
     attach(undefined)
-    update({ responseFiles: [], offeredFiles: next.responseFiles || [], ...next })
+    update({ responseFiles: [], offeredFiles: next.responseFiles || [], skippedFiles: [], ...next })
     openImport(null)
     name(next.importedName114 || '')
   }

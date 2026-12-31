@@ -22,6 +22,8 @@
 
 ## 진행 중인 화면 일
 
+[도구 등록](../standalone/README.md#files-113)에서 시험으로 수신한 파일을 기본으로 선택한다. [로컬 시험](../evals/standalone-http109-20261229.md#files-113)과 별도로 사내 도구를 새로 저장하고 해당 판을 연결했을 때 엑셀 산출물이 보이는지 확인한다.
+
 [114-10 작업 카드](../standalone/README.md#cards-114)의 게시본에서 응답 항목과 복원 파일이 따로 표시되던 문제를 고쳤다. [합성 파일 대조](../evals/standalone-cards114.md#visual-114)와 별도로 갱신 후 사내 게시본의 최근 결과에서 확인한다.
 
 [통합 시안과 구현 범위](mockups/ees-work/unified-20261216/README.md)를 구분한다. [파일 입출력](../standalone/README.md#files-113), [공통 결과 패널](../standalone/README.md#exchange-111), [실행 중인 절차 열기](../standalone/README.md#resume-procedure)는 현재 앱에서 확인할 수 있다. 새 업무 절차는 [114-10 작업 카드](../standalone/README.md#cards-114)에서 시작한다. [합성 검증](../evals/standalone-cards114.md)과 사내 적용을 구분한다.

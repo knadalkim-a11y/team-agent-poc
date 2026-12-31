@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 · 시험 호출에서 받은 파일 자동 선택
+
+[도구 등록](standalone/README.md#files-113)에서 시험에 성공하면 감지한 파일을 기본으로 선택한다. 필요 없는 파일만 해제하고 도구를 저장하면 새 작업에 파일 산출물이 표시된다. [검증](evals/standalone-http109-20261229.md#files-113)
+
 ## 2026-12-31 · 게시본 응답 파일과 미리보기
 
 [게시본 데이터 흐름](standalone/README.md#cards-114)과 작업 상세에서 응답 항목과 수신 파일을 한 산출물로 표시한다. 게시본과 도구 시험에서 엑셀·CSV를 열 때도 초안과 같은 표를 쓴다. [검증](evals/standalone-cards114.md#visual-114)

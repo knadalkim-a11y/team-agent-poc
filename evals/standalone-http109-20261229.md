@@ -357,6 +357,15 @@ Linux·Python 3.11에서 `standalone/` 기준 `python -B -m pytest -q --tb=short
 
 사내 API와 사내 배포본은 확인하지 않았다. 업무 절차에서 실행별 파일을 보관하고 다음 작업으로 넘기는 동작은 [후속 시안](../docs/mockups/ees-work/unified-20261216/README.md#workspace-files-113)에만 있다.
 
+### 2026-12-31 · 시험에서 감지한 파일 자동 선택
+
+`482fb6cd607f` 기준으로 [수신 규칙](../standalone/web/tests/receiveFiles113.test.mjs)과 [브라우저 시나리오](../standalone/tests/test_browser_receive113.py)를 갱신했다. 앞선 S109-24의 수동 선택 절차는 이 변경 전의 검증 기록이다.
+
+- Linux에서 `npm run build` 후 Chromium과 루프백 서버로 확인한다. 응답 명세가 없거나 일반 문자열을 사용해도 시험 전송에서 복원한 XLSX가 기본 선택되고 저장 뒤 새 작업에 파일 칸이 한 개 나타나야 한다. 실제 파일 이름과 내용은 도구 판에 남지 않아야 한다.
+- 일반 JSON 요청으로 기존 문자열과 같은 위치에서 파일만 받은 경우 표시 이름을 보존하고 도구 판을 갱신한다. 다른 기존 열이 사라지는 경우 저장을 차단한다. CSV를 해제하고 사용자가 다시 시험하면 해제 상태를 유지해야 한다. 재선택·미리보기·저장으로 외부 API를 재호출하지 않는다.
+- `node --test tests/receiveFiles113.test.mjs tests/registry114.test.mjs tests/sendFiles113.test.mjs`에서 배열 경로 중복, 명세와 표시 이름 우선, 문자열과 파일 중복 방지, 같은 편집에서의 해제와 12개 한도를 확인한다.
+- 보호 문서 송신은 합성 바이트로 확인하며 사내 수신 서버의 자동 복호화는 검증 범위에 포함하지 않는다.
+
 <a id="team-registration"></a>
 
 ## S109-25 · 팀 서버에 다른 PC로 접속할 때의 등록 기준

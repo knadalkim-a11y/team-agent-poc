@@ -6,16 +6,102 @@ import json
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import CHROME, button, inspect
+from .test_browser import CHROME, button, inspect, space
 from .test_browser import app as app
+from .test_browser_cards114 import connect
 from .test_browser_composer109 import _upload_from_yaml
+from .test_browser_flow import review_book
+from .test_browser_http109 import open_legacy_http, save_and_reopen_legacy_http
 from .test_file_probe109 import receiver as receiver
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
 PARAMS = "{type: string, description: JSON 문자열, example: '{}'}"
 
 
-def test_undeclared_response_can_be_confirmed_and_saved_without_a_replay(app, receiver):
+@pytest.mark.parametrize(
+    "response",
+    [
+        "{description: 완료}",
+        "{description: 완료, content: {application/json: {schema: {type: object, properties: "
+        "{result: {type: object, properties: {fileName: {type: string}, fileData: {type: string}}}}}}}}",
+    ],
+    ids=["no-schema", "plain-string"],
+)
+def test_undeclared_workbook_is_saved_as_a_workflow_output_without_opt_in(app, receiver, response):
+    encoded = base64.b64encode(review_book()["buffer"]).decode()
+    receiver.response_body = json.dumps({"result": {"fileName": "summary.xlsx", "fileData": encoded}}).encode()
+    page = _upload_from_yaml(app, receiver, PARAMS, response)
+    panel = page.locator(".inspector109 .recv113")
+    expect(panel).to_have_count(0)
+    button(page, "파일 시험 전송")
+    expect(panel).to_contain_text("summary.xlsx")
+    expect(panel.get_by_role("button", name="파일 받기 해제", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    assert encoded not in page.content()
+
+    name = "엑셀 자동 감지"
+    button(page, "도구로 저장")
+    page.get_by_label("도구 이름", exact=True).fill(name)
+    button(page, "저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text(name)
+    saved = next(t for t in inspect(page, "catalog")["api_catalog"]["apis"] if t["name"] == name)
+    assert saved["response_files"] == [
+        dict(
+            kind="base64",
+            path=["result", "fileData"],
+            name_path=["result", "fileName"],
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            required=False,
+        )
+    ]
+    assert saved["file_outputs"][0]["path"] == "@file/0"
+    assert "summary.xlsx" not in str(saved) and encoded not in str(saved)
+
+    space(page, "guide")
+    button(page, "절차 등록")
+    page.locator(".start114").get_by_label("절차 이름", exact=True).fill("엑셀 확인")
+    button(page, "첫 작업 추가")
+    card = page.locator(".task114")
+    connect(page, card, name)
+    output = card.locator('[data-output="@file/0"]')
+    expect(output).to_contain_text("result")
+    expect(output).to_contain_text("Base64")
+    expect(card.locator('[data-output="result.fileData"]')).to_have_count(0)
+    expect(card).not_to_contain_text("summary.xlsx")
+    assert len(receiver.hits) == 1
+
+
+def test_regular_trial_upgrades_the_only_string_output_to_a_file_without_replay(app, receiver):
+    page, server = app
+    original = open_legacy_http(
+        page,
+        server,
+        "POST",
+        receiver.url,
+        name="기존 보고서 조회",
+        purpose="설비별 보고서를 조회합니다.",
+        read_only_post=True,
+        inputs=[
+            {"name": "deviceIds", "wire_name": "params.ids", "label": "설비 번호", "in": "body", "required": True}
+        ],
+        fields=[{"path": "result", "type": "string", "label": "점검 보고서"}],
+    )
+    encoded = base64.b64encode(b"%PDF-1.4\nexample\n%%EOF").decode()
+    receiver.response_body = json.dumps({"result": encoded}).encode()
+    page.get_by_label("요청 본문 JSON", exact=True).fill('{"params":{"ids":"EQ-104"}}')
+    button(page, "시험 호출")
+    expect(page.locator(".inspector109 .recv113")).to_contain_text("download.pdf")
+    assert len(receiver.hits) == 1 and receiver.hits[0][-2] == "application/json"
+    saved = save_and_reopen_legacy_http(page, original)
+    assert not saved["fields"]
+    (rule,) = saved["response_files"]
+    assert rule["path"] == ["result"] and rule["kind"] == "base64" and rule["media_type"] == "application/pdf"
+    assert saved["file_outputs"][0]["label"] == "점검 보고서"
+    assert encoded not in str(saved) and len(receiver.hits) == 1
+
+
+def test_undeclared_response_keeps_opt_out_across_retries_and_can_be_reenabled(app, receiver):
     csv = "설비,생산량\nAX1,250\n".encode()
     encoded = base64.b64encode(csv).decode()
     receiver.response_body = json.dumps({"status": "OK", "fileName": "data.csv", "fileData": encoded}).encode()
@@ -23,7 +109,9 @@ def test_undeclared_response_can_be_confirmed_and_saved_without_a_replay(app, re
     panel = page.locator(".inspector109")
     expect(panel.locator(".recv113")).to_have_count(0)
     button(page, "파일 시험 전송")
-    expect(panel).to_contain_text("파일이 감지되었습니다")
+    enabled = panel.get_by_role("button", name="파일 받기 해제", exact=True)
+    disabled = panel.get_by_role("button", name="파일로 받기", exact=True)
+    expect(enabled).to_have_attribute("aria-pressed", "true")
     expect(panel).to_contain_text("data.csv")
     assert encoded not in page.content()
     for width in (1440, 390):
@@ -35,17 +123,27 @@ def test_undeclared_response_can_be_confirmed_and_saved_without_a_replay(app, re
     with page.expect_download() as download:
         button(page, "data.csv 다운로드")
     assert download.value.path().read_bytes() == csv
-    button(page, "파일로 받기", ".recv113")
-    expect(panel.locator(".active113")).to_have_text("설정됨")
+    enabled.click()
+    expect(disabled).to_have_attribute("aria-pressed", "false")
+    assert len(receiver.hits) == 1
+
+    page.set_viewport_size({"width": 1440, "height": 940})
+    receiver.response_body = json.dumps({"status": "OK", "fileName": "updated.csv", "fileData": encoded}).encode()
+    button(page, "파일 시험 전송")
+    expect(panel).to_contain_text("updated.csv")
+    expect(disabled).to_have_attribute("aria-pressed", "false")
+    assert len(receiver.hits) == 2
+    disabled.click()
+    expect(enabled).to_have_attribute("aria-pressed", "true")
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("CSV 파일 받기")
     button(page, "저장", ".save108")
     expect(page.locator(".saved108")).to_contain_text("CSV 파일 받기")
     saved = next(t for t in inspect(page, "catalog")["api_catalog"]["apis"] if t["name"] == "CSV 파일 받기")
     assert saved["response_files"] == [
-        dict(kind="base64", path=["fileData"], name_path=["fileName"], media_type="text/csv")
+        dict(kind="base64", path=["fileData"], name_path=["fileName"], media_type="text/csv", required=False)
     ]
-    assert encoded not in str(saved) and len(receiver.hits) == 1
+    assert encoded not in str(saved) and len(receiver.hits) == 2
 
 
 def test_declared_binary_only_upload_tool_is_ready_to_save(app, receiver):
@@ -70,7 +168,6 @@ def test_declared_binary_only_upload_tool_is_ready_to_save(app, receiver):
 
 
 def test_json_file_request_receives_workbook_and_reopens_without_originals(app, receiver):
-    from .test_browser_flow import review_book
     from .test_browser_http109 import expect_http_tool_editor
 
     workbook = review_book()
