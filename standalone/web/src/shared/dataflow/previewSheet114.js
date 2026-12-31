@@ -1,4 +1,4 @@
-import { letter } from '../../shared/files.js'
+import { letter } from '../files.js'
 
 const label = (s) => String(s ?? '').replace(/\s/g, '')
 const single = (row) => row?.[0] && !row.slice(1).some(Boolean)

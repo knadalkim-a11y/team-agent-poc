@@ -15,8 +15,7 @@
     border-top: var(--panel109);
   }
   & .ruleHead113,
-  & .fileLine113,
-  & .sheetTabs113 {
+  & .fileLine113 {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -30,8 +29,7 @@
     color: var(--accent);
   }
   & .ruleHead113 button,
-  & .fileLine113 button,
-  & .sheetTabs113 button {
+  & .fileLine113 button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -108,8 +106,7 @@
     padding: 11px 16px;
     font-size: 0.84rem;
   }
-  & .fileLine113 button:hover,
-  & .sheetTabs113 button[aria-pressed='true'] {
+  & .fileLine113 button:hover {
     border-color: var(--accent);
   }
   & .preview113 {
@@ -130,34 +127,5 @@
     overflow: auto;
     max-height: 52dvh;
     white-space: pre-wrap;
-  }
-  & .sheetTabs113 {
-    overflow: auto;
-  }
-  & .sheetTabs113 button {
-    white-space: nowrap;
-    flex: none;
-  }
-  & .sheetTable113 {
-    overflow: auto;
-    max-height: 48dvh;
-  }
-  & .sheetTable113 table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.87rem;
-  }
-  & .sheetTable113 :is(th, td) {
-    border: var(--panel109);
-    padding: 8px;
-    white-space: nowrap;
-    max-width: 400px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  & .sheetTable113 th,
-  & .sheetTable113 tr:first-child td {
-    background: color-mix(in srgb, var(--accent) 7%, var(--paper));
-    font-weight: 600;
   }
 }

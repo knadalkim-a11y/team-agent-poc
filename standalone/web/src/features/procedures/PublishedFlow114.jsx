@@ -16,7 +16,7 @@ import {
   PanelLeft,
   Workflow,
 } from 'lucide-react'
-import { ReceivedFiles114 } from '../../shared/dataflow/ReceivedFiles114.jsx'
+import { ReceivedOutput114 } from '../../shared/dataflow/ReceivedFiles114.jsx'
 import './publishedFlow114.css'
 
 export function PublishedTabs114({ data, show, ctx }) {
@@ -128,40 +128,47 @@ function CallPorts({ call, unit, reader, disabled }) {
       </div>
       <div className="publishedOutputs114">
         <div className="labels114">산출물 {inspectButton('response')}</div>
-        {call.ports.map((field) => (
-          <div
-            key={field.key}
-            className="publishedOutput114"
-            data-file={field.file || undefined}
-            data-output={field.key}
-          >
-            {field.file ? <FileText size={15} /> : <Braces size={15} />}
-            <span>
-              <strong>{field.label}</strong>
-              <small>
-                {[
-                  field.value || (field.type !== 'array' ? field.type : ''),
-                  field.array && (field.received?.length ? field.received.length + '개' : '배열'),
-                  field.base64 && (field.received?.length || field.value ? 'Base64 복원' : 'Base64'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </small>
-            </span>
-            {!reader && !field.file && call.actual && (
-              <button
-                type="button"
-                aria-label={field.label + ' 결과 보기'}
-                disabled={disabled}
-                onClick={(e) => inspect(e, { side: 'response', field: field.key })}
-              >
-                <Eye size={15} />
-              </button>
-            )}
-          </div>
-        ))}
+        {call.ports.map((field) =>
+          !reader && field.received?.length ? (
+            <ReceivedOutput114
+              key={field.key + ':' + call.actual.attempt}
+              field={field}
+              run={unit.display.run}
+            />
+          ) : (
+            <div
+              key={field.key}
+              className="publishedOutput114"
+              data-file={field.file || undefined}
+              data-output={field.key}
+            >
+              {field.file ? <FileText size={15} /> : <Braces size={15} />}
+              <span>
+                <strong>{field.label}</strong>
+                <small>
+                  {[
+                    field.value || (field.type !== 'array' ? field.type : ''),
+                    field.array && '배열',
+                    field.base64 && (field.value ? 'Base64 복원' : 'Base64'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              </span>
+              {!reader && !field.file && call.actual && (
+                <button
+                  type="button"
+                  aria-label={field.label + ' 결과 보기'}
+                  disabled={disabled}
+                  onClick={(e) => inspect(e, { side: 'response', field: field.key })}
+                >
+                  <Eye size={15} />
+                </button>
+              )}
+            </div>
+          ),
+        )}
         {!call.ports.length && <small>산출물 없음</small>}
-        {!reader && <ReceivedFiles114 unit={unit} call={call} />}
       </div>
     </div>
   )

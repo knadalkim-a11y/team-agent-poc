@@ -157,6 +157,7 @@ const themed = [
   '/shared/exchange/json.css',
   '/app/overrides.css',
   '/shared/dataflow/progress.css',
+  '/shared/dataflow/theme114.css',
   '/features/procedures/layout.css',
   '/features/simulation/playback.css',
 ]

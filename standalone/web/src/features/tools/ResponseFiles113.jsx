@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowDownToLine, Check, Download, Eye, FileSpreadsheet, FileText, Paperclip } from 'lucide-react'
-import { decodeFile, download, ext, openTable, sizeLabel } from '../../shared/files.js'
+import { decodeFile, download, ext, sizeLabel } from '../../shared/files.js'
+import { SheetFilePreview114, isSheet114 } from '../../shared/dataflow/SheetFilePreview114.jsx'
 import { Modal } from './PreviewControls109.jsx'
 import { fileKind, pathLabel, ruleKey } from './responseFiles113.js'
 import './responseFiles113.css'
@@ -9,60 +10,34 @@ function downloadFile(file) {
   download(file.name, new Blob([decodeFile(file.base64)], { type: 'application/octet-stream' }))
 }
 
-function SheetPreview({ file }) {
-  const [sheet, setSheet] = useState(0)
-  const [data, setData] = useState(null)
-  useEffect(() => {
-    let active = true
-    const original = new File([decodeFile(file.base64)], file.name)
-    openTable(original, { preview: true })
-      .then(({ sheets }) => {
-        if (active) setData(sheets)
-      })
-      .catch(() => {
-        if (active) setData([])
-      })
-    return () => {
-      active = false
-    }
-  }, [file])
-  if (!data) return <p>시트를 읽고 있습니다.</p>
-  if (!data.length) return <p>미리보기를 만들 수 없습니다. 다운로드한 파일에서 내용을 확인하세요.</p>
-  const rows = data[sheet].rows
-  return (
-    <>
-      <div className="sheetTabs113">
-        {data.map((s, i) => (
-          <button type="button" key={i} aria-pressed={sheet === i} onClick={() => setSheet(i)}>
-            {s.name}
-          </button>
-        ))}
-      </div>
-      <div className="sheetTable113" tabIndex={0}>
-        <table aria-label={data[sheet].name}>
-          <tbody>
-            {rows.slice(0, 100).map((row, i) => (
-              <tr key={i}>
-                <th scope="row">{i + 1}</th>
-                {row.slice(0, 30).map((v, j) => (
-                  <td key={j}>{String(v ?? '').slice(0, 500)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <small>{ext(file.name) === 'xlsx' && '처음 8개 시트에서 '}앞 100행과 30열까지 표시합니다.</small>
-    </>
-  )
-}
-
-const isSheet = (file) => ['xlsx', 'csv'].includes(ext(file.name))
 const isImage = (file) => /^image\/(png|gif|jpeg|webp)$/.test(file.media_type)
 export const canView = (file) =>
-  isSheet(file) || isImage(file) || ['txt', 'log', 'json'].includes(ext(file.name))
+  isSheet114(file) || isImage(file) || ['txt', 'log', 'json'].includes(ext(file.name))
 
-export function Preview({ file, close }) {
+export function Preview({ file, close, sourceLabel, base64 = file.rule?.kind === 'base64' }) {
+  const [metadata, showMetadata] = useState(false)
+  if (isSheet114(file)) {
+    const { name, size, media_type } = file
+    return (
+      <Modal title="파일 미리보기" close={close}>
+        <div className="sheetPreview114">
+          <div className="switch114">
+            <button type="button" aria-pressed={!metadata} onClick={() => showMetadata(false)}>
+              미리보기
+            </button>
+            <button type="button" aria-pressed={metadata} onClick={() => showMetadata(true)}>
+              파일 정보 JSON
+            </button>
+          </div>
+          {metadata ? (
+            <pre>{JSON.stringify({ name, size, media_type, base64: !!base64 }, null, 2)}</pre>
+          ) : (
+            <SheetFilePreview114 file={file} sourceLabel={sourceLabel} base64={base64} />
+          )}
+        </div>
+      </Modal>
+    )
+  }
   return (
     <Modal title="파일 미리보기" close={close}>
       <div className="preview113">
@@ -72,9 +47,7 @@ export function Preview({ file, close }) {
             <Download size={15} /> 다운로드
           </button>
         </div>
-        {isSheet(file) ? (
-          <SheetPreview file={file} />
-        ) : isImage(file) ? (
+        {isImage(file) ? (
           <img src={'data:' + file.media_type + ';base64,' + file.base64} alt={file.name} />
         ) : (
           <pre>{new TextDecoder().decode(decodeFile(file.base64.slice(0, 64000)))}</pre>
@@ -84,7 +57,7 @@ export function Preview({ file, close }) {
   )
 }
 function Attachment({ file, open }) {
-  const Icon = isSheet(file) ? FileSpreadsheet : FileText
+  const Icon = isSheet114(file) ? FileSpreadsheet : FileText
   return (
     <div className="fileLine113">
       <Icon size={21} aria-hidden />

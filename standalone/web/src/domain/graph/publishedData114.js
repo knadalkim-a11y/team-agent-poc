@@ -1,11 +1,32 @@
 import { fileFormats, httpFileInputs, httpFileOutputs } from '../connections/fileInputs.js'
 
+// A historical call may outlive its run selection. Never resolve a file by
+// filename or array position across fields, attempts, or runs.
+export function currentFiles114(call, run) {
+  const source = call.actual
+  if (
+    !call.open ||
+    !source?.files ||
+    !run?.id ||
+    !source.attempt ||
+    run.jobs?.[call.jobKey]?.current_attempt !== source.attempt
+  )
+    return {}
+  return Object.fromEntries(
+    Object.entries(source.files).map(([key, files]) => [
+      key,
+      files.filter((file) => file.run_id === run.id),
+    ]),
+  )
+}
+
 // Treat the plan as a description. Actual values come only from the same
 // permission-checked call projections used by the execution inspector.
-function ports(step, call) {
+function ports(step, call, run) {
   const definition = step.calls.find((c) => c.l.id === call.api)
   if (!call.open || !definition?.op) return []
   const { op, l } = definition
+  const files = currentFiles114(call, run)
   return [
     ...httpFileOutputs(op)
       .filter((f) => l.file_outputs?.includes(f.path))
@@ -16,7 +37,7 @@ function ports(step, call) {
         type: fileFormats[f.media_type] || '파일',
         array: f.array,
         base64: f.base64,
-        received: call.actual?.files?.[f.path] || [],
+        received: files[f.path] || [],
       })),
     ...call.outputs.map((field) => {
       const schema = op.fields?.find((f) => f.path === field.key)
@@ -48,13 +69,15 @@ function sourceLabel(index, ref) {
   return source.no + ' ' + field.label + suffix
 }
 
-export function publishedData114(unit) {
+export function publishedData114(unit, reader = false) {
   const index = new Map(unit.p.steps.map((step) => [step.key, { ...step, calls: [] }]))
   for (const call of unit.ioCalls) {
     const step = unit.p.byId.get(call.jobKey)
     if (!step) continue
     const op = call.open && step.calls.find((c) => c.l.id === call.api)?.op
-    index.get(step.key).calls.push({ ...call, op, ports: ports(step, call) })
+    index
+      .get(step.key)
+      .calls.push({ ...call, op, ports: ports(step, call, reader ? null : unit.display?.run) })
   }
   for (const step of index.values()) {
     for (const call of step.calls) {

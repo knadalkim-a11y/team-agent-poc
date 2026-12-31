@@ -5,7 +5,7 @@ import { Field99 } from '../../shared/Inputs99.jsx'
 import { Braces, ChevronRight, ListChecks, Play, ArrowDown, Route, ArrowRightLeft } from 'lucide-react'
 import { outcomeTitle } from '../../domain/graph/routing.js'
 import { publishedData114 } from '../../domain/graph/publishedData114.js'
-import { ReceivedFiles114 } from '../../shared/dataflow/ReceivedFiles114.jsx'
+import { ReceivedOutput114 } from '../../shared/dataflow/ReceivedFiles114.jsx'
 import { useMemo } from 'react'
 
 // The inspector describes the selected job. Its input sources are the actual
@@ -57,7 +57,7 @@ function NextSteps({ human, job, next, proc, unit, choose }) {
 export function ProcedureOverview({ proc, job, unit, choose, detail, inProgress }) {
   const published = useMemo(
     () => (proc.data_flow ? publishedData114(unit) : null),
-    [proc.data_flow, unit.ioCalls, unit.p],
+    [proc.data_flow, unit.ioCalls, unit.p, unit.display?.run],
   )
   const steps = unit.ioCalls.filter((c) => c.jobKey === job.id)
   const selected = published?.get(job.id)?.calls[0]
@@ -193,28 +193,35 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, inProgress 
             <h3>
               산출물 <small>{card.ports.length}개</small>
             </h3>
-            {card.ports.map((field) => (
-              <div className="field94" key={field.key}>
-                <strong>{field.label}</strong>
-                {field.file && !field.file99 ? (
-                  <span data-file>
-                    {field.type}
-                    {field.array ? ' 배열' : ''}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="link"
-                    disabled={unit.busy && !card.actual}
-                    onClick={(e) => unit.inspectData(e, { job: job.id, id: card.id, field: field.key })}
-                  >
-                    {field.value || '항목 보기'}
-                  </button>
-                )}
-              </div>
-            ))}
+            {card.ports.map((field) =>
+              field.received?.length ? (
+                <ReceivedOutput114
+                  key={field.key + ':' + card.actual.attempt}
+                  field={field}
+                  run={unit.display.run}
+                />
+              ) : (
+                <div className="field94" key={field.key}>
+                  <strong>{field.label}</strong>
+                  {field.file && !field.file99 ? (
+                    <span data-file>
+                      {field.type}
+                      {field.array ? ' 배열' : ''}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="link"
+                      disabled={unit.busy && !card.actual}
+                      onClick={(e) => unit.inspectData(e, { job: job.id, id: card.id, field: field.key })}
+                    >
+                      {field.value || '항목 보기'}
+                    </button>
+                  )}
+                </div>
+              ),
+            )}
             {!card.ports.length && <p>선택한 산출물이 없습니다.</p>}
-            <ReceivedFiles114 unit={unit} call={card} />
           </section>
         )}
         {!card && !!steps.length && (

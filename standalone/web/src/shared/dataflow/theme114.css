@@ -1,0 +1,54 @@
+:is(.wb76 :is(.flowDesk114, .bar114, .start114, .pop114), dialog.viewDialog109:has(> .sheetPreview114)) {
+  --surface114: #fff;
+  --edge114: #cfddf6;
+  --tint114: #edf3ff;
+  --bg114: #f6f8fd;
+  --ink114: #17294d;
+  --blue114: #2153d9;
+  --dim114: #4b6087;
+  --mint114: #eefaf6;
+  --green114: #066b58;
+  color: var(--ink114);
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: -0.024em;
+}
+html[data-theme='dark']
+  :is(
+    .wb76 :is(.flowDesk114, .bar114, .start114, .pop114),
+    dialog.viewDialog109:has(> .sheetPreview114)
+  ) {
+  --surface114: #182438;
+  --edge114: #374d70;
+  --tint114: #243c60;
+  --bg114: #101929;
+  --ink114: #edf2ff;
+  --blue114: #90b6ff;
+  --dim114: #b3c5df;
+  --mint114: #143836;
+  --green114: #80dfc9;
+}
+.switch114 {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--edge114);
+  border-radius: 9px;
+  padding: 2px;
+  background: var(--bg114);
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+}
+:is(.wb76, .sheetPreview114) .switch114 button {
+  min-height: 26px;
+  padding: 3px 10px;
+  color: var(--dim114);
+  font-size: 12px;
+}
+:is(.wb76, .sheetPreview114) .switch114 button[aria-pressed='true'] {
+  background: var(--surface114);
+  color: var(--blue114);
+  box-shadow: 0 1px 4px #203e741a;
+  font-weight: 690;
+}

@@ -130,3 +130,42 @@ test('조합에 사용한 공개 필드만 연결하고 직접 입력 원문은 
   ioCalls[0].open = false
   assert.doesNotMatch(read(), /내용|설비명/)
 })
+
+test('게시본은 같은 파일 이름이라도 수신 필드와 현재 시도, 회차로 구분한다', () => {
+  const specs = [file, { ...file, path: '@file/1', label: '부록' }]
+  const original = { ...op, file_outputs: specs }
+  const link = { ...first, id: 'first', file_outputs: specs.map((f) => f.path) }
+  const step = { key: 'one', no: '1.1', calls: [{ op: original, l: link }] }
+  const run = { id: 'run1', jobs: { one: { current_attempt: 'attempt1' } } }
+  const asset = (id, run_id = run.id) => ({ id, name: 'same.pdf', run_id })
+  const files = {
+    '@file/1': [asset('c')],
+    '@file/0': [asset('a'), asset('b'), asset('wrong', 'run2')],
+  }
+  const call = {
+    jobKey: 'one',
+    api: 'first',
+    inputs: [],
+    outputs: [],
+    open: true,
+    actual: { files, attempt: 'attempt1' },
+  }
+  const unit = {
+    p: { steps: [step], byId: new Map([[step.key, step]]) },
+    ioCalls: [call],
+    display: { run },
+  }
+  const results = (reader = false) =>
+    publishedData114(unit, reader)
+      .get('one')
+      .calls[0].ports.map((field) => field.received.map((f) => f.id))
+  assert.deepEqual(results(), [['a', 'b'], ['c']])
+  assert.deepEqual(results(true), [[], []])
+  run.jobs.one.current_attempt = 'attempt2'
+  assert.deepEqual(results(), [[], []])
+  delete run.jobs.one.current_attempt
+  delete call.actual.attempt
+  assert.deepEqual(results(), [[], []])
+  call.open = false
+  assert.deepEqual(results(), [])
+})

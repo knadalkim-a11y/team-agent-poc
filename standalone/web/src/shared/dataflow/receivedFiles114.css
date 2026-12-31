@@ -1,49 +1,84 @@
 .receivedFiles114 {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   min-width: 0;
   margin-block: 8px;
-  .receivedFile114 {
-    display: flex;
-    flex-wrap: wrap;
+  & .receivedFile114 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30px;
     align-items: center;
-    gap: 6px;
+    gap: 2px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 7px 8px;
+    padding: 4px;
     background: var(--paper94, #fff);
     font-size: 13px;
   }
-  .receivedFile114 > svg {
-    color: var(--teal, #007560);
-  }
-  .receivedFile114 > span {
-    flex: 1 1 54px;
+  & .fileOpen114 {
+    position: relative;
+    display: flex;
+    & > button {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 4px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      border-radius: 6px;
+      color: var(--blue);
+      &:hover {
+        background: color-mix(in srgb, currentColor 6%, transparent);
+      }
+    }
+    &:has(button) {
+      padding-right: 24px;
+    }
+    align-items: center;
     min-width: 0;
-    overflow-wrap: anywhere;
+    padding: 4px;
+    gap: 6px;
+    text-align: left;
+    & > svg {
+      flex: none;
+    }
+    & > svg:first-child {
+      color: var(--green97, #076f57);
+    }
+    & > span {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+    & strong {
+      color: var(--ink);
+      font-weight: 650;
+      font-size: 12.5px;
+    }
+    & small {
+      display: block;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
   }
-  .receivedFile114 > span small {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .receivedFile114 > [role='alert'] {
-    flex-basis: 100%;
+  & .receivedFile114 > [role='alert'] {
+    grid-column: 1 / -1;
     color: var(--red, #9f2333);
   }
-  .receivedFile114 button {
+  & .receivedFile114 > button {
     display: inline-flex;
-    gap: 5px;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
-    min-height: 32px;
+    min-height: 31px;
     color: var(--blue);
     border-radius: 6px;
-  }
-  .receivedFile114 button:hover,
-  .sheetTabs113 [aria-pressed='true'] {
-    background: var(--tint);
+    &:hover {
+      background: var(--tint);
+    }
   }
   .viewDialog109 {
     margin: auto;
@@ -59,8 +94,7 @@
     background: #10203f66;
   }
   .viewDialog109 > header,
-  .fileLine113,
-  .sheetTabs113 {
+  .fileLine113 {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -88,29 +122,46 @@
     max-height: 53dvh;
     margin: auto;
   }
-  .preview113 pre,
-  .sheetTabs113,
-  .sheetTable113 {
+  .preview113 pre {
     overflow: auto;
     max-height: 53dvh;
   }
-  .sheetTabs113 button {
-    padding: 5px 8px;
-    flex: none;
+}
+:is(.publishedFlow114, .publishedOverview114) .publishedOutput114.receivedOutput114 {
+  border: 1px solid var(--mintEdge97, #b1e3d4);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mint97, #e3faf3) 64%, var(--paper94, #fff));
+  padding: 3px;
+  margin-block: 5px;
+  & .receivedFiles114 {
+    flex: 1;
+    margin: 0;
+    gap: 0;
   }
-  .sheetTable113 table {
-    border-collapse: collapse;
+  & .fileGroup114 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px;
+    color: var(--green97, #076f57);
+    overflow-wrap: anywhere;
+    font-size: 12px;
   }
-  .sheetTable113 :is(th, td) {
-    max-width: 360px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 6px 9px;
-    border: 1px solid var(--line);
+  & .receivedFile114 {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
   }
-  .sheetTable113 th,
-  .sheetTable113 tr:first-child td {
-    background: var(--tint);
+  & .receivedFile114:not(:first-child) {
+    border-top: 1px solid var(--mintEdge97, #b1e3d4);
+  }
+  & .fileOpen114 > button,
+  & .receivedFile114 > button {
+    color: var(--green97, #076f57);
+  }
+  & .fileOpen114 small {
+    color: var(--green97, #076f57);
   }
 }
