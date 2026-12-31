@@ -195,7 +195,7 @@
   }
   & .publishedCall114 {
     display: grid;
-    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    grid-template-columns: minmax(0, 65fr) minmax(275px, 35fr);
     font-size: 12.5px;
   }
   & .publishedRequest114,
@@ -214,7 +214,7 @@
     font-weight: 600;
   }
   & .publishedInputs114 code,
-  & .publishedCall114 small {
+  & .publishedCall114 small:not(dialog *) {
     color: var(--faint97, #506892);
     font-size: 11.5px;
     font-weight: 500;
@@ -240,7 +240,7 @@
     row-gap: 0;
   }
   & .labels114 button,
-  & .publishedOutput114 button,
+  & .publishedOutput114 > button,
   & .runPublished114,
   & .readCall114 {
     gap: 4px;
@@ -260,7 +260,7 @@
     background: #2454db;
     color: white;
   }
-  & .publishedCard114 button:not(:disabled):hover {
+  & .publishedCard114 button:not(:disabled, dialog *, .fileOpen114 > button):hover {
     color: #1d4fcc;
     background: #e6efff;
   }
@@ -283,7 +283,7 @@
     flex: 1;
     min-width: 0;
   }
-  & .publishedOutput114 small {
+  & .publishedOutput114 > span small {
     display: block;
   }
   & .publishedOutput114 > svg,
@@ -304,7 +304,7 @@
     border-color: var(--mintEdge97, #b1e3d4);
   }
 }
-@container published114 (max-width: 610px) {
+@container published114 (max-width: 650px) {
   .published114 .publishedFlow114 {
     & .publishedCall114 {
       grid-template-columns: minmax(0, 1fr);

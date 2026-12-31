@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { numeric114, sheetLayout114, verdict114 } from '../src/features/builder/previewSheet114.js'
+import { numeric114, sheetLayout114, verdict114 } from '../src/shared/dataflow/previewSheet114.js'
 import { parseCSV } from '../src/shared/files.js'
 
 test('표의 앞뒤 설명과 원본의 번호, 측정값, 단위, 상한을 그대로 보존한다', () => {

@@ -34,8 +34,8 @@ export function PublishedGraph({
   const p = unit.p
   const [data, showData] = useState(true)
   const index = useMemo(
-    () => (proc.data_flow ? publishedData114(unit) : null),
-    [proc.data_flow, p, unit.ioCalls],
+    () => (proc.data_flow ? publishedData114(unit, reader) : null),
+    [proc.data_flow, p, unit.ioCalls, unit.display?.run, reader],
   )
   const f = useMemo(() => graph(p, proc), [p, proc])
   const memoryKey = canvasKey(proc.id, proc.version)

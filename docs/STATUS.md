@@ -2,7 +2,7 @@
 
 ## 사내 적용본
 
-기존 Windows PC에서 71번을 사용한다는 보고가 있다. [전환 당시 기록](../evals/standalone-71-20261220.md#native-stop)과 [이전 확인 이력](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/docs/STATUS.md)을 보존한다. 최근 main을 그 PC에 적용했는지는 확인 전이다.
+기존 Windows PC에서 71번을 사용한다는 보고가 있다. [전환 당시 기록](../evals/standalone-71-20261220.md#native-stop)과 [이전 확인 이력](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/docs/STATUS.md)을 보존한다. 서버 PC 재부팅 후 운영자가 현재 버전 `bd1ad994df79`를 확인했다. 이전 배포에서 기존 앱이 종료되지 않은 원인은 미확인이다.
 
 ## 다음 하나
 
@@ -22,7 +22,7 @@
 
 ## 진행 중인 화면 일
 
-[114-10 작업 카드와 전체 그래프](../standalone/README.md#cards-114)의 입력 연결과 파일 표시를 다듬었다. [화면 대조 항목](../evals/standalone-cards114.md#visual-114)에서 배열 중 선택한 파일의 사용처와 엑셀 미리보기를 확인한다. 사내 PC 갱신 여부는 별도로 확인한다.
+[114-10 작업 카드](../standalone/README.md#cards-114)의 게시본에서 응답 항목과 복원 파일이 따로 표시되던 문제를 고쳤다. [합성 파일 대조](../evals/standalone-cards114.md#visual-114)와 별도로 갱신 후 사내 게시본의 최근 결과에서 확인한다.
 
 [통합 시안과 구현 범위](mockups/ees-work/unified-20261216/README.md)를 구분한다. [파일 입출력](../standalone/README.md#files-113), [공통 결과 패널](../standalone/README.md#exchange-111), [실행 중인 절차 열기](../standalone/README.md#resume-procedure)는 현재 앱에서 확인할 수 있다. 새 업무 절차는 [114-10 작업 카드](../standalone/README.md#cards-114)에서 시작한다. [합성 검증](../evals/standalone-cards114.md)과 사내 적용을 구분한다.
 
