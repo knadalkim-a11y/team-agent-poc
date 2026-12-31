@@ -105,7 +105,7 @@ export function ResponseFiles113({ rules = [], configured = [], files, received,
         return (
           <div key={id} className="rule113">
             <div className="ruleHead113">
-              <ArrowDownToLine size={17} aria-hidden />
+              {enabled ? <Check size={17} aria-hidden /> : <ArrowDownToLine size={17} aria-hidden />}
               <strong>
                 {detected
                   ? enabled
@@ -118,18 +118,10 @@ export function ResponseFiles113({ rules = [], configured = [], files, received,
                 type="button"
                 disabled={locked || (!enabled && rules.length >= 12)}
                 className={enabled ? 'active113' : ''}
-                aria-label={enabled ? '파일 받기 해제' : '파일로 받기'}
                 aria-pressed={enabled}
                 onClick={() => select(rule, !enabled)}
               >
-                {enabled ? (
-                  <>
-                    <Check size={14} />
-                    설정됨 · 해제
-                  </>
-                ) : (
-                  <>파일로 받기</>
-                )}
+                {enabled ? '파일 받기 해제' : '파일로 받기'}
               </button>
             </div>
             {!enabled && rules.length >= 12 && <p>파일을 추가하려면 기존 12개 중 하나를 해제하세요.</p>}
