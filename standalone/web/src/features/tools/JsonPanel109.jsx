@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { fileFormats } from '../../domain/connections/fileInputs.js'
 import { highlight } from './PreviewControls109.jsx'
 import { Braces, Copy, Link2, Maximize2, Pencil, Trash2 } from 'lucide-react'
@@ -293,7 +293,8 @@ function Connections({ rows, change, toFile }) {
   )
 }
 
-export default function JsonPanel109({ field, change, report, grouped, label, pickFile }) {
+export default function JsonPanel109({ field, change, report, grouped, label, pickFile, jsonError }) {
+  const errorId = useId()
   const [wide, enlarge] = useState(false)
   const spec = !!field.specRows
   const [mapping, map] = useState(spec && (field.specRows.length > 0 || !!field.links?.length))
@@ -348,6 +349,8 @@ export default function JsonPanel109({ field, change, report, grouped, label, pi
           }
         }}
         data-focus="body"
+        aria-invalid={jsonError ? true : undefined}
+        aria-describedby={jsonError ? errorId : undefined}
         rows={expanded ? 20 : grouped ? 6 : 9}
         aria-label={expanded ? '확대한 JSON 원문' : label}
         spellCheck={false}
@@ -400,6 +403,11 @@ export default function JsonPanel109({ field, change, report, grouped, label, pi
           </div>
         )}
       </div>
+      {jsonError && (
+        <p id={errorId} role="alert" className="problem108">
+          {jsonError}
+        </p>
+      )}
       {mapping && !issue ? (
         spec ? (
           <SpecFields {...{ rows, field, change, warn, limit, pickFile }} />
@@ -430,7 +438,7 @@ export default function JsonPanel109({ field, change, report, grouped, label, pi
       {!spec && rows.some((r) => r.missing) && (
         <small>연결 항목의 시험값은 저장되지 않습니다. JSON 원문에서 값을 다시 입력하세요.</small>
       )}
-      {!!warning && (
+      {!!warning && warning !== jsonError && (
         <small className="bodyWarning109" role="alert">
           {warning}
         </small>

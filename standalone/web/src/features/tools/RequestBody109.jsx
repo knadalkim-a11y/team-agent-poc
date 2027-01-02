@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useLayoutEffect } from 'react'
 import {
   ArrowUp,
   Braces,
@@ -221,6 +221,7 @@ function BodyItem({
   change,
   remove,
   report,
+  jsonError,
   required,
   pickFile,
 }) {
@@ -350,7 +351,7 @@ function BodyItem({
           <JsonPanel109
             field={f}
             label={'요청 본문 JSON' + suffix(n)}
-            {...{ grouped, report, change, pickFile }}
+            {...{ grouped, report, change, pickFile, jsonError }}
           />
         </>
       )}
@@ -443,6 +444,7 @@ export default function RequestBody109({
   update,
   report,
   issue,
+  jsonError,
   attach,
   needsRead,
   addingFile,
@@ -459,7 +461,7 @@ export default function RequestBody109({
   const files = slots.length ? slots : rows.filter((f) => f.type === 'file')
   const origin =
     draft.bodyMode === 'spec' ? 'OpenAPI 명세' : draft.bodyMode === 'manual' ? '직접 지정' : '자동'
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (['body', 'file', 'parts'].includes(issue?.field)) collapse(false)
   }, [issue])
   const close = () => open('')
@@ -617,7 +619,7 @@ export default function RequestBody109({
           return (
             <BodyItem
               key={f.id}
-              {...{ f, n, format, report }}
+              {...{ f, n, format, report, jsonError }}
               pickFile={format === 'json' && draft.method === 'POST' ? pickFile : undefined}
               selected={file?.[n - 1]}
               pick={(list) => choose(n - 1, list)}

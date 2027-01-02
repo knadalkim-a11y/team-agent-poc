@@ -340,6 +340,7 @@ export default function Registry114({
   title,
   busy,
   bodyMode,
+  jsonError,
 }) {
   const [error, warn] = useState('')
   let request = []
@@ -394,7 +395,7 @@ export default function Registry114({
           disabled={draft.method === 'HEAD'}
           hint="응답의 Base64 값은 파일 또는 문자로 복원해 산출물로 표시합니다."
         />
-        {(error || invalid) && (
+        {(error || (invalid && invalid !== jsonError)) && (
           <p role="alert" className="registryError114">
             {error || invalid}
           </p>

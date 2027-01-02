@@ -64,6 +64,15 @@ def test_mixed_file_slots_and_response_array_are_saved_without_contents(app, rec
     assert saved["response_files"][0]["name_path"] == ["reports", "*", "name"]
     assert not any(value in str(saved) for value in ("review.pdf", encoded, receiver.token, receiver.proof))
     button(page, "도구 보기")
+    expect(page.get_by_label("API 이름", exact=True)).to_have_value("검토 파일 송수신")
+    reports = page.locator('[data-side="outputs"] [data-key="reports"]')
+    expect(reports).to_contain_text("배열")
+    expect(reports).to_contain_text("Base64 복원")
+    # The unified editor explains a missing file without sending a request.
+    button(page, "파일 시험 전송")
+    expect(page.get_by_role("alert")).to_contain_text("시험에 사용할 파일을 선택하세요.")
+    assert len(receiver.hits) == 1
+    button(page, "상세 요청 설정")
     expect(panel).to_contain_text("reports[].contentBase64")
     expect(page.get_by_role("button", name="파일 시험 전송")).to_be_disabled()
     assert len(receiver.hits) == 1

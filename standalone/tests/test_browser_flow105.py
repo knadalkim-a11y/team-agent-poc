@@ -99,6 +99,11 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
     expect(cards).to_have_count(4)
     for card in cards.all():
         expect(card).to_be_in_viewport(ratio=0.98)
+    join = cards.locator(".join100")
+    expect(join).to_be_in_viewport(ratio=0.98)
+    assert join.evaluate("""badge => badge.getBoundingClientRect().bottom <=
+        badge.closest('.task100').querySelector('.jobFace100').getBoundingClientRect().top""")
+    screenshot(page, "flow105-review-fit")
     expect(panel).to_contain_text("운전 일지에서 가동 상태를 확인했다")
     panel.locator(".handCheck103 input:visible").check()
     button(page, "확인 완료", ".whole89")

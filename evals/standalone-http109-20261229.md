@@ -385,4 +385,10 @@ Linux·Python 3.11에서 `standalone/` 기준 `python -B -m pytest -q --tb=short
 
 같은 자료로 브라우저의 글자 크기·굵기·줄 높이와 행 위치를 비교했다. 1366×768과 1440×960에서 도구 헤더는 56px, 첫 요청 행은 각각 59px와 68px, 요청 패널은 452px와 512px다. 표시 이름과 키는 같은 위치에 두고 키 설정 버튼은 행 아래 여백까지 24px로 넓혔다. 390×844에서는 제품의 전역 메뉴 45px가 추가된다. 저장 확인창 제목은 19px이며 좁은 화면에서 변경 전후 값을 항목명 아래에 나란히 표시한다.
 
+이전 회귀 검사에서 실패한 다섯 가지 동작을 다음과 같이 확인한다.
+
+- [전체 그래프](../standalone/tests/test_browser_flow105.py)에서 1366×768로 네 작업을 실행하면 담당자 확인 중에도 모든 카드가 각각 98% 이상 보이고 합류 표시가 작업명을 가리지 않아야 한다. 자동 맞춤이 가능한 최소 배율을 작업 버튼을 누를 수 있는 75%로 맞췄다.
+- [JSON 시험 호출](../standalone/tests/test_browser_http109.py)에서 잘못된 단일 JSON 본문은 전송되지 않아야 한다. 입력란에 초점이 돌아오면 그 옆에 오류가 한 번만 보이고 값을 바로잡으면 사라져야 한다.
+- [파일 배열](../standalone/tests/test_browser_file_fields114.py)은 기본 화면에서 배열과 복원 방식을 보고 상세 요청 설정에서 응답 경로를 확인한다. [두 헤더 인증](../standalone/tests/test_browser_secret_headers109.py)은 저장 후 API 이름과 개인 헤더를 다시 확인한다. [응답값 분기](../standalone/tests/test_browser_inspection110.py)는 작업 카드에서 API 이름을 눌러 호출한 뒤 숫자 조건과 두 목적지가 저장됐는지 검사한다.
+
 [업무 절차 시험과 게시](../standalone/tests/test_browser_workflow115.py), [숨긴 파일과 연결 번호](../standalone/tests/test_tool_workflow115.py), [삭제 전 확인과 최종 검사](../standalone/tests/test_api_delete.py)는 별도로 검증한다. 사내 PC의 운영 계정, 실제 토큰과 엑셀 파일, 네트워크와 설치본 적용 여부는 이 로컬 검사 범위에 포함하지 않는다.
