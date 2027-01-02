@@ -242,6 +242,21 @@ html[data-theme='dark'] .toolWorkspaceBar .btn.deleteTool:hover:not(:disabled) {
   align-items: center;
   gap: 8px;
 }
+/* The tool bar has one row, even when map navigation would wrap to two. */
+.bar.mapTop:has(.toolTabs115) {
+  height: 56px;
+  min-height: 56px;
+  flex-wrap: nowrap;
+  padding-block: 0;
+  font-weight: 455;
+}
+.bar:has(.toolTabs115) h1 {
+  font-size: 17px;
+  font-weight: 690;
+  line-height: 1.3;
+  letter-spacing: -0.042em;
+  margin-left: 2px;
+}
 .toolTabs115 {
   min-width: 0;
 }
@@ -253,8 +268,12 @@ html[data-theme='dark'] .toolWorkspaceBar .btn.deleteTool:hover:not(:disabled) {
   white-space: nowrap;
   border: none;
   box-shadow: none;
-  padding: 5px 9px;
+  min-height: 34px;
+  padding: 0 9px;
+  gap: 6px;
+  line-height: 1.48;
   font-size: 13px;
+  font-weight: 560;
   border-radius: 7px;
 }
 .toolTabs115 .btn.deleteTool,
@@ -263,8 +282,10 @@ html[data-theme='dark'] .toolWorkspaceBar .btn.deleteTool:hover:not(:disabled) {
 }
 .toolTabs115 .open115 {
   font-size: 14px;
-  color: var(--blue);
-  font-weight: 600;
+  padding: 0 8px;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 565;
 }
 .toolTabs115 button:hover {
   background: var(--tint);
@@ -279,6 +300,10 @@ html[data-theme='dark'] .toolWorkspaceBar .btn.deleteTool:hover:not(:disabled) {
   border-radius: 6px;
   font-weight: 640;
   font-size: 13px;
+}
+.toolTabs115 .version115 {
+  font-size: 12px;
+  padding: 3px 8px;
 }
 dialog.library115 {
   width: min(390px, 95vw);
@@ -337,7 +362,8 @@ dialog.library115 {
 }
 .reviewActions115 {
   justify-content: flex-end;
-  padding-top: 12px;
+  padding: 14px 22px 0;
+  margin: 5px -22px 0;
   border-top: 1px solid var(--line);
 }
 .reviewActions115 .btn.remove115 {
@@ -347,15 +373,25 @@ dialog.library115 {
 }
 .difference115 {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) 16px minmax(0, 1fr);
+  gap: 8px;
   align-items: center;
-  padding: 10px 0;
+  padding: 12px 2px;
   border-top: 1px solid var(--line);
   font-size: 13.5px;
 }
+.difference115:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.difference115 b {
+  font-weight: 595;
+}
+.difference115 :is(span, svg) {
+  color: var(--muted);
+}
 .difference115 strong {
   color: var(--blue);
+  font-weight: 635;
 }
 @container work (max-width:940px) {
   .toolTabs115 .btn > span,
@@ -375,15 +411,7 @@ dialog.library115 {
     padding-inline: 7px;
     gap: 3px;
   }
-  .bar:has(.toolTabs115)
-    :is(
-      .rule,
-      .version115,
-      .btn[aria-label='도구 관계도'],
-      .newHttpTool svg,
-      .open115 svg,
-      .toolBar115 button:not(.deleteTool) svg
-    ) {
+  .bar:has(.toolTabs115) :is(.rule, .btn[aria-label='도구 관계도']) {
     display: none;
   }
   .bar:has(.toolTabs115) .newHttpTool {
@@ -395,11 +423,36 @@ dialog.library115 {
   .toolBar115 {
     gap: 2px;
   }
-  .toolTabs115 .btn,
-  .toolTabs115 .open115 {
-    min-width: 24px;
+  .toolTabs115 .version115 {
+    padding-inline: 5px;
+  }
+  .toolTabs115 .btn {
     font-size: 12px;
-    gap: 1px;
+    gap: 4px;
+    padding: 0 5px;
+  }
+  .toolTabs115 .open115 {
+    padding-inline: 5px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .toolTabs115 .btn.deleteTool {
+    width: 34px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+@container work (max-width:440px) {
+  .bar:has(.toolTabs115) :is(.newHttpTool svg, .open115 svg, .toolBar115 button:not(.deleteTool) svg) {
+    display: none;
+  }
+}
+@container work (max-width:370px) {
+  .toolTabs115 .version115 {
+    display: none;
+  }
+  .toolTabs115 .open115 {
+    padding-inline: 2px;
   }
 }
 html[data-theme='dark']
@@ -422,17 +475,105 @@ html[data-theme='dark']
 }
 dialog.sheet.review115 {
   width: min(540px, 95vw);
+  margin: auto;
+  border: 0;
+  border-radius: 16px;
   padding: 0;
+  box-shadow: 0 20px 72px #17294525;
+}
+dialog.sheet.review115::backdrop {
+  background: #10234059;
 }
 dialog.sheet.review115 .modalBody {
   padding: 0;
 }
-.reviewBody115 .count115 {
-  color: var(--blue);
+dialog.sheet.review115 .sheetHead {
+  padding: 15px 22px;
+}
+dialog.sheet.review115 .sheetHead h2 {
+  font-size: 19px;
+  font-weight: 705;
+  line-height: 1.37;
+  letter-spacing: -0.041em;
+}
+dialog.sheet.review115 .sheetContent {
+  padding: 19px 22px 14px;
+}
+.reviewBody115 {
+  gap: 17px;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .reviewBody115 .revision115 > b {
   font-size: 17px;
+  font-weight: 685;
 }
-.reviewBody115 .difference115 + .difference115 {
-  margin-top: -15px;
+.reviewBody115 .revision115 span {
+  padding: 5px 11px;
+  font-size: 14px;
+  font-weight: 600;
+}
+dialog.review115 .reviewBody115 > p:not([role='alert']) {
+  display: flex;
+  gap: 9px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.63;
+  border-radius: 9px;
+  & svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--blue);
+  }
+}
+html:not([data-theme='dark']) dialog.review115 .reviewBody115 > p:not([role='alert']) {
+  background: #edf4ff;
+  color: #2a507f;
+}
+.changes115 h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.changes115 .count115 {
+  font-weight: 625;
+  color: var(--blue);
+}
+dialog.review115 .reviewBody115 > small {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+dialog.review115 .reviewActions115 .btn {
+  min-height: 38px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  gap: 8px;
+}
+@media (max-width: 605px) {
+  dialog.sheet.review115 .sheetContent {
+    padding: 14px;
+  }
+  .reviewActions115 {
+    margin: 0 -14px;
+    padding-inline: 14px;
+  }
+  .reviewBody115 {
+    gap: 14px;
+  }
+  .difference115 {
+    grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+    padding: 8px 2px;
+    gap: 5px;
+  }
+  .difference115 b {
+    grid-column: 1 / -1;
+  }
 }

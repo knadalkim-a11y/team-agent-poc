@@ -1,4 +1,5 @@
 .u3 {
+  --mono: 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
   --t: #162846;
   --g: #526687;
   --b: #2456d6;
@@ -11,11 +12,17 @@
   width: 100%;
   color: var(--t);
   font-size: 14px;
+  font-weight: 455;
   line-height: 1.48;
   overflow: auto;
   background: #f5f7fb;
   letter-spacing: -0.02em;
   & button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    border-style: solid;
     border-radius: 7px;
     white-space: nowrap;
     line-height: 1.4;
@@ -104,7 +111,7 @@
 }
 .u3-actions button,
 .u3-top .u3-open,
-.u3-settings,
+.u3 .u3-settings,
 .u3-preview {
   min-height: 40px;
   padding: 0 15px;
@@ -191,7 +198,8 @@
 .u3-location input:focus-visible {
   outline: 0;
 }
-.u3-settings {
+.u3 .u3-settings {
+  padding-inline: 11px;
   min-height: 46px;
   border-radius: 9px;
 }
@@ -243,6 +251,7 @@
   gap: 8px;
   font-size: 18px;
   font-weight: 695;
+  letter-spacing: -0.041em;
 }
 .u3-phead h2 span {
   display: grid;
@@ -452,7 +461,7 @@
 }
 .u3-value input,
 .u3-value select,
-.u3-picker,
+.u3-value .u3-picker,
 .u3-config input,
 .u3-config select {
   width: 100%;
@@ -727,7 +736,7 @@
   .u3-top .u3-title {
     font-size: 20px;
   }
-  .u3-settings {
+  .u3 .u3-settings {
     padding-inline: 10px;
   }
 }
@@ -752,6 +761,8 @@
     padding: 10px 12px max(10px, env(safe-area-inset-bottom));
   }
   .u3-actions button {
+    font-size: 13px;
+    padding-inline: 7px;
     flex: 1;
   }
   .u3-top .u3-title {
@@ -769,7 +780,7 @@
   .u3-settings span {
     display: none;
   }
-  .u3-settings,
+  .u3 .u3-settings,
   .u3-location select {
     min-height: 38px;
     height: 38px;
@@ -885,7 +896,8 @@
 .u5 .u3-head > span:nth-child(3) {
   text-align: center;
 }
-.u5-bulk {
+.u5 .u5-bulk {
+  gap: 4px;
   font-size: 12.5px;
   padding: 5px 0;
 }
@@ -974,13 +986,17 @@
 .u5-rename:focus-within svg {
   display: none;
 }
-.u5-key {
+.u5 .u5-key {
   max-width: 100%;
   display: flex;
   gap: 5px;
   align-items: center;
-  padding: 0;
-  height: 18px;
+  justify-content: flex-start;
+  /* Use the row's bottom padding for the 24px hit area without moving the text. */
+  min-width: 24px;
+  height: 24px;
+  padding: 0 0 6px;
+  margin-bottom: -6px;
 }
 .u5-key code {
   overflow: hidden;
@@ -1069,7 +1085,7 @@
   border-color: #ecd8b8;
   color: #724610;
 }
-.u5-switch {
+.u5 .u5-switch {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1099,6 +1115,7 @@
   transform: translateX(14px);
 }
 .u5-switch small {
+  line-height: 1.4;
   font-weight: 520;
   font-size: 12px;
   color: #637693;
@@ -1158,6 +1175,7 @@
   font-size: 12px;
 }
 .u5 .u5-overview {
+  justify-content: flex-start;
   width: 100%;
   flex: none;
   display: flex;
@@ -1202,7 +1220,8 @@
   flex: 1;
   min-width: 0;
 }
-.u5-ov-list strong {
+.u5 .u5-ov-list strong {
+  font-weight: 625;
   color: var(--b);
   background: var(--light);
   padding: 4px 8px;
@@ -1265,9 +1284,8 @@
   .u5 .u3-value .u3-report > svg:first-child {
     display: none;
   }
-  .u5-bulk {
+  .u5 .u5-bulk {
     font-size: 12px;
-    gap: 4px;
   }
 }
 @container side (max-width:590px) {
@@ -1550,23 +1568,13 @@
 .wb76 .app76 .unified115 .dialogs115 > .wrap108 {
   display: contents;
 }
-.editor115 .u3 {
-  height: 100%;
-  width: 100%;
-}
-.editor115 .u3 button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  border-style: solid;
-}
 .editor115
   .u3
   button:not(
     :is(
       .u3-open,
       .u3-actions button,
+      .link115,
       .u3-settings,
       .u3-mode,
       .u5-overview,
@@ -1606,10 +1614,6 @@
   background: var(--tint);
   font-size: 13px;
 }
-.editor115 .u3 .u5-overview {
-  justify-content: flex-start;
-  gap: 14px;
-}
 .editor115 .u3-value > .u3-result {
   display: block;
   overflow: hidden;
@@ -1645,6 +1649,12 @@
   min-width: 0;
 }
 @container toolWorkspace (max-width:1020px) {
+  .editor115 .u3 button.link115 {
+    min-width: 32px;
+    min-height: 34px;
+    border: 1px solid var(--l);
+    background: white;
+  }
   .editor115 .link115 span {
     display: none;
   }
@@ -1664,47 +1674,17 @@
   .editor115 .u3-top .u3-open svg {
     display: block;
   }
-  .editor115 .u3-top button {
-    font-size: 12px;
-  }
-  .editor115 .u3 .u5-overview {
-    gap: 8px;
-    padding-inline: 9px;
+  .editor115 .u3-top .u3-open {
+    width: 34px;
+    padding-inline: 5px;
   }
 }
 
-.editor115 .u3 .u3-settings,
-.editor115 .u3 .u3-picker {
-  border: 1px solid #d0dced;
-}
-.editor115 .u3 .u3-picker {
-  justify-content: flex-start;
-}
-
-.editor115 .u3 .u3-settings {
-  padding-inline: 14px;
-  background: white;
-  color: var(--g);
-}
 .editor115 .u3 .u3-edit {
   color: #657895;
 }
-.editor115 .u3 .u3-picker {
-  padding-inline: 8px;
-}
-@media (min-width: 1150px) {
-  .editor115 .u5 .u3-field {
-    padding-block: 6px;
-    min-height: 59px;
-  }
-  .editor115 .u3-controls {
-    padding-top: 6px;
-  }
-}
-@media (max-width: 740px) {
-  .editor115 .u3 .u3-settings {
-    padding: 0 9px;
-  }
+html[data-theme='dark'] .editor115 .u3 button.link115 {
+  background: transparent;
 }
 html[data-theme='dark'] .editor115 .u3 {
   --t: #eaf0fa;

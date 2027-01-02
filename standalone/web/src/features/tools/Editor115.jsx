@@ -13,7 +13,9 @@ import {
   Settings2,
   Undo2,
   ChevronDown,
-  Check,
+  Save,
+  Info,
+  GitBranch,
 } from 'lucide-react'
 import { Modal } from '../../shared/WorkspaceUI.jsx'
 import { meanings, hasFileInput } from '../../domain/connections/methods.js'
@@ -93,24 +95,30 @@ function SaveReview({
               </span>
             </div>
             <p>
-              새로 연결하는 작업은 {current.version + 1}판을 사용합니다. 기존 작업은 연결된 판을 계속
-              사용합니다.{accessChanged && ' 그룹 권한 변경은 즉시 적용됩니다.'}
+              <Info size={17} />
+              <span>
+                새로 연결하는 작업은 {current.version + 1}판을 사용합니다. 기존 작업은 연결된 판을 계속
+                사용합니다.{accessChanged && ' 그룹 권한 변경은 즉시 적용됩니다.'}
+              </span>
             </p>
-            <strong>
-              변경 사항 {diff.length > 0 && <span className="count115">{diff.length}건</span>}
-            </strong>
-            {diff.length ? (
-              diff.map(([key, a, b], i) => (
-                <div className="difference115" key={i}>
-                  <b>{key}</b>
-                  <span>{a}</span>
-                  <ArrowRight size={15} />
-                  <strong>{b}</strong>
-                </div>
-              ))
-            ) : (
-              <small>요청 세부 설정과 사용 범위를 확인하세요.</small>
-            )}
+            <div className="changes115">
+              <h3>
+                <GitBranch size={16} />
+                변경 사항 {diff.length > 0 && <span className="count115">{diff.length}건</span>}
+              </h3>
+              {diff.length ? (
+                diff.map(([key, a, b], i) => (
+                  <div className="difference115" key={i}>
+                    <b>{key}</b>
+                    <span>{a}</span>
+                    <ArrowRight size={15} />
+                    <strong>{b}</strong>
+                  </div>
+                ))
+              ) : (
+                <small>요청 세부 설정과 사용 범위를 확인하세요.</small>
+              )}
+            </div>
           </>
         ) : (
           <label>
@@ -140,7 +148,7 @@ function SaveReview({
             disabled={!title.trim() || busy || !able}
             onClick={onSave}
           >
-            <Check size={16} />
+            <Save size={16} />
             {current ? '새 판 저장' : '저장'}
           </button>
         </div>
