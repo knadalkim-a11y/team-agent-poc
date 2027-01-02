@@ -191,7 +191,7 @@ def test_response_value_builds_a_typed_branch_in_a_new_procedure(app, gateway109
         row.fill(title)
         row.press("Enter")
         expect(page.locator(".board79")).to_contain_text(title)
-    page.locator(".startCall91").first.click()
+    page.get_by_role("button", name="POST 점검 요청 조회").click()
     panel.get_by_label("조회 라인 호출값", exact=True).fill("L-05")
     button(page, "API 호출", ".lookup110")
     expect(panel.locator(".http110")).to_contain_text("HTTP 200")

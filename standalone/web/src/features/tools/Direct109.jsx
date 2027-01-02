@@ -35,7 +35,7 @@ import RunPreview109 from './RunPreview109.jsx'
 import { Select109, useRoutes109 } from './Token109.jsx'
 import RequestBody109 from './RequestBody109.jsx'
 import { FileFields114 } from './FileFields114.jsx'
-import { withFile109, removeFiles109 } from './requestBody109.js'
+import { withFile109, removeFiles109, format109, isJson109 } from './requestBody109.js'
 import { authNames109 } from './headers109.js'
 import { headerId109 } from './safe109.js'
 import { More109 } from './Fields109.jsx'
@@ -439,8 +439,26 @@ export default function Direct109(props) {
           ? fileOnlyMapping(receivedFiles, draft.responseFiles, current?.fields)
           : !result.unmapped)))
   const err = issue?.message || request.error
+  const jsonError =
+    issue?.field === 'body' &&
+    supportsBody &&
+    !tokenMode &&
+    !done &&
+    !naming &&
+    format109(draft.bodyType) === 'json' &&
+    draft.bodyItems.length === 1 &&
+    isJson109(draft.bodyItems[0])
+      ? issue.message
+      : ''
   const problem = useRef(null)
   useLayoutEffect(() => {
+    if (jsonError) {
+      const frame = requestAnimationFrame(() => {
+        root.current?.querySelector('.jsonRaw109')?.focus({ preventScroll: true })
+        root.current?.querySelector('.jsonEditor109 [role="alert"]')?.scrollIntoView({ block: 'center' })
+      })
+      return () => cancelAnimationFrame(frame)
+    }
     if (issue?.field === 'body')
       requestAnimationFrame(() => root.current?.querySelector('.jsonRaw109')?.focus())
     if (issue?.field === 'timeout') {
@@ -453,7 +471,7 @@ export default function Direct109(props) {
       target?.focus({ preventScroll: true })
       target?.scrollIntoView({ block: 'center' })
     }
-  }, [issue])
+  }, [issue, jsonError])
   function report(message, field = 'address') {
     setIssue(message ? { message, field } : null)
     request.setError('')
@@ -1280,7 +1298,7 @@ export default function Direct109(props) {
                   {store.error}
                 </p>
               )}
-              {err && !naming && (
+              {err && !naming && !jsonError && (
                 <p ref={problem} role="alert" className="problem108">
                   <Icon as={AlertCircle} />
                   {err}
@@ -1295,6 +1313,7 @@ export default function Direct109(props) {
                   title={toolTitle}
                   busy={busy || naming}
                   bodyMode={jsonMode114(draft)}
+                  jsonError={jsonError}
                 />
                 <h2 className="trialHead114">시험값 및 호출 설정</h2>
                 <fieldset className="composeInputs109" disabled={busy} key={generation}>
@@ -1310,6 +1329,7 @@ export default function Direct109(props) {
                         draft,
                         info,
                         issue,
+                        jsonError,
                         report,
                         update,
                         file,

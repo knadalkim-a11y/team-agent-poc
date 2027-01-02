@@ -43,9 +43,8 @@ import { align100 } from './align100.js'
 import { geometry100, placeLines100, vacancy, cardWidth114 } from './geometry100.js'
 
 const EMPTY = {}
-// A 34px hit area remains over 24 screen pixels down to this zoom.
+// Fit the whole graph while the 34px controls still have at least 24 screen pixels.
 const DETAIL_ZOOM = 0.75
-const SHORT_FIT = 0.78
 const fitZoom = (box, bounds) =>
   Math.min(1, (box.clientWidth - 20) / bounds.w, (box.clientHeight - 18) / bounds.h)
 const speed = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200)
@@ -396,7 +395,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     const all = fitZoom(b, shape)
     const across = Math.max(phone ? 0.42 : 0.51, Math.min(1, (b.clientWidth - 16) / shape.w))
     // Prefer fitting a short procedure in full, but never reduce a long list to miniature text.
-    const nextZoom = whole ? Math.max(0.18, all) : all >= SHORT_FIT ? all : across
+    const nextZoom = whole ? Math.max(0.18, all) : all >= DETAIL_ZOOM ? all : across
     const z = Math.floor(nextZoom * 100 + 0.00001) / 100
     const x = b.clientWidth / 2 - (shape.x + shape.w / 2) * z,
       y = whole
@@ -415,7 +414,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
       // React Flow can report its previous viewport for a frame while a
       // review opens. Let the automatic fit finish instead of pinning one
       // branch off-centre. Explicit jumps, zooms and long graphs still pan.
-      if (local && intention.current === 'auto' && fitZoom(b, cur.bounds) >= SHORT_FIT) return
+      if (local && intention.current === 'auto' && fitZoom(b, cur.bounds) >= DETAIL_ZOOM) return
       const vp = rf.getViewport(),
         z = vp.zoom
       if (

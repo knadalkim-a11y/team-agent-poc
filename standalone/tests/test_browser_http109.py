@@ -525,10 +525,17 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     assert json.loads(body.input_value()) == {"params": {"ids": "U"}, "limit": 5}
     body.fill('{"params":{"ids":"V"},"limit":invalid}')
     button(page, "시험 호출")
-    expect(page.locator(".direct109 [role=alert]")).to_contain_text("JSON")
+    alert = page.locator(".direct109 [role=alert]")
     expect(body).to_be_focused()
+    expect(alert).to_have_count(1)
+    expect(alert).to_contain_text("JSON")
+    expect(alert).to_be_in_viewport(ratio=0.99)
+    expect(body).to_have_attribute("aria-invalid", "true")
+    expect(body).to_have_attribute("aria-describedby", alert.get_attribute("id"))
     assert len(g.hits) == 2
     body.fill('{"params":{"ids":"V"},"limit":7}')
+    expect(alert).to_have_count(0)
+    expect(body).not_to_have_attribute("aria-invalid", "true")
     button(page, "시험 호출")
     expect_response109(page)
     button(page, "수정 내용 저장")

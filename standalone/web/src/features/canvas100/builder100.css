@@ -2026,6 +2026,10 @@
 .workspace86.edition94 .free100.cardFlow114 .task100 :is(.start100, .stopCap100) {
   display: none;
 }
+.edition94 .free100.cardFlow114 .task100 .caps100:has(.join100) {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
 .workspace86.edition94 .free100.cardFlow114 .dragDots100 {
   opacity: 0.8;
   top: 11px;
