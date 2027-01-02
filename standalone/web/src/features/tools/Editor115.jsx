@@ -62,7 +62,20 @@ function starting(current) {
   }
   return { draft, rows: describe115(draft, info) }
 }
-function SaveReview({ current, title, setTitle, close, onSave, diff, groups, able, error, busy }) {
+function SaveReview({
+  current,
+  title,
+  setTitle,
+  close,
+  onSave,
+  diff,
+  groups,
+  able,
+  error,
+  busy,
+  wireChanged,
+  accessChanged,
+}) {
   return (
     <Modal
       title={current ? current.version + 1 + '판으로 저장할까요?' : '도구로 저장'}
@@ -81,9 +94,11 @@ function SaveReview({ current, title, setTitle, close, onSave, diff, groups, abl
             </div>
             <p>
               새로 연결하는 작업은 {current.version + 1}판을 사용합니다. 기존 작업은 연결된 판을 계속
-              사용합니다. 그룹 권한 변경은 즉시 적용됩니다.
+              사용합니다.{accessChanged && ' 그룹 권한 변경은 즉시 적용됩니다.'}
             </p>
-            <strong>변경 사항</strong>
+            <strong>
+              변경 사항 {diff.length > 0 && <span className="count115">{diff.length}건</span>}
+            </strong>
             {diff.length ? (
               diff.map(([key, a, b], i) => (
                 <div className="difference115" key={i}>
@@ -109,7 +124,11 @@ function SaveReview({ current, title, setTitle, close, onSave, diff, groups, abl
           </label>
         )}
         {groups}
-        <small>시험값과 파일은 저장하지 않습니다. 고정값은 저장되어 호출할 때마다 전송됩니다.</small>
+        <small>
+          {current && !wireChanged && !accessChanged
+            ? '표시 설정만 바뀌어 다시 시험할 필요가 없습니다.'
+            : '시험값과 파일은 저장하지 않습니다. 고정값은 저장되어 호출할 때마다 전송됩니다.'}
+        </small>
         {error && <p role="alert">{error}</p>}
         <div className="reviewActions115">
           <button className="btn" disabled={busy} onClick={close}>
@@ -509,6 +528,8 @@ export default function Editor115({
                 able,
                 error: err,
                 diff: changes,
+                wireChanged,
+                accessChanged,
                 onSave: storeTool,
               }}
             />

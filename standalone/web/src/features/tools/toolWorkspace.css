@@ -420,3 +420,19 @@ html[data-theme='dark']
     color: white;
   }
 }
+dialog.sheet.review115 {
+  width: min(540px, 95vw);
+  padding: 0;
+}
+dialog.sheet.review115 .modalBody {
+  padding: 0;
+}
+.reviewBody115 .count115 {
+  color: var(--blue);
+}
+.reviewBody115 .revision115 > b {
+  font-size: 17px;
+}
+.reviewBody115 .difference115 + .difference115 {
+  margin-top: -15px;
+}

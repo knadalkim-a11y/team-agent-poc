@@ -174,6 +174,13 @@ def test_edit_visibility_trial_registration_and_workflow(app, receiver):
     ) == ["file", "equipmentId", "plantCode", "lineCode", "inspectionDate", "shift"]
     screenshot(page, "115-6-edit")
     fill(row("equipmentId").locator("[data-rename]"), "설비 번호")
+    row("maxTemperature").get_by_role("switch").click()
+    page.locator("[data-save]").click()
+    expect(page.locator(".review115")).to_contain_text("최고 온도 산출물")
+    expect(page.locator(".review115")).to_contain_text("다시 시험할 필요가 없습니다")
+    screenshot(page, "115-6-changes")
+    button(page, "취소", ".review115")
+    row("maxTemperature").get_by_role("switch").click()
     fill(row("result").locator("[data-rename]"), "점검 분석표")
     page.locator("[data-save]").click()
     expect(page.locator(".review115")).to_contain_text("설비 번호")

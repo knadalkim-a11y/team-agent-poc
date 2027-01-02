@@ -22,6 +22,7 @@ def new_tool(page, server, g):
     page.get_by_label("절차 이름", exact=True).fill("미처리 요청 점검")
     page.get_by_label("첫 작업 이름", exact=True).fill("미처리 요청 조회")
     button(page, "첫 작업에 새 API 연결")
+    button(page, "상세 요청 설정")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
     button(page, "서비스 토큰 등록", ".authBlock109")

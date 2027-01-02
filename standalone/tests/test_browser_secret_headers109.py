@@ -17,6 +17,7 @@ def test_multi_header_enrollment_on_existing_service(app, dual_gateway):
     gw = dual_gateway
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gw.url)
     button(page, "서비스 토큰 등록", ".authBlock109")
     page.get_by_label("서비스 토큰", exact=True).fill(gw.service)
@@ -111,6 +112,7 @@ def test_secure_header_handoff_from_ordinary_settings(app, dual_gateway):
     gw = dual_gateway
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gw.url)
     button(page, "헤더 추가")
     name = page.get_by_label("헤더 이름 1", exact=True)
@@ -187,6 +189,7 @@ def test_service_then_private_token_dialogs_preserve_identity(app, dual_gateway)
     gw = dual_gateway
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gw.url)
     modal = page.locator("dialog.authDialog109")
     button(page, "개인 토큰 추가")
