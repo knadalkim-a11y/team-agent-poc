@@ -100,7 +100,6 @@ export function publishedData114(unit, reader = false) {
         return {
           label,
           key: f.name,
-          wireName: f.wire_name || f.name,
           required: f.required,
           file,
           array: file ? files.some((slot) => slot.array) : f.type === 'array',

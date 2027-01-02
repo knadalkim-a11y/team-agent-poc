@@ -49,7 +49,7 @@ const additions = [
 ]
 const suffix = (n) => (n > 1 ? ' ' + n : '')
 
-function BodyDialog({ draft, lockedFile, dialog, close, apply, add }) {
+export function BodyDialog({ draft, lockedFile, dialog, close, apply, add }) {
   const format = format109(draft.bodyType)
   const [next, pick] = useState(format)
   const choosing = dialog === 'format'

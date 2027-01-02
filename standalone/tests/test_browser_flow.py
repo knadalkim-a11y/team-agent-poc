@@ -282,7 +282,9 @@ def test_file_service_in_browser(app, provider):
     page.reload()
     page.locator(".app").wait_for()
     space(page, "tools")
-    expect(page.locator(".toolLibrary")).to_contain_text("문서 내용 조회")
+    button(page, "도구 목록", ".bar")
+    expect(page.locator("dialog.library115 .toolLibrary")).to_contain_text("문서 내용 조회")
+    button(page, "닫기", ".library115 .sheetHead")
     assert not hits
     space(page, "guide")
     procedure_action(page, "절차 등록")

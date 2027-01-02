@@ -324,7 +324,7 @@ export function fieldRows109(field) {
             : 'fixed'),
       ...(spec.file ? { file: true } : {}),
       ...(spec.fileCount ? { fileCount: spec.fileCount } : {}),
-      alias: source?.alias,
+      alias: source?.alias ?? spec.title,
       input: source?.input,
       nullable: spec.nullable,
       optionalParents,

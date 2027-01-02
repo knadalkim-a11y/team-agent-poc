@@ -32,6 +32,7 @@ import {
   compatibleFields,
   withInputMapping,
   outputFields,
+  labelOf,
   join,
   linksOf,
   readMethod,
@@ -53,6 +54,15 @@ import { exchangeFor, filterSample100, registrationTrial, testRead } from './tes
 import { same, clean, validateValue } from '../../domain/connections/inputs.js'
 
 export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
+  const endpoint = (op) => definition101(op).split('?')[0]
+  const results = (op) => [...(op.file_outputs || []), ...op.fields]
+  const resultSummary = (op) => {
+    const labels = results(op).map(labelOf)
+    return (
+      labels.slice(0, 4).join(' · ') + (labels.length > 4 ? ' 외 ' + (labels.length - 4) + '개' : '') ||
+      '없음'
+    )
+  }
   const [text, search] = useState(''),
     [scope, setScope] = useState('')
   const active = ops.filter((o) => o.selectable && readMethod(o))
@@ -65,9 +75,9 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
           o.name,
           o.service,
           o.method,
-          definition101(o),
+          endpoint(o),
           o.purpose,
-          ...o.fields.map((f) => f.label),
+          ...results(o).map(labelOf),
           ...o.inputs.map((f) => f.label),
         ].join(' '),
       ).includes(clean(text)),
@@ -79,7 +89,7 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
             (p) => same(p.label, forward.label) || same(p.name, forward.field.split('.').at(-1)),
           ),
         )
-      : requested.filter((x) => op.fields.some((f) => same(f.label, x))).length
+      : requested.filter((x) => results(op).some((f) => same(f.label, x))).length
   const directory = new Map(active.map((op) => [op.service_id, op.service]))
   return (
     <div className="picker">
@@ -129,7 +139,7 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
                 </span>
                 {score(op) > 0 && <Check className="good" size={15} />}
               </div>
-              <code className="pickUrl101">{definition101(op)}</code>
+              <code className="pickUrl101">{endpoint(op)}</code>
               <div className="io-mini">
                 <span>입력</span>
                 <span>
@@ -137,13 +147,7 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
                     '없음'}
                 </span>
                 <span>결과</span>
-                <span>
-                  {op.fields
-                    .slice(0, 4)
-                    .map((f) => f.label)
-                    .join(' · ')}
-                  {op.fields.length > 4 ? ' 외 ' + (op.fields.length - 4) + '개' : ''}
-                </span>
+                <span>{resultSummary(op)}</span>
               </div>
               <ChevronRight size={17} />
             </button>
@@ -453,7 +457,6 @@ function LookupInput({
       )}
       {onZero && <p className="input-note">앞 결과가 0건이면 이 API는 호출하지 않습니다.</p>}
       <div className="fieldKey101">
-        <code>{p.wire_name || p.name}</code>
         <span>{places101[p.in] || '주소 뒤'}</span>
         {p.format === 'date' && <span>연-월-일</span>}
       </div>

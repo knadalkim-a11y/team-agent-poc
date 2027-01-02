@@ -114,6 +114,10 @@ export function inspectOpenApi(doc) {
     }
     return v
   }
+  const title = (node) => {
+    const label = clean(str(node.title))?.trim().slice(0, 120)
+    return label ? { title: label } : {}
+  }
   function example(v, useEnum = true) {
     if (v.example !== undefined) return v.example
     if (Array.isArray(v.examples) && v.examples.length) return v.examples[0]
@@ -162,6 +166,7 @@ export function inspectOpenApi(doc) {
       row.specRows.push({
         path: fileObject ? [...row.path, 'contentBase64'] : row.path,
         type: 'string',
+        ...title(s),
         file: true,
         ...(fileObject ? { fileObject: true } : {}),
         ...(fileObject?.mediaTypes ? { mediaTypes: fileObject.mediaTypes } : {}),
@@ -283,6 +288,7 @@ export function inspectOpenApi(doc) {
             : typeof value
       row.specRows.push({
         path: row.path,
+        ...title(s),
         type: declared ? s.type : type,
         ...(!declared ? { inferred: true } : {}),
         ...(nullable ? { nullable: true } : {}),
@@ -363,6 +369,7 @@ export function inspectOpenApi(doc) {
         params.set(p.in + ' ' + name, {
           name,
           in: p.in,
+          ...title(s),
           value,
           required,
           ...(p.schema && {
@@ -424,6 +431,7 @@ export function inspectOpenApi(doc) {
         if (enc?.contentType) warn('파일별 Content-Type을 확인하세요.')
         fields.push({
           type: 'file',
+          ...title(p),
           name,
           value: '',
           required,
@@ -450,6 +458,7 @@ export function inspectOpenApi(doc) {
         fields.push({
           type,
           name,
+          ...title(p),
           value: asString(sample(p, val)),
           required,
           ...(defaultOf(p) !== undefined ? { hasDefault: true } : {}),
@@ -498,7 +507,7 @@ export function inspectOpenApi(doc) {
         if (node.readOnly || node.type !== 'array') continue
         const item = schema(node.items)
         if (!scalar(item) || encodedFile(item) || item.format === 'password' || item.readOnly) continue
-        arrays.push({ key, type: item.type, required: body.required.includes(key) })
+        arrays.push({ key, ...title(node), type: item.type, required: body.required.includes(key) })
       }
       break
     }
@@ -514,6 +523,10 @@ export function inspectOpenApi(doc) {
         const required = body.required.includes(key)
         if (files.some((rule) => rule.path?.[0] === key)) {
           if (required) requiredFiles.push(key)
+          const label = title(node).title
+          if (label && !/[/\\]/.test(label)) {
+            for (const rule of files) if (rule.path?.[0] === key && !rule.label) rule.label = label
+          }
           continue
         }
         const item = node.type === 'array' ? schema(node.items) : node
@@ -542,7 +555,10 @@ export function inspectOpenApi(doc) {
         const mime = key.split(';')[0].trim().toLowerCase()
         const s = schema(media.schema)
         const single = (format, type, value) =>
-          bodies.push({ format, fields: [{ type, name: '', value, required, content_type: mime }] })
+          bodies.push({
+            format,
+            fields: [{ type, name: '', ...title(s), value, required, content_type: mime }],
+          })
         if (mime === 'multipart/form-data' || mime === 'application/x-www-form-urlencoded') {
           const multi = mime === 'multipart/form-data'
           bodies.push({ format: multi ? 'multi' : 'url', fields: formFields(s, media, multi) })

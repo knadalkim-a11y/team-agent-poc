@@ -227,8 +227,7 @@ export function DataInspector({ unit, proc }) {
   const bookmark = useRef(null)
   const link = view.link
   const api = !link && view.id
-  const [keys, showKeys] = useState(null)
-  const showNames = keys ?? (!seen && !!api)
+  const [showNames, showKeys] = useState(false)
   const list = useMemo(() => callsInView(view, unit.ioCalls, seen), [view, unit.ioCalls, seen])
   const chosen = unit.p.byId.get(view.job)
   const mode = link ? 'link' : api ? 'api' : chosen ? 'job' : 'all'

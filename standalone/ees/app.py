@@ -61,6 +61,7 @@ OPERATIONS = {
     "api_probe",
     "api_save",
     "api_delete",
+    "api_delete_preview",
     "api_test",
     "execute_job",
     "request_prepare",

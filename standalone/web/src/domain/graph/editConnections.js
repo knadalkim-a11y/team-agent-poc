@@ -1,4 +1,5 @@
 import { runInputType, appendNode, outline, newId } from './actions.js'
+import { workflowOperation } from '../connections/workflowOperation.js'
 import {
   readMethod,
   fixedFileCount,
@@ -70,7 +71,7 @@ export function catalogForEditor(catalog, contracts) {
   const pinned = [...(contracts?.values() || [])]
     .filter((old) => !current.some((a) => a.id === old.id && a.version === old.version))
     .map((a) => ({ ...a, selectable: false }))
-  return [...current, ...pinned]
+  return [...current, ...pinned].map(workflowOperation)
 }
 // Local ID examples are suggestions. A declared enum (or an actual choice field)
 // must never silently become free text.

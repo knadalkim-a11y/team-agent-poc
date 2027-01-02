@@ -22,6 +22,7 @@ def _upload_from_yaml(app, receiver, params, response="{description: 완료}", *
     page.set_default_timeout(18000)
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     receiver.proof_header = PORTAL
     url = urlsplit(receiver.url)
     spec = f"""
@@ -204,6 +205,7 @@ def test_required_value_in_multipart_json_string(app, receiver):
 
     first = saved_tool()
     button(page, "새 도구")
+    button(page, "도구 목록")
     page.locator(".toolLibrary .jump").filter(has_text="문서 항목 조회").click()
     expect_http_tool_editor(page, "문서 항목 조회")
     page.get_by_label("시험 파일 선택 1").set_input_files(
@@ -275,6 +277,7 @@ def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway
 
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     button(page, "OpenAPI 불러오기")
     field("OpenAPI 3.x · JSON / YAML").fill(json.dumps(doc, ensure_ascii=False))
     button(page, "도구에 적용")

@@ -42,14 +42,17 @@ def test_delete_tool_confirm_cancel_mobile_and_reselect(app):
     submit_fixture(page, "api_save", api=practice)
     page.goto(server.origin + "/tools")
     # Bundled providers remain usable without exposing the destructive command.
+    button(page, "도구 목록")
     page.locator(".toolLibrary .jump").filter(has_text="설비 상태 조회").first.click()
     expect(page.locator(".tool88 .toolIntro")).to_contain_text("설비 상태 조회")
     delete = page.locator(".tool88").get_by_role("button", name="삭제", exact=True)
     expect(delete).to_have_count(0)
     # A locally executed sample created by the administrator is not a bundled provider.
+    button(page, "도구 목록")
     page.locator(".toolLibrary .jump").filter(has_text=practice["name"]).click()
     expect(page.locator(".tool88 .toolIntro")).to_contain_text(practice["name"])
     expect(delete).to_be_visible()
+    button(page, "도구 목록")
     search = page.locator(".toolLibrary .search input")
     search.fill("등록 검증")
     expect(page.locator(".toolLibrary .jump")).to_have_count(2)
@@ -58,11 +61,12 @@ def test_delete_tool_confirm_cancel_mobile_and_reselect(app):
     screenshot(page, "delete-tool-detail")
     seen = []
     page.on("request", lambda r: seen.append(r.post_data_json) if r.url.endswith("/api/command") else None)
-    dialog = page.get_by_role("alertdialog", name="도구를 삭제할까요?")
+    dialog = page.get_by_role("dialog", name="도구를 삭제할까요?")
     delete.click()
     expect(dialog).to_contain_text(first["name"])
     expect(dialog).to_contain_text("보전 시험 서비스")
-    expect(dialog.get_by_role("button", name="취소")).to_be_focused()
+    expect(dialog.locator(".sheetHead").get_by_role("button", name="닫기")).to_be_focused()
+    expect(dialog.get_by_role("button", name="도구 삭제")).to_be_enabled()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     expect(delete).to_be_focused()
@@ -72,20 +76,21 @@ def test_delete_tool_confirm_cancel_mobile_and_reselect(app):
     expect(delete).to_be_visible()
     assert page.locator(".toolPanel").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     delete.click()
-    button(page, "취소", ".confirmation")
+    button(page, "취소", ".reviewActions115")
     expect(page.locator(".tool88 .toolIntro")).to_contain_text(first["name"])
-    assert not seen
+    assert [request["action"] for request in seen] == ["api_delete_preview"] * 2
+    assert first["id"] in {op["id"] for op in inspect(page, "catalog")["api_catalog"]["apis"]}
     delete.click()
     assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     screenshot(page, "delete-tool-confirm-mobile-dark")
-    button(page, "삭제", ".confirmation")
+    button(page, "도구 삭제", ".reviewActions115")
     expect(page.locator(".deleteNotice")).to_contain_text("삭제했습니다")
     expect(page.locator(".tool88 .toolIntro")).to_contain_text(second["name"])
-    assert len(seen) == 1 and seen[0]["action"] == "api_delete"
-    assert (seen[0]["api_id"], seen[0]["version"], seen[0]["expected_revision"]) == (
-        first["id"],
-        first["version"],
-        first["revision"],
+    assert [request["action"] for request in seen] == ["api_delete_preview"] * 3 + ["api_delete"]
+    assert all(
+        (request["api_id"], request["version"], request["expected_revision"])
+        == (first["id"], first["version"], first["revision"])
+        for request in seen
     )
     assert parse_qs(urlsplit(page.url).query)["tool"] == [second["id"]]
     assert not page.evaluate(
@@ -93,12 +98,14 @@ def test_delete_tool_confirm_cancel_mobile_and_reselect(app):
         first["id"],
     )
     page.set_viewport_size({"width": 1380, "height": 864})
+    button(page, "도구 목록")
     expect(search).to_have_value("등록 검증")
     expect(page.locator(".toolLibrary .jump")).to_have_count(1)
     expect(page.locator(".toolLibrary .jump[aria-current]")).to_contain_text(second["name"])
     screenshot(page, "delete-tool-reselected")
     page.reload()
     expect(page.locator(".tool88 .toolIntro")).to_contain_text(second["name"])
+    button(page, "도구 목록")
     expect(page.locator(".toolLibrary")).not_to_contain_text(first["name"])
     assert first["id"] not in {op["id"] for op in inspect(page, "catalog")["api_catalog"]["apis"]}
 
@@ -113,27 +120,33 @@ def test_delete_tool_refuses_a_saved_draft_and_stale_revision(app):
     another = register(page, "C")
     page.goto(server.origin + "/tools?tool=" + attached)
     expect(page.locator(".tool88 .toolIntro")).to_contain_text(service["name"])
+    seen = []
+    page.on("request", lambda r: seen.append(r.post_data_json) if r.url.endswith("/api/command") else None)
     button(page, "삭제", ".toolIntro")
-    button(page, "삭제", ".confirmation")
-    error = page.locator(".deleteNotice[role=alert]")
+    error = page.get_by_role("dialog", name="사용 중인 도구는 삭제할 수 없습니다")
     expect(error).to_contain_text("삭제할 수 없습니다")
     expect(error).to_contain_text("업무 절차 → 저장한 초안")
     expect(error).to_contain_text(workflow["name"])
     expect(error).to_contain_text(workflow["nodes"]["lookup"]["name"])
     expect(error).not_to_contain_text("예약")
     expect(error).not_to_contain_text("EQ-0007")
+    expect(error.get_by_role("button", name="도구 삭제")).to_have_count(0)
+    assert [request["action"] for request in seen] == ["api_delete_preview"]
     screenshot(page, "delete-tool-draft-location")
+    button(page, "닫기", ".reviewActions115")
     assert attached in {op["id"] for op in inspect(page, "catalog")["api_catalog"]["apis"]}
     assert parse_qs(urlsplit(page.url).query)["tool"] == [attached]
+    button(page, "도구 목록")
     page.locator(".toolLibrary .jump").filter(has_text=another["name"]).click()
     expect(error).to_have_count(0)
     button(page, "삭제", ".toolIntro")
+    expect(page.get_by_role("dialog", name="도구를 삭제할까요?")).to_contain_text(another["name"])
     # An update in another tab during confirmation must not silently replace the target revision.
     changed = submit_fixture(page, "api_save", another["revision"], api={**another, "name": "수정된 검증 도구"})[
         "api"
     ]
-    button(page, "삭제", ".confirmation")
-    expect(error).to_contain_text("최신 명세")
+    button(page, "도구 삭제", ".reviewActions115")
+    expect(page.locator(".deleteNotice[role=alert]")).to_contain_text("최신 명세")
     expect(page.locator(".tool88 .toolIntro")).to_contain_text(changed["name"])
     assert parse_qs(urlsplit(page.url).query)["tool"] == [another["id"]]
     assert changed["id"] in {op["id"] for op in inspect(page, "catalog")["api_catalog"]["apis"]}

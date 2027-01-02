@@ -1,0 +1,124 @@
+.frame .inspect153 {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  & .inspectToolbar,
+  & .inspectTabs,
+  & .inspectToolbar strong,
+  & .inspectFile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .inspectToolbar {
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  & .inspectToolbar strong {
+    color: var(--teal);
+    font-size: 14px;
+  }
+  & .inspectTabs {
+    gap: 3px;
+    padding: 3px;
+    background: var(--wash);
+    border-radius: 9px;
+  }
+  & .inspectTabs button,
+  & .inspectToggle {
+    color: var(--muted);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+  }
+  & .inspectTabs button:hover,
+  & .inspectToggle {
+    color: var(--blue);
+  }
+  & .inspectToggle {
+    padding-inline: 4px;
+  }
+  & .inspectToggle:hover {
+    text-decoration: underline;
+  }
+  & .inspectTabs button[aria-pressed='true'] {
+    color: var(--blue);
+    background: white;
+    border-color: var(--line);
+    box-shadow: 0 2px 4px #1737590b;
+  }
+  & pre,
+  & .inspectSummary {
+    margin: 0;
+    border-radius: 10px;
+    overflow: auto;
+    max-height: 49dvh;
+    border: 1px solid var(--line);
+    min-height: 132px;
+  }
+  & pre,
+  & code {
+    font:
+      13px/1.68 ui-monospace,
+      Consolas,
+      monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+    user-select: text;
+  }
+  & pre {
+    color: #173258;
+    background: #f6f8fc;
+    padding: 16px 18px;
+  }
+  & p,
+  & small,
+  & .inspectSummary b {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  & p {
+    margin: 12px 0 0;
+  }
+  & .inspectSummary > div {
+    display: grid;
+    grid-template-columns: minmax(0, 0.52fr) minmax(0, 1fr);
+    padding: 13px 16px;
+    font-size: 14px;
+    align-items: start;
+    gap: 10px;
+  }
+  & .inspectSummary > div + div {
+    border-top: 1px solid var(--line);
+  }
+  & .inspectSummary > div:first-child {
+    background: var(--wash);
+  }
+  & .inspectSummary p {
+    padding-inline: 16px;
+  }
+  & .inspectFile svg {
+    flex: none;
+  }
+  & .inspectFile {
+    font-weight: 600;
+    color: var(--teal);
+  }
+  & .inspectFile + .inspectFile {
+    margin-top: 7px;
+  }
+}
+.frame footer:has([data-inspect-copy]) {
+  flex-wrap: wrap;
+}
+.frame footer .inspectError {
+  color: #943322;
+  font-size: 13px;
+  margin-right: auto;
+}

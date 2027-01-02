@@ -155,13 +155,7 @@ export function registrationTrial({ seed, op, link, trial, lookup }) {
     )
       return null
     const batch = readBatch(op, link, trial, lookup, requests)
-    batch.accept(0, {
-      items: seed.rows.map((row) => ({
-        row: Object.fromEntries(
-          link.outputs.filter((k) => Object.hasOwn(row, k)).map((k) => [k, row[k]]),
-        ),
-      })),
-    })
+    batch.accept(0, { items: seed.rows.map((row) => ({ row })) })
     const answer = batch.finish()
     const view = registrationView.get(seed)
     if (view) exchanges.set(answer, [view])
@@ -174,20 +168,26 @@ export function registrationTrial({ seed, op, link, trial, lookup }) {
 }
 
 function readBatch(op, link, trial, lookup, requests) {
+  const fields = outputFields(link, op)
+  // A registration sample or a full HTTP response can contain additional
+  // fields. Keep them in the JSON inspector only, never in downstream rows.
+  const project = ({ row }) =>
+    Object.fromEntries(fields.filter((f) => Object.hasOwn(row, f.path)).map((f) => [f.path, row[f.path]]))
   const items = []
   const raw = []
   let received = 0
   function accept(i, result) {
     const req = requests[i]
     const id = 'trial-' + i
-    const rows = result.items.filter((item) => screened(link, item.row))
+    const selected = result.items.map(project)
+    const rows = selected.filter((row) => screened(link, row))
     if (result.transfer99) req.transfer99 = result.transfer99
     Object.assign(req, { id, status: 'succeeded', received: result.items.length, count: rows.length })
     received += result.items.length
-    if (received <= 1000) raw.push(result.items.map((item) => item.row))
+    if (received <= 1000) raw.push(selected)
     if (items.length + rows.length > 1000)
       throw Error('결과가 많습니다. 조회 대상을 1,000건 이내로 선별하세요.')
-    for (const { row } of rows) items.push({ id: id + '.' + items.length, request_id: id, row })
+    for (const row of rows) items.push({ id: id + '.' + items.length, request_id: id, row })
   }
   function finish() {
     const answer = {
@@ -202,7 +202,7 @@ function readBatch(op, link, trial, lookup, requests) {
       status: requests.length ? 'succeeded' : 'skipped',
       name: connName(link, op),
       input_labels: Object.fromEntries(op.inputs.map((p) => [p.name, p.label || p.name])),
-      field_labels: Object.fromEntries(outputFields(link, op).map((f) => [f.path, f.label])),
+      field_labels: Object.fromEntries(fields.map((f) => [f.path, f.label])),
     }
     if (received <= 1000 && !requests.some((req) => req.transfer99))
       samples.set(answer, { key: sampleKey(link, lookup, trial), rows: raw })

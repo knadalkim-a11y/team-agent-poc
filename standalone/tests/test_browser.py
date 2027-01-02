@@ -213,6 +213,7 @@ def button(page, label, scope="body"):
 
 
 def open_spec_editor(page):
+    button(page, "상세 요청 설정")
     button(page, "OpenAPI 불러오기", ".direct109")
     button(page, "예시와 결과 열 설정", "dialog.viewDialog109[open]")
 
@@ -330,7 +331,7 @@ def register_tools(page, service, base):
     ]
     for i, (name, path, desc, label, key, output, result) in enumerate(apis):
         if i:
-            button(page, "새 도구", ".toolLibrary")
+            button(page, "새 도구", ".bar")
         open_manual_registration(page)
         button(page, "서비스 경로로 등록", ".reg-bar")
         page.locator(".other87 summary").click()
@@ -457,6 +458,7 @@ def verify_data_flow_views(page):
     audit(page, "small-api-detail")
     page.set_viewport_size({"width": 1440, "height": 960})
     space(page, "tools")
+    button(page, "도구 목록", ".bar")
     page.locator(".toolLibrary .jump").filter(has_text="지그 정보 조회").click()
     button(page, "도구 관계도")
     screenshot(page, "tool-graph")
@@ -530,6 +532,7 @@ def test_installed_catalog_uses_the_normal_map_editor_and_ledger(app):
     screenshot(page, "workspace-map")
 
     space(page, "tools")
+    button(page, "도구 목록", ".bar")
     cards = page.locator(".toolLibrary .jump")
     expect(cards).to_have_count(11)
     expect(page.locator(".toolLibrary")).not_to_contain_text("예시")
@@ -1859,6 +1862,7 @@ def test_openapi_read_without_echo_in_browser(app, provider):
     button(page, "도구 목록으로", ".received87")
     assert hits == ["/ems/equipment?plantCd=P01", "/ems/equipment?plantCd=P02"]
     page.set_viewport_size({"width": 1440, "height": 900})
+    button(page, "도구 목록", ".bar")
     expect(page.locator(".toolLibrary")).to_contain_text("공장별 정비 설비 조회")
 
 
@@ -1969,7 +1973,9 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     button(page, "시험 조회", ".request87")
     button(page, "목록에 등록")
     button(page, "도구 목록으로", ".received87")
+    button(page, "도구 목록", ".bar")
     page.locator(".toolLibrary").filter(has_text="설비 목록 조회").wait_for()
+    page.keyboard.press("Escape")
     start_76(page)
     if unique:
         button(page, "원본 JSON", ".reply110")
@@ -2104,6 +2110,7 @@ def test_manual_registration_detects_and_pins_selected_columns(app, provider):
     screenshot(page, "live-manual-tablet")
     button(page, "목록에 등록")
     button(page, "도구 목록으로", ".received87")
+    button(page, "도구 목록", ".bar")
     expect(page.locator(".toolLibrary")).to_contain_text("설비별 조회")
     assert hits == ["/ems/equipment?plantCd=P01"]
     saved = next(op for op in inspect(page, "catalog")["api_catalog"]["apis"] if op["name"] == "설비별 조회")
@@ -2234,6 +2241,7 @@ def test_table_only_infers_columns_and_a_write_is_never_sent_by_a_trial(app, pro
     screenshot(page, "live-no-send")
     button(page, "목록에 등록")
     button(page, "도구 목록으로", ".received87")
+    button(page, "도구 목록", ".bar")
     expect(page.locator(".toolLibrary")).to_contain_text("담당자 변경")
     apis = inspect(page, "catalog")["api_catalog"]["apis"]
     saved = next(op for op in apis if op["name"] == "담당자 변경")

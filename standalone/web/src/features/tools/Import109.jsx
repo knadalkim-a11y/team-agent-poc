@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, Check, FileUp, KeyRound } from 'lucide-react'
 import { Modal, Select } from './PreviewControls109.jsx'
-import { inspectText, registryDraft114 } from './import109.js'
+import { inspectText, registryDraft114, registryDraft115 } from './import109.js'
 import { fileKind } from './responseFiles113.js'
 const formats = {
   multi: 'multipart/form-data',
@@ -11,7 +11,7 @@ const formats = {
   binary: '파일 원본',
 }
 const kinds = { file: '파일', json: 'JSON 문자열', part: 'JSON 파트', text: '일반값' }
-export function ImportDialog({ close, apply, initial, advanced }) {
+export function ImportDialog({ close, apply, initial, advanced, unified = false }) {
   const [text, write] = useState(initial),
     [result, show] = useState(null),
     [index, pick] = useState(''),
@@ -70,7 +70,7 @@ export function ImportDialog({ close, apply, initial, advanced }) {
   function commit() {
     if (!op || !data) return
     try {
-      apply(registryDraft114(op, Number(body), serviceName))
+      apply((unified ? registryDraft115 : registryDraft114)(op, Number(body), serviceName))
     } catch {
       warn('선택한 요청을 구성할 수 없습니다. 요청 명세를 확인하세요.')
     }

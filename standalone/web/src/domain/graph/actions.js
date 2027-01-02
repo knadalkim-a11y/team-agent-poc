@@ -1,4 +1,5 @@
 import { listResult } from '../connections/preview.js'
+import { workflowOperation } from '../connections/workflowOperation.js'
 import { reviewSources } from '../reviewRefs.js'
 import { optionalSource } from '../fields.js'
 import { external, linksOf } from '../connections/plan.js'
@@ -428,7 +429,7 @@ export function bind(node, op) {
     operation_id: op.id,
     version: op.version,
     inputs: {},
-    outputs: op.fields.map((f) => f.path),
+    outputs: workflowOperation(op).fields.map((f) => f.path),
   }
   for (const field of op.inputs) promptInput(node, field)
 }

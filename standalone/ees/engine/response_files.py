@@ -113,9 +113,14 @@ def normalize_files(raw):
                 invalid("응답 파일 필수 여부를 확인하세요.")
             rule["required"] = item["required"]
 
-        # Labels and requiredness cannot distinguish duplicate declarations.
+        if "workflow_hidden" in item:
+            if type(item["workflow_hidden"]) is not bool:
+                invalid("응답 파일의 업무 절차 표시 여부를 확인하세요.")
+            rule["workflow_hidden"] = item["workflow_hidden"]
+
+        # Presentation settings and requiredness cannot distinguish duplicate declarations.
         def identity(entry):
-            return {k: v for k, v in entry.items() if k not in ("label", "required")}
+            return {k: v for k, v in entry.items() if k not in ("label", "required", "workflow_hidden")}
 
         if set(item) != set(rule) or any(identity(r) == identity(rule) for r in rules):
             invalid("응답 파일 설정의 항목과 중복 여부를 확인하세요.")
@@ -123,10 +128,13 @@ def normalize_files(raw):
     return rules
 
 
-def output_fields(operation):
+def output_fields(operation, *, include_hidden=False):
     """File ports are version-local and disjoint from ordinary JSON paths."""
     outputs = []
     for index, rule in enumerate(operation.get("response_files", [])):
+        # Capture resolves @file/N against the complete, pinned rule list.
+        if rule.get("workflow_hidden") and not include_hidden:
+            continue
         path = rule.get("path", [])
         keys = [s for s in path if isinstance(s, str) and s != "*"]
         if len(keys) > 1 and keys[-1].lower() in ("contentbase64", "base64", "data", "filedata"):
@@ -145,9 +153,9 @@ def output_fields(operation):
     return outputs
 
 
-def capture_for(operation, paths):
+def capture_for(operation, paths, *, include_hidden=False):
     """A per-call channel. Only explicit, pinned response slots may receive originals."""
-    available = {field["path"] for field in output_fields(operation)}
+    available = {field["path"] for field in output_fields(operation, include_hidden=include_hidden)}
     if (
         not isinstance(paths, list)
         or len(paths) > len(available)

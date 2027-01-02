@@ -15,6 +15,7 @@ import { newId } from '../../domain/graph/actions.js'
 import { encodeFile, openOriginals } from '../../shared/files.js'
 import { metadataOnly, previewOnly, hasFileInput } from '../../domain/connections/methods.js'
 import { typed } from '../../domain/connections/plan.js'
+import { restoreMetadata115 } from './rows115.js'
 import { validateValue } from '../../domain/connections/inputs.js'
 
 export { blocked108, blockText106 } from './safe109.js'
@@ -58,13 +59,13 @@ export function read108(draft) {
     const a = type === 'path' || !v.trim() || /^(?:\{[^{}]+\}|:[\w-]+)$/.test(v)
     const variable = type === 'path' || draft.variables.includes(key) || /^\{[^}]+\}$/.test(v)
     const value = Object.hasOwn(draft.fills, key) ? draft.fills[key] : a ? '' : v
-    const input = variable && draft.addressInputs?.find((p) => p.in === type && p.wire_name === key)
+    const input = draft.addressInputs?.find((p) => p.in === type && p.wire_name === key)
     return {
       key,
       type,
       value: String(value),
       variable,
-      label: input?.label || parameterName(key),
+      label: input?.label ?? parameterName(key),
       blank: a,
       input,
     }
@@ -74,12 +75,15 @@ export function read108(draft) {
     const key = input.wire_name
     if (entries.some((e) => e.key === key))
       throw invalid108('주소에 이미 사용 중인 요청 항목입니다.', 'query')
+    const mode = Object.hasOwn(draft.queryMode115 || {}, key) ? draft.queryMode115[key] : undefined
     entries.push({
       key,
       type: 'query',
-      value: draft.fills[key] || '',
-      variable: true,
-      label: input.label || key,
+      value: mode === 'omit' ? '' : draft.fills[key] || '',
+      variable: !mode,
+      ...(mode === 'omit' && { omitted115: true }),
+      ...(mode === 'fixed' && { fixed115: true }),
+      label: input.label ?? key,
       input,
       added: true,
     })
@@ -149,25 +153,31 @@ export function canEditDirect109(current) {
 
 export function initial109(current, method = 'GET') {
   const settings = current?.request_settings
-  return {
-    ...editAddress(current),
-    query114: [],
-    output114: current?.fields || [],
-    fileLabel114: current?.inputs?.find((p) => p.in === 'file')?.label || '',
-    contract114: !!current?.fields?.some((f) => f.base64 || f.required != null || f.type === 'array'),
-    method: current?.method || method,
-    service: current?.service_id || '',
-    serviceHint: null,
-    personalHints: [],
-    personalBearer: [],
-    variables: current?.inputs.filter((p) => p.in === 'query').map((p) => p.wire_name) || [],
-    fills: {},
-    headers: restoredHeaders109(current),
-    timeout: settings?.timeout || 75,
-    ...(current?.response_files?.length ? { responseFiles: current.response_files } : {}),
-    read: !!current?.read_only_post,
-    ...initialBody109(current),
-  }
+  return restoreMetadata115(
+    {
+      ...editAddress(current),
+      query114: [],
+      output114: current?.fields || [],
+      fileTitleEdited: false,
+      fileLabel114: current?.inputs?.find((p) => p.in === 'file')?.label || '',
+      contract114: !!current?.fields?.some(
+        (f) => f.workflow_hidden || f.base64 || f.required != null || f.type === 'array',
+      ),
+      method: current?.method || method,
+      service: current?.service_id || '',
+      serviceHint: null,
+      personalHints: [],
+      personalBearer: [],
+      variables: current?.inputs.filter((p) => p.in === 'query').map((p) => p.wire_name) || [],
+      fills: {},
+      headers: restoredHeaders109(current),
+      timeout: settings?.timeout || 75,
+      ...(current?.response_files?.length ? { responseFiles: current.response_files } : {}),
+      read: !!current?.read_only_post,
+      ...initialBody109(current),
+    },
+    current?.omitted_inputs,
+  )
 }
 
 export const matchRoute = (routes, info) =>
@@ -247,6 +257,10 @@ export function prepare109(draft, current, route, legacy, file) {
   }
   let actual = path
   for (const f of entries) {
+    if (f.omitted115) continue
+    if (f.fixed115 && !f.value.trim())
+      throw invalid109(f.label + ' 고정값을 입력하세요.', 'field-' + f.key)
+    if (f.fixed115 && f.input) trialValue(f.input, f.value, 'field-' + f.key)
     if (blocked108(f.value)) throw invalid109(blockText106, 'field-' + f.key)
     const omitted = f.input?.required === false && !f.value.trim()
     if (!omitted && !f.value.trim() && f.variable)
@@ -276,7 +290,7 @@ export function prepare109(draft, current, route, legacy, file) {
       if (input.base64) value = Array.isArray(value) ? value.map(base64Text114) : base64Text114(value)
     }
     if (f.type === 'query') {
-      if (!f.added && (!f.variable || !draft.separate?.includes(f.key)))
+      if (f.fixed115 || (!f.added && (!f.variable || !draft.separate?.includes(f.key))))
         fixed.append(f.key, f.variable ? '{' + f.key + '}' : f.value)
       for (const part of Array.isArray(value) ? value : [value])
         query.append(f.key, typeof part === 'string' ? part : JSON.stringify(part))

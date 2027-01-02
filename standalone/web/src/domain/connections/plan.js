@@ -1,4 +1,5 @@
 import { meaningError } from '../outcomes.js'
+import { workflowFiles, workflowOutputs } from './workflowOperation.js'
 // A connection identifies one use of an immutable API. The same version can be used
 // more than once. Edges never depend on the position or on the Korean display name.
 export const fileAnalysis = (op) => op?.method === 'POST' && op.inputs?.some((f) => f.in === 'file')
@@ -127,7 +128,7 @@ export function screened(link, row) {
 }
 export function outputFields(link, op) {
   return link.outputs.flatMap((path) => {
-    const field = op?.fields.find((f) => f.path === path)
+    const field = op?.fields.find((f) => f.path === path && !f.workflow_hidden)
     if (!field) return []
     return [link.output_labels?.[path] ? { ...field, label: link.output_labels[path] } : field]
   })
@@ -144,7 +145,7 @@ function sourceDetails({ node, no, link, index, op }, local) {
     name,
     title: (local ? '현재 작업' : no + ' ' + node.name) + ' · ' + (index + 1) + '. ' + name,
     fields: outputFields(link, op),
-    files: (op?.file_outputs || []).filter((f) => link.file_outputs?.includes(f.path)),
+    files: workflowFiles(op).filter((f) => link.file_outputs?.includes(f.path)),
   }
 }
 const publishes = (node) => !node.local_result && node.route?.mode !== 'end'
@@ -299,8 +300,7 @@ export function newLink(op, id) {
     operation_id: op.id,
     version: op.version,
     inputs,
-    outputs: op.fields.map((f) => f.path),
-    ...(op.file_outputs?.length ? { file_outputs: op.file_outputs.map((f) => f.path) } : {}),
+    ...workflowOutputs(op),
     filters: [],
     match: 'all',
   }
@@ -343,8 +343,12 @@ export function fileCallIssue(op, link) {
 export function validateLink(link, op, sources) {
   if (!op) return '연결한 API 버전을 찾을 수 없습니다. API를 다시 선택하세요.'
   if (!readMethod(op)) return '변경 요청은 별도 작업으로 등록하고 전송 전에 확인하세요.'
-  const fields = op.fields.filter((f) => link.outputs.includes(f.path))
+  const fields = op.fields.filter((f) => !f.workflow_hidden && link.outputs.includes(f.path))
   if (fields.length !== link.outputs.length) return 'API에서 사용할 결과를 다시 선택하세요.'
+  if (link.file_outputs?.length) {
+    const files = workflowFiles(op).filter((f) => link.file_outputs.includes(f.path))
+    if (files.length !== link.file_outputs.length) return 'API에서 받을 파일을 다시 선택하세요.'
+  }
   if (Object.keys(link.inputs).some((k) => !op.inputs.find((p) => p.name === k)))
     return 'API 입력 항목을 확인하세요.'
   const issue = fileCallIssue(op, link) || bodyRequirement(op.inputs, link.inputs)

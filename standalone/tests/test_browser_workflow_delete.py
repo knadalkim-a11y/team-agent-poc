@@ -73,6 +73,7 @@ def test_cancel_and_remove_retains_the_recorded_api_and_tools(app):
     expect(page.locator('[data-node^="proc:"]')).to_have_count(len(after["workflows"]))
     expect(page.locator('[data-node^="proc:"]').filter(has_text=NAME)).to_have_count(0)
     space(page, "tools")
+    button(page, "도구 목록", ".bar")
     page.locator(".toolLibrary .jump").filter(has_text="설비 상태 조회").first.click()
     uses = page.locator(".tool88 .whereRow88")
     expect(uses).to_have_count(1)

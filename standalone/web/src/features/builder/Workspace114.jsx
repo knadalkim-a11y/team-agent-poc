@@ -418,7 +418,9 @@ function Overview({ p, api, step, remove, disconnect, change }) {
                   files.length > 1
                     ? files.length + '개'
                     : files.length
-                      ? size99(files[0].size)
+                      ? [files[0].name !== f.label && files[0].name, size99(files[0].size)]
+                          .filter(Boolean)
+                          .join(' · ')
                       : values.length > 1
                         ? values.length + '건'
                         : valueText(values[0])
@@ -431,7 +433,7 @@ function Overview({ p, api, step, remove, disconnect, change }) {
                     >
                       <TypeIcon field={f} />
                       <span>
-                        <b>{files.length === 1 ? files[0].name : f.label}</b>
+                        <b>{f.label}</b>
                         {detail && <small>{detail}</small>}
                       </span>
                       {result && <Eye />}

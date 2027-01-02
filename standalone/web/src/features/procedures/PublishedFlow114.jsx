@@ -117,9 +117,7 @@ function CallPorts({ call, unit, reader, disabled }) {
             <ArrowRight size={17} aria-hidden />
             <span>
               {param.label}
-              {param.required && <b>*</b>}{' '}
-              {param.wireName !== param.label && <code>{param.wireName}</code>}
-              {param.array && <small> 배열</small>}
+              {param.required && <b>*</b>} {param.array && <small> 배열</small>}
               {param.base64 && <small> Base64</small>}
             </span>
           </div>

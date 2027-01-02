@@ -14,6 +14,7 @@ import {
   GitBranch,
 } from 'lucide-react'
 import { labelOf } from '../domain/connections/plan.js'
+import { workflowFiles } from '../domain/connections/workflowOperation.js'
 
 const icons = {
   job: ListChecks,
@@ -125,6 +126,12 @@ export function shortNames(names, limit = 1) {
   return a.slice(0, limit).join(' · ') + (a.length > limit ? ' 외 ' + (a.length - limit) + '개' : '')
 }
 
+function selectedOutputs(c) {
+  if (!c) return []
+  const files = workflowFiles(c.op).filter((f) => c.l.file_outputs?.includes(f.path))
+  return [...files, ...c.fields.filter((f) => c.l.outputs?.includes(f.key || f.path))]
+}
+
 // Use the same port names and reading order on the published graph and editable draft.
 function describeApiCall(job, c, order) {
   const args = Object.entries(c.l.inputs || {})
@@ -134,11 +141,10 @@ function describeApiCall(job, c, order) {
       ? labelOf(param)
       : job.inputs?.find((a) => a.name === name && a.link.id === c.l.id)?.label || name
   })
-  const names = c.fields
-    .filter((f) => c.l.outputs?.includes(f.key) || c.l.outputs?.includes(f.path))
-    .map((f) => f.label)
+  const selected = selectedOutputs(c)
+  const names = selected.map(labelOf)
   const assigned = order.outgoing
-    .map((l) => c.fields.find((a) => a.key === l.field || a.path === l.field)?.label || l.field)
+    .map((l) => selected.find((a) => a.key === l.field || a.path === l.field)?.label || l.field)
     .filter(Boolean)
   const result = shortNames(assigned.length ? assigned : names, 2) || '이 작업에서 확인'
   return {
@@ -231,7 +237,7 @@ export function RunSteps({ plan }) {
   const [all, setAll] = useState(false)
   if (unit.kind === 'api') {
     const c = calls[0] || job.calls.find((x) => x.l.id === unit.connectionId)
-    const chosen = c?.fields.filter((x) => c.l.outputs?.includes(x.key || x.path)) || []
+    const chosen = selectedOutputs(c)
     return (
       <section className="preview85">
         <GroupTitle>받을 결과</GroupTitle>

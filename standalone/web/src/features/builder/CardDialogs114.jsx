@@ -72,10 +72,12 @@ export function TypeIcon({ field }) {
   return <Icon className="data114" />
 }
 export function inputName(op, param) {
-  if (param.in !== 'file') return labelOf(param)
-  const parts = httpFileInputs(op)
-  if (param.label && parts.length <= 1) return param.label
-  return parts.map((f) => f.label).join(' + ') || labelOf(param)
+  if (param.label || param.in !== 'file') return labelOf(param)
+  return (
+    httpFileInputs(op)
+      .map((f) => f.label)
+      .join(' + ') || labelOf(param)
+  )
 }
 
 export function Catalog114({ step, p, onConnect, register }) {
@@ -84,13 +86,14 @@ export function Catalog114({ step, p, onConnect, register }) {
   const [mapping, set] = useState([])
   const held = step.node.flow_inputs || []
   const compatible = (o, r) => o.inputs.filter((t) => accepts(p, o, t, r))
-  const ops = p.ops.filter(
-    (o) =>
-      o.selectable &&
-      compatibleService(p, step, o) &&
-      readMethod(o) &&
-      [o.name, o.service, o.path, o.method].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
-  )
+  const search = q.trim().toLowerCase()
+  const ops = p.ops.flatMap((o) => {
+    if (!o.selectable || !compatibleService(p, step, o) || !readMethod(o)) return []
+    const inputs = o.inputs.map((t) => inputName(o, t))
+    const outputs = [...(o.file_outputs || []), ...o.fields].map(labelOf)
+    const terms = [o.name, o.service, o.path, o.method, ...inputs, ...outputs]
+    return terms.join(' ').toLowerCase().includes(search) ? [{ o, inputs, outputs }] : []
+  })
   function select(o) {
     if (!held.length) return onConnect(o)
     pick(o)
@@ -149,28 +152,27 @@ export function Catalog114({ step, p, onConnect, register }) {
       <input
         type="search"
         className="field-input"
-        placeholder="API 이름, 서비스 검색"
+        placeholder="API 이름, 서비스, 입력·산출물 검색"
         aria-label="API 검색"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
       {!ops.length && <p>연결 가능한 조회 API가 없습니다.</p>}
-      {ops.map((o) => (
+      {ops.map(({ o, inputs, outputs }) => (
         <button className="choice114" key={o.id + ':' + o.version} onClick={() => select(o)}>
           <span className="method114">{o.method}</span>
-          <span>
+          <span className="summary115">
             <b>{o.name}</b>
             <small>
-              {[
-                o.service,
-                '요청 ' +
-                  o.inputs.length +
-                  ' · 산출물 ' +
-                  (o.fields.length + (o.file_outputs?.length || 0)),
-              ]
+              {[o.service, o.version + '판', '요청 ' + inputs.length + ' · 산출물 ' + outputs.length]
                 .filter(Boolean)
                 .join(' · ')}
             </small>
+            <span>
+              <span>{inputs.join(' · ') || '입력 없음'}</span>
+              <ArrowRight aria-hidden />
+              <span>{outputs.join(' · ') || '산출물 없음'}</span>
+            </span>
           </span>
           <Plus />
         </button>

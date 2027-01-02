@@ -1,3 +1,5 @@
+import { responseRule, workflowFiles } from './workflowOperation.js'
+
 // The planner sees references only. The execution boundary must also verify
 // the selected file is still available, for this run and this user.
 export const isAsset99 = (v) =>
@@ -49,8 +51,8 @@ export function httpFileInputs(op) {
 }
 
 export function httpFileOutputs(op) {
-  return (op?.file_outputs || []).map((field, i) => ({
+  return workflowFiles(op).map((field, i) => ({
     ...field,
-    base64: op.response_files?.[i]?.kind === 'base64',
+    base64: responseRule(op, field, i)?.kind === 'base64',
   }))
 }

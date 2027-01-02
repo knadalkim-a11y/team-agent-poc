@@ -88,7 +88,7 @@ export default function ApiPlacement({
       apiTrial.rows = rows.map((row) =>
         Object.fromEntries(
           item.fields
-            .filter((f) => Object.hasOwn(row, f.path))
+            .filter((f) => !f.workflow_hidden && Object.hasOwn(row, f.path))
             .map((f) => [f.path, structuredClone(row[f.path])]),
         ),
       )

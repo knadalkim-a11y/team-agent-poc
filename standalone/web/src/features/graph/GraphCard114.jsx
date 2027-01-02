@@ -80,7 +80,7 @@ function RequestRows({ step, rows, edit, inspect, disabled }) {
               {edit && (row.selection ? <SlidersHorizontal /> : <ChevronDown />)}
             </button>
             <MoveRight className="arrowGC114" aria-hidden />
-            <span className="paramGC114" title={row.label + ' · ' + row.key}>
+            <span className="paramGC114" title={row.label}>
               <span>{row.label}</span>
               {row.required && <b>*</b>}
               {row.array && <small>{row.selection ? '배열 1' : '배열'}</small>}
@@ -129,7 +129,7 @@ function Product({ field, step, call, edit, result, inspect, disabled }) {
   const file = field.file || isFile(field)
   const title =
     file && files.length === 1 && !field.array
-      ? files[0].name
+      ? [...new Set([labelOf(field), files[0].name].filter(Boolean))].join(' · ')
       : labelOf(field) + (field.array ? (files.length ? ' × ' + files.length : ' [ ]') : '')
   const Icon = !file
     ? Braces

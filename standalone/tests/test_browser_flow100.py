@@ -103,6 +103,7 @@ def start_direct_post(app, receiver):
     page.set_viewport_size({"width": 1366, "height": 820})
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     address = page.get_by_label("HTTP 전체 주소", exact=True)
     address.fill(receiver.url)

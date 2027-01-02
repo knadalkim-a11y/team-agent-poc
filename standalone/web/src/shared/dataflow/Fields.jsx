@@ -103,7 +103,7 @@ function Field({ ctx, call, field: f, out }) {
       data-point={selected || undefined}
       data-linked={!!links.length || undefined}
     >
-      <span className="name91" title={f.key}>
+      <span className="name91" title={f.label}>
         <Name field={f} />
       </span>
       <div className="fieldValue91">

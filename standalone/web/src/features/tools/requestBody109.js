@@ -223,7 +223,9 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
   }
   if (kind === 'urlencoded') headers['Content-Type'] = 'application/x-www-form-urlencoded'
   if (kind === 'fields') headers['Content-Type'] = 'multipart/form-data'
-  const rows = draft.form.filter((f) => !f.optional || f.value.trim() || f.variable)
+  const rows = draft.form.filter(
+    (f) => f.source !== 'omit' && (!f.optional || f.value.trim() || f.variable || f.source === 'fixed'),
+  )
   if (rows.length > 40 || (kind !== 'multipart' && !rows.length))
     throw invalid109('폼 항목을 1~40개 입력하세요.', 'parts')
   if (rows.length)
@@ -240,7 +242,7 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
         }
       }
       const value = fixedText(f.value, 4096)
-      if (f.optional === false && !value.trim() && !f.variable)
+      if ((f.optional === false || (f.optional && f.source === 'fixed')) && !value.trim() && !f.variable)
         throw invalid109(key + ' 값을 입력하세요.', 'parts')
       if (!f.variable) return { key, value }
       if (!value.trim()) throw invalid109(key + '에 이번 시험에 쓸 값을 입력하세요.', 'parts')
@@ -312,7 +314,7 @@ export function bodyPreview109(draft, file) {
     const chosen = f.type === 'file' ? file?.[index++] : undefined
     try {
       const name = ['multi', 'url'].includes(format) ? partName(f.key) : ''
-      if (f.optional && !f.value?.trim() && f.type !== 'file') continue
+      if (f.source === 'omit' || (f.optional && !f.value?.trim() && f.type !== 'file')) continue
       if (f.type === 'file') {
         if (!chosen || blocked108(chosen.name)) continue
         parts.push({ type: 'file', name, value: chosen.name, content_type: mediaType(f.content_type) })
