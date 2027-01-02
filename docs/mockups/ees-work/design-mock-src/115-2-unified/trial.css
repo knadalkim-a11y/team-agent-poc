@@ -1,0 +1,333 @@
+#trial115 {
+  scroll-margin-top: 16px;
+}
+.wb76 .app76 .direct109 .trial115 {
+  font-size: 0.87rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  & svg {
+    flex: none;
+  }
+  & p {
+    font-size: 0.82rem;
+    color: var(--muted108);
+  }
+  & code {
+    font: 0.82rem/1.52 var(--mono108);
+    color: var(--text108);
+  }
+  & .tgrid115 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(94px, 0.85fr) minmax(170px, 1.48fr);
+    align-items: center;
+    gap: 12px;
+  }
+  & .tgrid115 > * {
+    min-width: 0;
+  }
+  & .thead115 {
+    font-size: 0.79rem;
+    color: var(--muted108);
+    font-weight: 560;
+    margin-top: 7px;
+  }
+  & .tfield115 {
+    padding-block: 4px;
+  }
+  & .tfield115 + .tfield115 {
+    border-top: 1px solid var(--soft);
+    padding-top: 14px;
+  }
+  & .tfield115 small {
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  & .tfield115 > div:first-child span {
+    display: block;
+    color: var(--muted108);
+    font-size: 0.78rem;
+    margin-top: 3px;
+  }
+  & .tfield115 > span {
+    color: var(--muted108);
+    font-size: 0.83rem;
+  }
+  & .tfield115 :is(input[type='text'], select):not([type='checkbox']):not([type='radio']),
+  & .tfile115 {
+    min-height: 40px;
+    padding: 7px 10px;
+    font-size: 0.86rem;
+  }
+  & .tfile115,
+  & .tsub115,
+  & .tbuttons115,
+  & .tsub115 button,
+  & .tformat115,
+  & .ttabs115,
+  & .tmodes115,
+  & .ttabs115 span,
+  & .tpair115,
+  & .treport115 button,
+  & .tfileline115 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .tfile115 {
+    background: var(--paper);
+    color: var(--text108);
+    width: 100%;
+    border: 1px solid var(--lineStrong);
+    border-radius: 8px;
+    justify-content: space-between;
+    text-align: left;
+  }
+  & .tfile115:hover {
+    background: var(--shade);
+    border-color: var(--accent);
+  }
+  & .tfile115 strong {
+    overflow-wrap: anywhere;
+    margin-right: auto;
+    font-weight: 590;
+  }
+  & .tfile115 span {
+    flex: none;
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 620;
+  }
+  & .tsub115 {
+    font-size: 0.77rem;
+    color: var(--muted108);
+    margin-top: 6px;
+    flex-wrap: wrap;
+    gap: 4px 9px;
+  }
+  & .tsub115 button {
+    gap: 4px;
+    font-weight: 560;
+    border: 0;
+    padding: 2px 0;
+    background: none;
+    color: var(--muted108);
+  }
+  & .tsub115 button:first-child {
+    margin-left: auto;
+  }
+  & .tsub115 button:hover,
+  & .tshow115:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  & .tformat115 {
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    border-bottom: var(--panel109);
+    font-size: 0.8rem;
+    color: var(--muted108);
+    padding-bottom: 12px;
+  }
+  & .tformat115 span {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  & .tformat115 code {
+    font-size: 0.78rem;
+    color: var(--text108);
+  }
+  & .tinfo115 {
+    padding: 12px;
+    border-radius: 7px;
+    background: var(--hover);
+  }
+  & .tbuttons115 {
+    font-size: 0.8rem;
+    color: var(--muted108);
+    gap: 12px;
+    justify-content: space-between;
+  }
+  & .tbuttons115 button {
+    min-height: 39px;
+    padding: 0 13px;
+    font-size: 0.86rem;
+  }
+  & [role='alert'] {
+    color: var(--fail);
+    background: var(--failBg);
+    padding: 9px 12px;
+    border-radius: 8px;
+  }
+  & .ttabs115,
+  & .tmodes115 {
+    border-bottom: var(--panel109);
+    padding: 0 16px;
+    flex-wrap: wrap;
+  }
+  & .ttabs115 {
+    min-height: 47px;
+    gap: 20px;
+  }
+  & .ttabs115 span {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--ok);
+    font-weight: 620;
+    gap: 5px;
+  }
+  & .ttabs115 button,
+  & .tmodes115 button,
+  & .tshow115 {
+    position: relative;
+    border: 0;
+    background: none;
+    font-size: 0.87rem;
+    color: var(--muted108);
+    font-weight: 620;
+    padding: 12px 0;
+  }
+  & .ttabs115 button[aria-pressed='true'] {
+    color: var(--accent);
+  }
+  & .ttabs115 button[aria-pressed='true']::after {
+    position: absolute;
+    bottom: -1px;
+    inset-inline: 0;
+    height: 3px;
+    content: '';
+    background: var(--accent);
+    border-radius: 3px 3px 0 0;
+  }
+  & .tmodes115 {
+    gap: 3px;
+    padding: 8px 12px;
+  }
+  & .tmodes115 button,
+  & .tshow115 {
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    border-radius: 7px;
+  }
+  & .tmodes115 button[aria-pressed='true'],
+  & .tmodes115 button:hover {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  & .tcontent115 {
+    background: var(--shade);
+    max-height: min(480px, 55dvh);
+    overflow: auto;
+  }
+  & .tcontent115 pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font: 13px/1.7 var(--mono108);
+    padding: 14px 16px 18px;
+    color: var(--text108);
+  }
+  & .tshow115 {
+    color: var(--accent);
+    margin: 7px 6px 0;
+  }
+  & .titems115 {
+    padding: 5px 16px 12px;
+  }
+  & .titems115 > p {
+    padding-top: 9px;
+    font-size: 0.79rem;
+  }
+  & .tpair115 {
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 0.82rem;
+    align-items: baseline;
+  }
+  & .titems115 > div {
+    padding: 12px 0;
+  }
+  & .titems115 > div + div {
+    border-top: var(--panel109);
+  }
+  & .tpair115 code {
+    font-size: 0.8rem;
+  }
+  & .tpair115 span {
+    text-align: right;
+    min-width: 0;
+    color: var(--muted108);
+    font-family: var(--mono108);
+    font-size: 0.79rem;
+  }
+  & .tpair115 b {
+    font-size: 0.75rem;
+    color: var(--ok);
+    background: var(--okBg);
+    border-radius: 6px;
+    padding: 3px 7px;
+    white-space: nowrap;
+  }
+  & .trequest115 > span {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted108);
+    margin-top: 7px;
+  }
+  & .tfileline115,
+  & .treport115 button {
+    gap: 10px;
+    width: 100%;
+    border: 1px solid var(--line108);
+    color: var(--text108);
+    border-radius: 8px;
+    background: var(--paper);
+    padding: 10px 12px;
+    margin-top: 9px;
+    text-align: left;
+    font-size: 0.86rem;
+    font-weight: 610;
+  }
+  & .tfileline115 svg,
+  & .treport115 button svg {
+    color: var(--ok);
+  }
+  & .tfileline115 small,
+  & .treport115 small {
+    font-size: 0.75rem;
+    color: var(--muted108);
+    display: block;
+    margin-top: 2px;
+    font-weight: 450;
+  }
+  & .treport115 button:hover {
+    border-color: var(--accent);
+  }
+  & .treport115 button svg:last-child {
+    margin-left: auto;
+    color: var(--accent);
+  }
+}
+@container requestFields109 (max-width:480px) {
+  .wb76 .app76 .direct109 .trial115 {
+    & .thead115 {
+      display: none;
+    }
+    & .tfield115 {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px;
+    }
+    & .tfield115 > :last-child {
+      grid-column: 1/-1;
+    }
+    & .tbuttons115 {
+      flex-direction: column;
+    }
+    & .tbuttons115 button {
+      width: 100%;
+    }
+  }
+}
