@@ -34,6 +34,11 @@ export function jsonFiles109(field) {
 // The editor keeps a separate set of fields for each explicitly chosen media type.
 // File contents are never part of the draft. Only the active fields enter a request.
 export function bodyPatch109(rows, format, bodyMode) {
+  // The detailed form editor can fill an omitted row directly.
+  if (grouped109(format) && rows.some((f) => f.source === 'omit' && f.value))
+    rows = rows.map((f) =>
+      f.source === 'omit' && f.value ? { ...f, source: f.variable ? 'user' : 'fixed' } : f,
+    )
   const jsonFiles = format === 'json' ? jsonFiles109(rows[0]) : []
   const parts = jsonFiles.length
     ? jsonFiles.map(({ path }) => {
@@ -165,6 +170,7 @@ export function initialBody109(current) {
     return {
       ...item('text', f.key, f.value),
       input: f.input,
+      ...(f.input && { alias: inputs.find((p) => p.name === f.input)?.label }),
       variable: !!f.input,
       source: inputs.find((p) => p.name === f.input)?.prior ? 'prior' : f.input ? 'user' : 'fixed',
     }
@@ -223,6 +229,7 @@ export function importBody109(d) {
     cache[format] = fields.map((f) => ({
       ...(isFile(f) ? fileItem(f.name, f.content_type) : item(f.type, f.name, f.value)),
       optional: !!f.optional,
+      ...(f.title && { alias: f.title }),
       ...(f.specRows && isJson109(f) ? importJson109(f) : {}),
       ...(f.type === 'text' && f.required && !f.hasDefault ? { variable: true, source: 'user' } : {}),
       ...(format === 'text' && f.content_type ? { content_type: f.content_type } : {}),

@@ -82,6 +82,7 @@ def _report_api(receiver, body, result, *, required=None, mime=MIME):
 
 
 def _apply(page, receiver, document, *, connect):
+    button(page, "상세 요청 설정")
     button(page, "OpenAPI 불러오기")
     page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(document)
     expect(page.locator(".found")).to_contain_text("Authorization")
@@ -199,7 +200,7 @@ def test_openapi_document_subset_to_next_task(app, receiver):
     login(page, ADMIN, server.password)
     space(page, "tools")
     _register(page, receiver, upload=False)
-    button(page, "새 도구", ".toolLibrary")
+    button(page, "새 도구", ".bar")
     _register(page, receiver, upload=True)
     assert len(receiver.hits) == 2
     assert json.loads(receiver.hits[1][-1])["reports"][0]["name"] == "trial.pdf"
@@ -294,6 +295,7 @@ def test_registry_contract_preview_save_and_reopen(app, receiver):
     page.set_default_timeout(10000)
     login(page, ADMIN, server.password)
     space(page, "tools")
+    button(page, "상세 요청 설정")
     button(page, "OpenAPI 불러오기")
     page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(_document(receiver, True))
     button(page, "도구에 적용")

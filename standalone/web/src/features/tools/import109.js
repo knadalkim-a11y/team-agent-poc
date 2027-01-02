@@ -2,7 +2,7 @@ import { checkDocument } from './openapi.js'
 import { readSpec } from './readSpec109.js'
 import { inspectOpenApi } from './openapi109.js'
 import { initial109 } from './request109.js'
-import { importBody109, bodyPatch109 } from './requestBody109.js'
+import { importBody109, bodyPatch109, format109 } from './requestBody109.js'
 import { blocked108, blockText106 } from './safe109.js'
 import { needsSecure109 } from './headers109.js'
 
@@ -34,7 +34,7 @@ export function applySpec(op, index = 0, serviceName = '') {
       name: p.name,
       wire_name: p.name,
       type: p.type || 'string',
-      label: p.name,
+      label: p.title || p.name,
       required: p.required,
     }
     if (p.in === 'query' && !p.required && !value) {
@@ -81,6 +81,10 @@ export function applySpec(op, index = 0, serviceName = '') {
   return {
     ...draft,
     ...importBody109(fields),
+    fileLabel114:
+      first.fields.find((f) => f.type === 'file')?.title ||
+      first.fields.flatMap((f) => f.specRows || []).find((s) => s.file)?.title ||
+      '',
     importedName114: op.summary === op.id ? '' : op.summary?.slice(0, 80),
     output114: op.registry114?.outputs || [],
     contract114: !!op.registry114?.outputs.length,
@@ -129,7 +133,12 @@ function workflowJson114(doc) {
       // An intentional nullable literal is different from a missing trial.
       return s
     }
-    links.set(JSON.stringify(s.path), { path: s.path, type: s.type, source: 'user' })
+    links.set(JSON.stringify(s.path), {
+      path: s.path,
+      type: s.type,
+      source: 'user',
+      ...(s.title && { alias: s.title }),
+    })
     return { ...s, contract114: true }
   })
   return { ...doc, value: JSON.stringify(data), links: [...links.values()], specRows }
@@ -147,7 +156,7 @@ export function registryDraft114(op, index, service) {
     )
   if (['json', 'jsonfile'].includes(draft.bodyType)) {
     let doc = draft.bodyItems[0]
-    for (const { key, type, required } of schema.arrays) {
+    for (const { key, type, required, title } of schema.arrays) {
       const rows = doc.specRows?.filter((r) => r.path[0] === key)
       if (!rows || rows.some((r) => r.file || r.path.length !== 2 || r.constant)) continue
       if (!rows.length && !Array.isArray(JSON.parse(doc.value)?.[key])) continue
@@ -159,11 +168,62 @@ export function registryDraft114(op, index, service) {
         ],
         specRows: [
           ...doc.specRows.filter((r) => r.path[0] !== key),
-          { path: [key], type: 'array', itemType: type, required, contract114: true },
+          { path: [key], type: 'array', itemType: type, required, contract114: true, title },
         ],
       }
     }
     Object.assign(draft, bodyPatch109([workflowJson114(doc)], 'json', 'spec'))
+  }
+  return draft
+}
+
+// Defaults for a NEW tool. Existing tools use initial109 and are never
+// reinterpreted according to a later import convention.
+export function registryDraft115(op, index = 0, service = '') {
+  const parameters = op.parameters.map((p) => (p.in === 'query' && !p.required ? { ...p, value: '' } : p))
+  const draft = registryDraft114({ ...op, parameters }, index, service)
+  // A schema may describe a Base64 file as plain text. A successful probe
+  // can enable it unless a user has already chosen its workflow visibility.
+  draft.autoFiles115 = draft.output114.map((f) => f.path)
+  draft.output114 = draft.output114.map((field) => ({ ...field, workflow_hidden: true }))
+  draft.queryMode115 = Object.fromEntries(
+    draft.query114.filter((p) => !p.required).map((p) => [p.wire_name, 'omit']),
+  )
+  if (['multipart', 'fields', 'urlencoded'].includes(draft.bodyType)) {
+    const items = draft.bodyItems.map((f) => {
+      if (f.type !== 'text') return f
+      if (f.optional) return { ...f, value: '', source: 'omit', variable: false }
+      return { ...f, variable: true, source: 'user' }
+    })
+    Object.assign(draft, bodyPatch109(items, format109(draft.bodyType), draft.bodyMode))
+  }
+  if (['json', 'jsonfile'].includes(draft.bodyType) && draft.bodyItems[0]?.specRows) {
+    // An optional scalar remains editable but is absent from a new request.
+    // Keep explicitly documented initial values and structured parents intact.
+    const doc = draft.bodyItems[0]
+    const omitted = new Set(
+      doc.specRows
+        .filter(
+          (r) =>
+            r.path.length === 1 &&
+            r.required === false &&
+            !r.file &&
+            !r.constant &&
+            !r.hasDefault &&
+            !r.base64,
+        )
+        .map((r) => r.path[0]),
+    )
+    if (omitted.size) {
+      const contents = JSON.parse(doc.value)
+      for (const key of omitted) delete contents[key]
+      const next = {
+        ...doc,
+        value: JSON.stringify(contents),
+        links: doc.links.filter((l) => !omitted.has(l.path[0])),
+      }
+      Object.assign(draft, bodyPatch109([next], 'json', draft.bodyMode))
+    }
   }
   return draft
 }

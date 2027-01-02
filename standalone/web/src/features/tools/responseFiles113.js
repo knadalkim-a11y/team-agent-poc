@@ -138,6 +138,8 @@ export function receiveFiles113(draft, files) {
       const rule = {
         ...file.rule,
         required: field?.required ?? false,
+        ...(field?.workflow_hidden &&
+          !draft.autoFiles115?.includes(field.path) && { workflow_hidden: true }),
         ...(label && publicKey(label) && { label }),
       }
       detected.set(key, rule)

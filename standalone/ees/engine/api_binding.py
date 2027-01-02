@@ -12,6 +12,11 @@ def _tokens(value, limit=240):
     return isinstance(value, str) and 0 < len(value) <= limit
 
 
+def workflow_fields(operation):
+    """Keep the complete API response contract for trial calls, but bind only exposed fields."""
+    return [field for field in operation.get("fields", []) if not field.get("workflow_hidden")]
+
+
 def binding_shape(node, required_jobs):
     binding = node.get("api_binding")
     if (
@@ -181,7 +186,7 @@ def binding_errors(
             f.get("required") and name not in b["inputs"] for name, f in inputs.items()
         ):
             errors.append(f"{job_id}: API의 필수 입력과 불필요한 연결을 확인해 주세요.")
-        if set(b["outputs"]) - {f["path"] for f in op["fields"]}:
+        if set(b["outputs"]) - {f["path"] for f in workflow_fields(op)}:
             errors.append(f"{job_id}: 명세에서 사용할 수 있는 결과 항목을 선택해 주세요.")
         elif not for_new and (issue := connections.required_output_error(node, [(b, op)])):
             errors.append(issue)
@@ -213,7 +218,7 @@ def binding_errors(
                 upstream = ops.get(ref["job_id"])
                 selected = nodes[ref["job_id"]].get("api_binding", {}).get("outputs", [])
                 result_type = next(
-                    (out["type"] for out in (upstream or {}).get("fields", []) if out["path"] == ref["field"]),
+                    (out["type"] for out in workflow_fields(upstream or {}) if out["path"] == ref["field"]),
                     None,
                 )
                 ok = (

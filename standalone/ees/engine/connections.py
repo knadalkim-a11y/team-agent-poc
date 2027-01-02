@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from .. import workbooks
 from . import api_http, attachments, response_files, routing, tables
+from .api_binding import workflow_fields
 from .authoring import WorkflowError, _fail
 from .definition import IDENTIFIER, _dump
 
@@ -388,7 +389,7 @@ def _validate_fields(job, link, op, ports, eligible):
         api_http.is_read(op) or attachments.analysis(op),
         "변경 API는 별도 변경 요청 작업에 연결해 주세요.",
     )
-    output = {f["path"]: f["type"] for f in op["fields"] if f["path"] in link["outputs"]}
+    output = {f["path"]: f["type"] for f in workflow_fields(op) if f["path"] in link["outputs"]}
     _require(len(output) == len(link["outputs"]), "API 버전에 없는 결과 항목입니다.")
     requested = link.get("file_outputs", [])
     for field in response_files.output_fields(op):
@@ -545,7 +546,7 @@ def _label(text):
 
 
 def _provided(link, operation):
-    for field in operation["fields"]:
+    for field in workflow_fields(operation):
         path = field["path"]
         if path in link["outputs"]:
             yield path, {_label(field["label"]), _label(link.get("output_labels", {}).get(path, field["label"]))}

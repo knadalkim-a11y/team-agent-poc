@@ -2,7 +2,9 @@
 
 # 115-6 · 기존 도구 수정과 삭제
 
-**2027-01-02 검토 시안** · [오프라인 HTML](../design-mock-115-6-unified.html) · [편집기](../design-mock-src/115-6-unified/index.jsx) · [목록](../design-mock-src/115-6-unified/Shell.jsx) · [저장 및 삭제 확인](../design-mock-src/115-6-unified/Review.jsx) · [이전 시안](#workspace-tools-115-5)
+**2027-01-02 사용자 구현 지정판** · [오프라인 HTML](../design-mock-115-6-unified.html) · [편집기](../design-mock-src/115-6-unified/index.jsx) · [목록](../design-mock-src/115-6-unified/Shell.jsx) · [저장 및 삭제 확인](../design-mock-src/115-6-unified/Review.jsx) · [이전 시안](#workspace-tools-115-5)
+
+[제품 편집기](../../../../standalone/README.md#http-109)와 [검증 범위](../../../../evals/standalone-http109-20261229.md#tools-115)를 구분한다. 제품은 실제 연결과 파일 전송을 사용하므로 목업 설정과 예시값 채우기 대신 상세 요청 설정, 실제 인증과 시험 파일 선택을 제공한다. 저장 뒤에는 기존 작업으로 돌아가거나 도구를 다시 여는 안내를 유지한다.
 
 제품에 반영하기 전에 기존 도구를 수정하거나 삭제하는 과정을 검토하는 시안이다. [등록과 편집](../../../../standalone/README.md#http-109)과 [삭제](../../../../standalone/README.md#tool-delete)의 판 관리 및 연결 보호 원칙을 115-5 화면에 적용했다. 도구 목록에서 기존 항목을 고르면 편집기가 열리고 **새 도구**는 빈 요청으로 시작한다.
 

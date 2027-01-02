@@ -121,7 +121,8 @@ export function preview109(draft, info, route, file, result) {
   if (info) {
     let path = info.path
     const query = new URLSearchParams()
-    for (const { key, value, type, input } of info.entries) {
+    for (const { key, value, type, input, omitted115 } of info.entries) {
+      if (omitted115) continue
       if (input?.required === false && !value.trim()) continue
       const safe = value && !blocked108(value) ? value : '{' + key + '}'
       const parsed = input && safe === value ? typed(safe, input.type) : safe

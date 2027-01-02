@@ -1,4 +1,5 @@
 import { otherBranches, publishedPaths } from './routing.js'
+import { workflowOperation } from '../connections/workflowOperation.js'
 
 // A job belongs to one (procedure, publication, stage) or one frozen run.
 // Index APIs separately. Two calls of the same operation remain two jobs.
@@ -268,7 +269,7 @@ export function indexGraph(payload) {
   const contracts = new Map(
     [...payload.apis, ...payload.versions].map((op) => [
       keyOf(op),
-      { ...op, service: services.get(op.service_id) || '이전 명세' },
+      { ...workflowOperation(op), service: services.get(op.service_id) || '이전 명세' },
     ]),
   )
   const workflows = payload.workflows.map((def) => buildProcedure(def, contracts))

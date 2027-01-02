@@ -42,16 +42,22 @@ async def test_admin_only_stale_edits_idempotency_and_connection_survives(site, 
         routes = await get(admin, "connections")
         denied = await send(member, "api_delete", **target(first), status=403)
         assert denied["error"]["code"] == "admin_required"
+        denied = await send(member, "api_delete_preview", **target(first), status=403)
+        assert denied["error"]["code"] == "admin_required"
         update = dict(first, name="새 이름", can_delete=False)
         current = (await send(admin, "api_save", api=update, expected_revision=1))["api"]
         assert current["can_delete"]
         stale = await send(admin, "api_delete", **target(first), status=409)
+        assert stale["error"]["code"] == "revision_conflict"
+        stale = await send(admin, "api_delete_preview", **target(first), status=409)
         assert stale["error"]["code"] == "revision_conflict"
         for bad in (1, 2.0, None, True):
             bad_version = await send(admin, "api_delete", **dict(target(current), version=bad), status=409)
             assert bad_version["error"]["code"] == "api_version_changed"
 
         packet = dict(target(current), request_id=uuid4().hex)
+        # A read-only preview does not remove the row or consume a command receipt.
+        assert await send(admin, "api_delete_preview", **packet) == {"ok": True, "blockers": []}
         removed = await send(admin, "api_delete", **packet)
         assert removed == {"ok": True, "api_id": current["id"], "version": 2}
         assert await send(admin, "api_delete", **packet) == removed
@@ -198,14 +204,18 @@ async def replace_source(client, published, original):
 
 
 async def blocked(client, op):
+    preview = await send(client, "api_delete_preview", **target(op))
     refusal = await send(client, "api_delete", **target(op), status=409)
     assert refusal["error"]["code"] == "api_in_use"
+    assert preview["blockers"] and refusal["error"]["message"].endswith("\n".join(preview["blockers"]))
     return refusal["error"]["message"]
 
 
 async def test_same_endpoint_sibling_can_be_deleted_without_breaking_published_tool(flow):
     client, hits, definition = flow
     original = await source(client, definition)
+    # The declaration may acquire a dependency after preview. Deletion must check again.
+    assert (await send(client, "api_delete_preview", **target(original)))["blockers"] == []
     published = await publish(client, definition)
     sibling = (await send(client, "api_save", api=dict(original, id="", name="같은 주소 개발용")))["api"]
     assert sibling["id"] != original["id"]

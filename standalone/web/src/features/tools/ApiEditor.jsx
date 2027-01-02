@@ -116,6 +116,9 @@ export default function ApiEditor({
   context,
   inline,
   previewHost,
+  stale115,
+  imported115,
+  newFromSpec,
   onSaved,
 }) {
   const request = useAction(locks)
@@ -312,6 +315,9 @@ export default function ApiEditor({
           },
           inline,
           previewHost,
+          stale115,
+          imported115,
+          newFromSpec,
           done,
           advanced,
           groups,

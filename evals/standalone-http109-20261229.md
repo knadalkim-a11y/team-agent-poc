@@ -376,3 +376,11 @@ Linux·Python 3.11에서 `standalone/` 기준 `python -B -m pytest -q --tb=short
 - 팀 서버의 HTTP 주소에서 관리자가 [인증 없음과 공용 인증](../standalone/tests/test_http109.py)으로 각각 요청을 허용하고 도구를 등록한다. 허용된 사용자는 본인 인증만 변경할 수 있어야 한다. 다른 계정, 미허용 경로와 요청 방식으로는 실행할 수 없어야 한다.
 - 원격 인증 등록 요청에 토큰 원문이 없어야 한다. 평문 제출, 변조, 다른 세션에서의 제출과 재전송은 거부하고 기존 연결을 보존해야 한다. 서버 PC와 HTTPS에서도 기존 등록이 가능해야 한다.
 - [최초 파일 시험](../standalone/tests/test_file_probe109.py)은 관리자가 조회용 POST의 대상과 파일을 확인해 전송하고 성공한 경로에만 허용을 남겨야 한다. 실패·취소 시 권한이 늘어나면 안 된다.
+
+<a id="tools-115"></a>
+
+## 115-6 · 도구에서 고른 입력과 산출물
+
+[지정 목업](../docs/mockups/ees-work/unified-20261216/README.md#workspace-tools-115-6)과 같은 점검표 종합 분석의 6개 요청과 17개 응답을 1366×768에서 대조했다. 로컬 제품과 임시 HTTP 수신기로 [OpenAPI → 파일 시험 → 저장 → 표시 이름 수정 → 새 판 연결](../standalone/tests/test_browser_tools115.py)을 확인했다. 실제 파일의 바이트, 고정 공장 코드와 제외한 두 필드, 시험 후 숨긴 응답 조회, 작업 입력 3개와 산출물 2개, 두 그래프의 표시 이름을 검사했다. 주소와 인증은 로컬 전용이며 합성 파일을 사용했다. 최초 화면에서 파일이 응답 맨 뒤에 표시되고 제외한 항목의 글자 대비가 부족해 수정했다.
+
+[업무 절차 시험과 게시](../standalone/tests/test_browser_workflow115.py), [숨긴 파일과 연결 번호](../standalone/tests/test_tool_workflow115.py), [삭제 전 확인과 최종 검사](../standalone/tests/test_api_delete.py)는 별도로 검증한다. 사내 PC의 운영 계정, 실제 토큰과 엑셀 파일, 네트워크와 설치본 적용 여부는 이 로컬 검사 범위에 포함하지 않는다.

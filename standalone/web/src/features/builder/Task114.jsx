@@ -24,7 +24,6 @@ import {
   selectedFile114,
 } from '../../domain/graph/cards114.js'
 import { TypeIcon, inputName } from './CardDialogs114.jsx'
-import { pathLabel } from '../tools/responseFiles113.js'
 import './taskVisual114.css'
 
 export function outputValues(answer, f) {
@@ -52,9 +51,9 @@ function Product114({ api, step, call, field: f, answer }) {
     files.every((file) => file.name.endsWith(extension))
       ? extension
       : ''
-  const title = single ? files[0].name : label + suffix + (f.array ? ' 전체' : '')
+  const title = label + suffix + (f.array ? ' 전체' : '')
   const detail = [
-    single && f.base64 ? '' : single ? f.label : answer ? example || '값 없음' : f.type,
+    single && example === label ? '' : answer ? example || '값 없음' : f.type,
     f.base64 ? (files.length ? 'Base64 복원' : 'Base64') : '',
   ]
     .filter(Boolean)
@@ -171,13 +170,6 @@ function Input114({ step, api, param: t, trial }) {
     : files?.length === 1
       ? files[0].name
       : null
-  const jsonPath = op.request_settings?.bindings?.find((b) => b.input === t.name)?.path
-  const target =
-    parts.length > 1
-      ? parts.map((part) => (part.path ? pathLabel(part.path) : part.label)).join(' + ')
-      : jsonPath
-        ? pathLabel(jsonPath)
-        : t.wire_name || t.name
   const array = t.in === 'file' ? parts.some((f) => f.array) : t.type === 'array'
   const base64 = t.base64 || parts.some((f) => f.base64)
   const unresolved = selected && origin && resultFor(origin) && !selectedFile114(files, selected)
@@ -221,19 +213,13 @@ function Input114({ step, api, param: t, trial }) {
           </button>
         )}
       </div>
-      <button
-        className="target114"
-        title={parts[0]?.path && parts.length === 1 ? pathLabel(parts[0].path) : target}
-        disabled={readOnly}
-        onClick={edit}
-      >
+      <button className="target114" title={name} disabled={readOnly} onClick={edit}>
         <span className="arrow114" aria-hidden="true" />
         <span className="field114">
           <b>
             {name}
             {t.required && <span className="required114"> *</span>}
           </b>
-          {target && target !== name && <code>{target}</code>}
         </span>
         {unresolved ? (
           <span className="required114">선택 확인</span>

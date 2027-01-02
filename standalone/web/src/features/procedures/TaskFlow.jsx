@@ -111,13 +111,12 @@ function FieldChip({ peer, field, choose }) {
       >
         <span>
           <b>{peer.label}</b>
-          {field && field.path !== field.name && <code>{field.path}</code>}
         </span>
       </button>
       {open && (
         <Modal title="연결 필드 선택" close={() => setOpen(false)}>
           <div className="fieldChoices">
-            {fields.map(({ key, source, name, path }) => (
+            {fields.map(({ key, source, name }) => (
               <button
                 className="jump"
                 key={key}
@@ -129,7 +128,7 @@ function FieldChip({ peer, field, choose }) {
                 <span>
                   <b>{name}</b>
                   <small>
-                    {source.no} {source.op.name} · {path}
+                    {source.no} {source.op.name}
                   </small>
                 </span>
                 <ChevronRight size={15} />

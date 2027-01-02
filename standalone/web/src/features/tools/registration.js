@@ -35,11 +35,12 @@ export function prepare(form, discover) {
   }
 }
 
-export async function saveOperation({ api, current, bridge, confirm }) {
+export async function saveOperation({ api, current, bridge, confirm, reviewed = false }) {
   const command = { api, expected_revision: current?.revision || 0 }
   if (current) {
     const { operation } = await bridge.submit({ ...command, action: 'api_change_preview' })
     if (
+      !reviewed &&
       operation.changes.length &&
       operation.uses.length &&
       !(await confirm(

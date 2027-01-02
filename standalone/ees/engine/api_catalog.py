@@ -35,6 +35,7 @@ CORE = (
     "body_required",
     "request_settings",
     "response_files",
+    "omitted_inputs",
 )
 ORIGIN = (
     "source_url",
@@ -84,6 +85,42 @@ def _text_encoding(field, kind):
     ):
         invalid("문자 또는 문자 배열에만 Base64를 지정하세요. 파일은 파일 항목에서 설정하세요.")
     return {"base64": True} if field["base64"] else {}
+
+
+def _omitted_inputs(raw):
+    """Editor hints for omitted and fixed rows. Never accept trial values or change the HTTP contract."""
+    rows = []
+    seen = set()
+    flags = {"array", "required", "fixed"}
+    allowed = {"location", "key", "label", "type", "position", *flags}
+    for row in list_of(raw):
+        if (
+            not isinstance(row, dict)
+            or row.keys() - allowed
+            or row.get("location") not in ("query", "form", "json")
+            or row.get("type") not in ("string", "integer", "number", "boolean")
+            or any(type(row[k]) is not bool for k in row.keys() & flags)
+            or ("position" in row and (type(row["position"]) is not int or not 0 <= row["position"] <= 1000))
+            or row.get("required")
+            and not row.get("fixed")
+        ):
+            invalid("작업 입력에서 제외한 항목의 형식과 사용 방식을 확인하세요.")
+        key = string(row.get("key"), 120, required=True)
+        label = string(row.get("label"), 180, required=True)
+        identity = row["location"], key
+        if (
+            not WIRE_NAME.fullmatch(key)
+            or key in ("__proto__", "prototype", "constructor")
+            or SENSITIVE.search(key)
+            or api_http.SECRET_NAME.search(key)
+            or api_http.contains_secret(label, assignments=True)
+            or not label.isprintable()
+            or identity in seen
+        ):
+            invalid("작업 입력에서 제외한 항목의 이름과 중복 여부를 확인하세요.")
+        seen.add(identity)
+        rows.append(dict(row, key=key, label=label))
+    return rows
 
 
 def _input_details(item, kind):
@@ -616,6 +653,10 @@ def normalize(api, service_id, old=None):
                 invalid("선택한 결과 목록과 해당 목록의 상위 항목만 함께 사용할 수 있습니다.")
         fields.append({"path": key, "label": string(f.get("label") or key, 180), "type": f.get("type", "string")})
         fields[-1].update(_text_encoding(f, fields[-1]["type"]))
+        if "workflow_hidden" in f:
+            if type(f["workflow_hidden"]) is not bool:
+                invalid("응답 항목의 업무 절차 표시 여부를 확인하세요.")
+            fields[-1]["workflow_hidden"] = f["workflow_hidden"]
         if "required" in f:
             if type(f["required"]) is not bool:
                 invalid("응답 필수 여부를 확인하세요.")
@@ -690,6 +731,10 @@ def normalize(api, service_id, old=None):
         if "request_settings" not in options or method == "HEAD":
             invalid("본문을 받는 HTTP 도구에서만 응답 파일을 설정하세요.")
         options["response_files"] = response_files.normalize_files(values["response_files"])
+    if "omitted_inputs" in values and values["omitted_inputs"] != []:
+        if "request_settings" not in options:
+            invalid("HTTP 도구의 작업 입력 설정을 확인하세요.")
+        options["omitted_inputs"] = _omitted_inputs(values["omitted_inputs"])
     if values.get("read_only_post"):
         if values["read_only_post"] is not True or method != "POST" or file_parts:
             invalid("조회용 POST는 파일이 없는 POST 요청에만 적용하세요.")
@@ -798,6 +843,7 @@ def changes(old, new):
         "body_required",
         "request_settings",
         "response_files",
+        "omitted_inputs",
     ):
         difference("state" if k == "state" else "operation", k, old.get(k), new.get(k))
     return result
@@ -1079,7 +1125,7 @@ class ApiCatalog:
             )
         return hints
 
-    def _delete(self, db, actor, groups, body):
+    def _delete(self, db, actor, groups, body, *, preview=False):
         op = self._get(db, body.get("api_id"))
         runtime = self.service.operations
         runtime._revision(body, op["revision"])
@@ -1088,6 +1134,8 @@ class ApiCatalog:
         if training.packaged_operation(op):
             invalid("기본 제공 도구는 삭제할 수 없습니다.", "api_provider_managed")
         blockers = self._delete_blockers(db, actor, groups, op["id"])
+        if preview:
+            return {"ok": True, "blockers": blockers}
         if blockers:
             invalid("사용 중인 도구는 삭제할 수 없습니다. " + "\n".join(blockers), "api_in_use")
         # Remove just the catalog entry. A subsequent import gets a fresh ID,
@@ -1391,6 +1439,7 @@ class ApiCatalog:
             "api_service_delete",
             "api_save",
             "api_delete",
+            "api_delete_preview",
             "api_change_preview",
             "api_import_preview",
             "api_import_apply",
@@ -1443,8 +1492,8 @@ class ApiCatalog:
                     return cached
             if action in ("api_service_save", "api_service_delete"):
                 result = self._service_command(db, body)
-            elif action == "api_delete":
-                result = self._delete(db, actor, groups, body)
+            elif action in ("api_delete", "api_delete_preview"):
+                result = self._delete(db, actor, groups, body, preview=preview)
             elif parsed is not None:
                 result = self._import(db, actor, groups, body, parsed, url, preview)
             else:

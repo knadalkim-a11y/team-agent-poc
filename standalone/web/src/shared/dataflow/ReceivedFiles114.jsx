@@ -129,10 +129,12 @@ export function ReceivedOutput114({ field, run }) {
 // The API inspector has no output cards. List only the same verified files.
 export function ReceivedFiles114({ unit, call }) {
   const run = unit?.display?.run
-  const groups = Object.entries(currentFiles114(call, run))
+  const definition = unit.p?.byId.get(call.jobKey)?.calls.find((c) => c.l.id === call.api)
+  const outputs = httpFileOutputs(definition?.op)
+  const groups = Object.entries(currentFiles114(call, run)).filter(
+    ([key]) => definition?.l.file_outputs?.includes(key) && outputs.some((f) => f.path === key),
+  )
   if (!groups.some(([, files]) => files.length)) return null
-  const op = unit.p?.byId.get(call.jobKey)?.calls.find((c) => c.l.id === call.api)?.op
-  const outputs = httpFileOutputs(op)
   return (
     <div className="receivedFiles114" role="group" aria-label="받은 파일">
       {groups.map(([key, files]) => {
@@ -142,6 +144,7 @@ export function ReceivedFiles114({ unit, call }) {
           <FileRow
             key={call.actual.attempt + ':' + file.id + ':' + index}
             {...{ file, run, sourceLabel }}
+            detail={sourceLabel}
             base64={field?.base64}
           />
         ))

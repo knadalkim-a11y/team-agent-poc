@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from .. import training
 from . import response_files, routing, views
+from .api_binding import workflow_fields
 from .authoring import WorkflowError, _value
 from .connections import source_key
 from .definition import SYSTEMS, TERMINAL
@@ -29,7 +30,7 @@ def _operation(op):
         "path": urlsplit(op["url"]).path or "/",
         **({"unit": op["unit"]} if op.get("unit") else {}),
         "inputs": [_pick(item, "name", "label", "type", "in", "required") for item in op["inputs"]],
-        "fields": [_pick(item, "path", "label", "type") for item in op["fields"]],
+        "fields": [_pick(item, "path", "label", "type") for item in workflow_fields(op)],
         **({"file_outputs": response_files.output_fields(op)} if op.get("response_files") else {}),
     }
 

@@ -18,6 +18,7 @@ import {
 } from '../connections/plan.js'
 import { argumentsFor, repeatPlan } from '../connections/preview.js'
 import { wireValues, same, initialInputs114 } from '../connections/inputs.js'
+import { workflowOutputs } from '../connections/workflowOperation.js'
 
 export function fromStart(form, targetId) {
   const d = blank(form.system)
@@ -87,8 +88,7 @@ export function freshLink(op, prior, forward) {
     operation_id: op.id,
     version: op.version,
     inputs: {},
-    outputs: op.fields.map((f) => f.path),
-    ...(op.file_outputs?.length ? { file_outputs: op.file_outputs.map((f) => f.path) } : {}),
+    ...workflowOutputs(op),
     filters: [],
     match: 'all',
   }

@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { ArrowRight, Braces, Cable, Link2, UserRound, CheckCircle2, Sparkles } from 'lucide-react'
 import { Modal, SearchBox, Empty } from '../../shared/WorkspaceUI.jsx'
 import { Field } from '../../shared/ActionUI.jsx'
+import { workflowOperation } from '../../domain/connections/workflowOperation.js'
 import {
   isRead,
   asText,
@@ -83,9 +84,7 @@ function Source({ node, field, change, others, catalog, factory }) {
           {field.label || field.name}
           {field.required ? ' *' : ''}
         </b>
-        <code>
-          {field.name} · {field.type}
-        </code>
+        <code>{field.type}</code>
       </div>
       <ArrowRight size={15} />
       <div>
@@ -111,14 +110,15 @@ function Source({ node, field, change, others, catalog, factory }) {
         {selected && (
           <small>
             <CheckCircle2 size={13} />
-            확정 결과 · {selected.field.path}
+            확정 결과 · {selected.field.label || selected.field.path}
           </small>
         )}
       </div>
     </div>
   )
 }
-export default function Bindings({ def, node, catalog, change }) {
+export default function Bindings({ def, node, catalog: original, change }) {
+  const catalog = original && { ...original, apis: original.apis.map(workflowOperation) }
   const [picker, setPicker] = useState(false)
   const [q, query] = useState('')
   const current = node.api_binding,
@@ -131,7 +131,7 @@ export default function Bindings({ def, node, catalog, change }) {
       a.can_use &&
       !a.fileMode99 &&
       a.state === 'active' &&
-      [a.name, a.url, a.purpose].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
+      [a.name, a.url?.split('?')[0], a.purpose].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
   )
   const legacy = formerConnection(node)
   const review = node.mode === 'ai'
@@ -217,7 +217,7 @@ export default function Bindings({ def, node, catalog, change }) {
             <small>
               {op.version}판 · {isRead(op) ? '조회' : '변경 요청'}
             </small>
-            <code>{op.url}</code>
+            <code>{op.url?.split('?')[0]}</code>
           </div>
           {isRead(op) ? (
             <Field
@@ -306,9 +306,7 @@ export default function Bindings({ def, node, catalog, change }) {
                     }
                   />
                   {f.label}
-                  <code>
-                    {f.path} · {f.type}
-                  </code>
+                  <code>{f.type}</code>
                   {!!consumers.length && (
                     <small>
                       <Cable size={13} />

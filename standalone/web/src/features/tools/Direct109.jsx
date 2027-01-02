@@ -45,6 +45,16 @@ import Http101, { GroupScope } from './Http101.jsx'
 import './direct108.css'
 import './universal109.css'
 import './composer109.css'
+import Editor115 from './Editor115.jsx'
+import {
+  applyPresentation115,
+  changeRequest114,
+  changeResponse114,
+  requestRows114,
+  responseRows114,
+  source114,
+  sourceOptions114,
+} from './registry114.js'
 import Registry114 from './Registry114.jsx'
 import { jsonMode114, registeredFields114 } from './registry114.js'
 
@@ -159,6 +169,7 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
               aria-label={f.label + ' 값'}
               data-focus={'field-' + f.key}
               value={f.value}
+              disabled={!!f.omitted115}
               placeholder={
                 f.input?.type === 'array'
                   ? 'JSON 배열 [ ]'
@@ -168,7 +179,7 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
               }
               onChange={(e) => {
                 const value = e.target.value
-                if (f.type === 'query' && !f.variable) {
+                if (f.type === 'query' && !f.variable && !f.added) {
                   try {
                     changeURL(fieldURL108(draft.raw, f.key, value), f.key)
                   } catch (err) {
@@ -178,7 +189,9 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
               }}
             />
             {f.added ? (
-              <span className="muted108">작업에서 지정</span>
+              <span className="muted108">
+                {f.omitted115 ? '전송 안 함' : f.fixed115 ? '고정값' : '작업에서 지정'}
+              </span>
             ) : f.type === 'query' ? (
               <>
                 <Dropdown
@@ -340,7 +353,10 @@ export default function Direct109(props) {
     done,
   } = props
   const store = useRoutes109(bridge)
-  const [draft, set] = useState(() => initial109(current, action.method88))
+  const [detailed, detail] = useState(false)
+  const [wireChanged, markWire] = useState(false)
+  const unified = !detailed
+  const [draft, set] = useState(() => props.imported115 || initial109(current, action.method88))
   // Keep Files only in this editor, never in a reusable definition or trial handoff.
   const [file, attach] = useState()
   const [source, openImport] = useState(null)
@@ -354,7 +370,10 @@ export default function Direct109(props) {
   const [receivedFiles, setReceivedFiles] = useState([])
   const [access, selectAccess] = useState(current?.group_ids || [])
   const [naming, editName] = useState(false)
-  const [title, name] = useState(current?.name || '')
+  const [title, name] = useState(current?.name || props.imported115?.importedName114 || '')
+  useLayoutEffect(() => {
+    if (props.imported115) locks.dirty = true
+  }, [props.imported115, locks])
   const [copyTitle, renameCopy] = useState('')
   const [placement, link] = useState(false)
   const [sending, wait] = useState(false)
@@ -410,12 +429,15 @@ export default function Direct109(props) {
   const preview =
     !fileMode &&
     (['DELETE', 'PUT', 'PATCH'].includes(draft.method) || (post && !(route ? route.read : draft.read)))
+  const metadataOnly = unified && !!editing && !wireChanged && !result
   const canSave =
-    result &&
-    (result.preview || !result.groups.length || result.fields.length > 0) &&
-    (receivedFiles.length && !result.fields.length
-      ? fileOnlyMapping(receivedFiles, draft.responseFiles, current?.fields)
-      : !result.unmapped)
+    !props.stale115 &&
+    (metadataOnly ||
+      (result &&
+        (result.preview || !result.groups.length || result.fields.length > 0) &&
+        (receivedFiles.length && !result.fields.length
+          ? fileOnlyMapping(receivedFiles, draft.responseFiles, current?.fields)
+          : !result.unmapped)))
   const err = issue?.message || request.error
   const problem = useRef(null)
   useLayoutEffect(() => {
@@ -449,8 +471,9 @@ export default function Direct109(props) {
     locks.dirty = true
     report('')
   }
-  function update(change) {
+  function update(change, trialOnly = false, replace = false) {
     if (busy || done) return
+    if (!trialOnly) markWire(true)
     setReceivedFiles([])
     if (
       ('method' in change && change.method !== draft.method) ||
@@ -471,7 +494,7 @@ export default function Direct109(props) {
     ) {
       attach(undefined)
     }
-    set((d) => editFileChoices(d, change))
+    set((d) => (replace ? change : editFileChoices(d, change)))
     locks.dirty = true
     show(null)
     editName(false)
@@ -479,6 +502,7 @@ export default function Direct109(props) {
   }
   function selectResponseFile(rule, checked) {
     if (busy || naming || done) return
+    markWire(true)
     const responseFiles = setResponseRule(draft.responseFiles, rule, checked)
     if (responseFiles.length > 12) return
     locks.dirty = true
@@ -500,8 +524,16 @@ export default function Direct109(props) {
       return report('파일 도구에는 POST 주소를 입력하세요.')
     }
     const patch = { raw, ...(method ? { method } : {}) }
-    if (!key) Object.assign(patch, { variables: [], fills: {}, read: false, service: legacy?.id || '' })
-    else if (clear) {
+    if (!key) {
+      // The schema's separate query rows survive edits to the address. Discard trial
+      // values when changing the destination, keeping only intentional constants.
+      const urlKeys = new URLSearchParams(raw.split('?')[1] || '')
+      const variables = draft.variables.filter((k) => urlKeys.has(k))
+      const fills = Object.fromEntries(
+        Object.entries(draft.fills).filter(([k]) => draft.queryMode115?.[k] === 'fixed'),
+      )
+      Object.assign(patch, { variables, fills, read: false, service: legacy?.id || '' })
+    } else if (clear) {
       const fills = { ...draft.fills }
       delete fills[key]
       patch.fills = fills
@@ -639,23 +671,31 @@ export default function Direct109(props) {
     if (blocked108(toolTitle)) return report(blockText106, 'name')
     if (!canSave || busy || done) return
     request.run(async () => {
-      const api = {
-        ...result.op,
-        fields: registeredFields114(draft, result),
-        ...(draft.contract114 &&
-          !editing &&
-          !draft.output114.some((f) => f.path.includes('[]')) && { result_path: '' }),
-        ...(draft.responseFiles?.length ||
-        editing?.response_files?.length ||
-        result.op.response_files?.length
-          ? { response_files: draft.responseFiles || [] }
-          : {}),
-        ...(editing?.id ? { id: editing.id } : {}),
-        group_ids: access,
-        name: toolTitle.trim(),
-        purpose: editing?.purpose || toolTitle.trim(),
-      }
-      const registered = await saveOperation({ api, current: editing, bridge, confirm })
+      const api = metadataOnly
+        ? { ...editing, name: toolTitle.trim(), group_ids: access }
+        : {
+            ...result.op,
+            fields: registeredFields114(draft, result),
+            ...(draft.contract114 &&
+              !editing &&
+              !draft.output114.some((f) => f.path.includes('[]')) && { result_path: '' }),
+            ...(draft.responseFiles?.length ||
+            editing?.response_files?.length ||
+            result.op.response_files?.length
+              ? { response_files: draft.responseFiles || [] }
+              : {}),
+            ...(editing?.id ? { id: editing.id } : {}),
+            group_ids: access,
+            name: toolTitle.trim(),
+            purpose: editing?.purpose || toolTitle.trim(),
+          }
+      const registered = await saveOperation({
+        api: applyPresentation115(api, draft, info, result),
+        current: editing,
+        bridge,
+        confirm,
+        reviewed: unified,
+      })
       if (!registered) return
       attach(undefined)
       setReceivedFiles([])
@@ -667,7 +707,7 @@ export default function Direct109(props) {
     })
   }
   function callLink() {
-    if (onRegistered && result.file) return onRegistered(done, false)
+    if (onRegistered && (!result || result.file)) return onRegistered(done, false)
     if (onRegistered)
       return onRegistered(
         done,
@@ -706,10 +746,62 @@ export default function Direct109(props) {
         action={{ ...action, import109: true }}
       />
     )
+  async function importDraft115(next) {
+    try {
+      const old = initial109(current)
+      if (current && (old.method !== next.method || old.raw.split('?')[0] !== next.raw.split('?')[0])) {
+        openImport(null)
+        if (!props.newFromSpec)
+          report('다른 API는 새 도구에서 불러오세요. 저장된 도구와 작성 중인 설정은 유지됩니다.', 'name')
+        else if (
+          await confirm(
+            '새 도구로 열까요?',
+            '주소나 요청 방식이 다릅니다. 지금 도구는 저장한 판을 유지하고 작성 중인 수정과 시험값은 지웁니다.',
+            '새 도구로 열기',
+          )
+        )
+          props.newFromSpec(next)
+        return
+      }
+      if (
+        (current || locks.dirty) &&
+        !(await confirm(
+          '명세를 다시 불러올까요?',
+          current
+            ? '키와 형식이 같은 항목은 표시 이름과 사용 방식을 유지합니다. 나머지는 불러온 명세로 변경하고 시험값과 파일을 지웁니다.'
+            : '작성 중인 요청과 시험 파일을 불러온 명세로 교체합니다.',
+          '불러오기',
+        ))
+      )
+        return
+      if (current) {
+        if (draft.method === next.method && draft.raw.split('?')[0] === next.raw.split('?')[0]) {
+          next = { ...mergeSpec115(next, draft, info), service: draft.service, timeout: draft.timeout }
+        } else next = mergeSpec115(next, old, read108(old))
+        next.importedName114 = toolTitle
+      }
+      remember(hasDraft ? { draft, title } : null)
+      replaceDraft(next)
+    } catch (e) {
+      openImport(null)
+      report(e.message, 'name')
+    }
+  }
   function replaceDraft(next) {
     reset((i) => i + 1)
     attach(undefined)
-    update({ responseFiles: [], offeredFiles: next.responseFiles || [], skippedFiles: [], ...next })
+    update(
+      {
+        ...initial109(),
+        responseFiles: [],
+        offeredFiles: next.responseFiles || [],
+        skippedFiles: [],
+        queryMode115: {},
+        ...next,
+      },
+      false,
+      true,
+    )
     openImport(null)
     name(next.importedName114 || '')
   }
@@ -773,6 +865,227 @@ export default function Direct109(props) {
       </button>
     </div>
   )
+
+  const credentials = (
+    <>
+      {' '}
+      {tokenMode && info ? (
+        <AuthDialog109
+          key={route?.id || info.method + ' ' + info.origin + info.path}
+          {...auth}
+          mode={tokenMode}
+          cancel={() => manage(false)}
+          finish={(next) => {
+            if (
+              tokenMode.header &&
+              authNames109(next).some((h) => headerId109(h) === headerId109(tokenMode.header))
+            ) {
+              set((d) => ({
+                ...d,
+                headers: d.headers.filter(
+                  (h) => headerId109(h.key.trim()) !== headerId109(tokenMode.header),
+                ),
+              }))
+            }
+            manage(false)
+            report('')
+          }}
+        />
+      ) : (
+        <div id="tokenArea109" hidden />
+      )}
+    </>
+  )
+  const importDialog = (
+    <>
+      {' '}
+      {source !== null && (
+        <ImportDialog
+          initial={source}
+          unified={unified}
+          close={() => openImport(null)}
+          advanced={() => {
+            openImport(null)
+            if (fileMode) {
+              attach(undefined)
+              update({})
+            }
+            showSpecEditor(true)
+          }}
+          apply={
+            unified
+              ? importDraft115
+              : (next) => {
+                  remember(hasDraft ? { draft, title } : null)
+                  replaceDraft(next)
+                }
+          }
+        />
+      )}
+    </>
+  )
+  const inspector = (
+    <Inspector109
+      {...{
+        draft,
+        info,
+        file,
+        route,
+        result,
+        pane,
+        setPane,
+        update,
+        issue,
+        selectResponseFile,
+      }}
+      receivedFiles={result ? receivedFiles : []}
+      locked={naming || busy}
+      onChange={show}
+    />
+  )
+  const service = (
+    <>
+      {' '}
+      <ServiceAuth109 {...auth} />
+      {post && legacy && !fileMode && (
+        <label className="protect108">
+          <input
+            type="checkbox"
+            checked={draft.read}
+            onChange={(e) => update({ read: e.target.checked })}
+          />
+          운영자가 허용한 조회용 POST로 시험
+        </label>
+      )}
+    </>
+  )
+  const addresses = (
+    <Select109
+      label="허용된 API 주소 선택"
+      value={legacy?.id || ''}
+      disabled={busy || tokenMode}
+      onChange={choose}
+    >
+      <option value="">허용 주소 선택</option>
+      {store.routes.map((r) => (
+        <option key={r.id} value={r.id}>
+          {r.method} {r.path} · {r.name || new URL(r.origin).host}
+        </option>
+      ))}
+      {unmanaged.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.name}
+        </option>
+      ))}
+    </Select109>
+  )
+  if (unified && !done) {
+    const setTitle = (value) => {
+      if (blocked108(value)) return report(blockText106, 'name')
+      locks.dirty = true
+      if (copy) renameCopy(value)
+      else name(value)
+      report('')
+    }
+    function resetCurrent() {
+      const old = initial109(current)
+      set(old)
+      name(current.name)
+      manage(false)
+      selectAccess(current.group_ids || [])
+      show(null)
+      attach(undefined)
+      setReceivedFiles([])
+      remember(null)
+      markWire(false)
+      reset((i) => i + 1)
+      report('')
+      locks.dirty = false
+    }
+    return (
+      <RequestSurface
+        inline={props.inline}
+        register={onRegistered ? exit : undefined}
+        title={heading}
+        back={exit}
+      >
+        <section ref={root} aria-label="주소로 호출" className="unified115">
+          <Editor115
+            key={generation}
+            {...{
+              current,
+              copy,
+              draft,
+              info,
+              result,
+              file,
+              receivedFiles,
+              update,
+              renameResponse,
+              attach,
+              canSave,
+              saveHint,
+              supportsBody,
+              fileMode,
+              missingFile,
+              needsRead,
+              preview,
+              busy: busy || !!tokenMode || store.pending,
+              toolTitle,
+              setTitle,
+              report,
+              err: err || store.error,
+              setPane,
+              changeURL,
+              openImport,
+              storeTool,
+              run,
+              inspector,
+              resetCurrent,
+              wireChanged,
+              locks,
+              confirm,
+              stale: props.stale115,
+              advanced: () => detail(true),
+              changeMethod: (method) => {
+                update({ method, read: false, service: legacy?.id || '' })
+                reset((i) => i + 1)
+              },
+              serviceRequired:
+                !!info &&
+                ((!route && !legacy) || (route && (!route.ready || route.personal_ready === false))),
+              explain: result && !canSave ? saveHint : null,
+              restoreImport: previous
+                ? () => {
+                    replaceDraft(previous.draft)
+                    name(previous.title)
+                    remember(null)
+                  }
+                : null,
+              accessChanged:
+                !!current &&
+                ((current.group_ids?.length || 0) !== access.length ||
+                  access.some((id) => !current.group_ids?.includes(id))),
+              groups: <GroupScope {...{ groups: props.groups, access, selectAccess, locks }} />,
+              settings: (
+                <>
+                  {showAddresses && addresses}
+                  {service}
+                  <More109 {...{ auth, draft, route, secureHeader, update, issue }} />
+                </>
+              ),
+              dialogs: (
+                <>
+                  {credentials}
+                  {importDialog}
+                </>
+              ),
+            }}
+          />
+        </section>
+      </RequestSurface>
+    )
+  }
   return (
     <RequestSurface
       inline={props.inline}
@@ -787,23 +1100,19 @@ export default function Direct109(props) {
         className={'direct108 direct109' + (result ? ' got108' : '') + (tokenMode ? ' expanded108' : '')}
       >
         <div className="wrap108">
-          {source !== null && (
-            <ImportDialog
-              initial={source}
-              close={() => openImport(null)}
-              advanced={() => {
-                openImport(null)
-                if (fileMode) {
-                  attach(undefined)
-                  update({})
-                }
-                showSpecEditor(true)
+          {importDialog}
+          {detailed && !done && (
+            <button
+              className="btn"
+              type="button"
+              disabled={busy || !!tokenMode}
+              onClick={() => {
+                detail(false)
+                editName(false)
               }}
-              apply={(next) => {
-                remember(hasDraft ? { draft, title } : null)
-                replaceDraft(next)
-              }}
-            />
+            >
+              항목 편집으로 돌아가기
+            </button>
           )}
           <div className="titleLine108">
             <h1 tabIndex={-1} className={props.inline && current ? 'sr108' : 'title106'}>
@@ -844,26 +1153,7 @@ export default function Direct109(props) {
                   </button>
                 )}
                 <div className="pick109">
-                  {showAddresses && (
-                    <Select109
-                      label="허용된 API 주소 선택"
-                      value={legacy?.id || ''}
-                      disabled={busy || tokenMode}
-                      onChange={choose}
-                    >
-                      <option value="">허용 주소 선택</option>
-                      {store.routes.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.method} {r.path} · {r.name || new URL(r.origin).host}
-                        </option>
-                      ))}
-                      {unmanaged.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </Select109>
-                  )}
+                  {showAddresses && addresses}
                   {hasDraft && !props.inline && (
                     <button
                       type="button"
@@ -984,31 +1274,7 @@ export default function Direct109(props) {
                   </button>
                 )}
               </div>
-              {tokenMode && info ? (
-                <AuthDialog109
-                  key={route?.id || info.method + ' ' + info.origin + info.path}
-                  {...auth}
-                  mode={tokenMode}
-                  cancel={() => manage(false)}
-                  finish={(next) => {
-                    if (
-                      tokenMode.header &&
-                      authNames109(next).some((h) => headerId109(h) === headerId109(tokenMode.header))
-                    ) {
-                      set((d) => ({
-                        ...d,
-                        headers: d.headers.filter(
-                          (h) => headerId109(h.key.trim()) !== headerId109(tokenMode.header),
-                        ),
-                      }))
-                    }
-                    manage(false)
-                    report('')
-                  }}
-                />
-              ) : (
-                <div id="tokenArea109" hidden />
-              )}
+              {credentials}
               {!tokenMode && store.error && (
                 <p className="problem108" role="alert">
                   {store.error}
@@ -1032,17 +1298,7 @@ export default function Direct109(props) {
                 />
                 <h2 className="trialHead114">시험값 및 호출 설정</h2>
                 <fieldset className="composeInputs109" disabled={busy} key={generation}>
-                  <ServiceAuth109 {...auth} />
-                  {post && legacy && !fileMode && (
-                    <label className="protect108">
-                      <input
-                        type="checkbox"
-                        checked={draft.read}
-                        onChange={(e) => update({ read: e.target.checked })}
-                      />
-                      운영자가 허용한 조회용 POST로 시험
-                    </label>
-                  )}
+                  {service}
                   {info &&
                     (info.entries.length > 0 || draft.raw.includes('?') || draft.method === 'GET') && (
                       <AddressParams {...{ draft, parsed: info, update, report, changeURL }} />
@@ -1070,23 +1326,7 @@ export default function Direct109(props) {
                   )}
                   <FileFields114 key={draft.method} {...{ draft, update, attach }} />
                 </fieldset>
-                <Inspector109
-                  {...{
-                    draft,
-                    info,
-                    file,
-                    route,
-                    result,
-                    pane,
-                    setPane,
-                    update,
-                    issue,
-                    selectResponseFile,
-                  }}
-                  receivedFiles={result ? receivedFiles : []}
-                  locked={naming || busy}
-                  onChange={show}
-                />
+                {inspector}
               </div>
             )}
           </form>
@@ -1099,7 +1339,7 @@ export default function Direct109(props) {
                   ? '응답 ' + result.rows.length + '건'
                   : ''}
           </div>
-          {result && (naming || done) && (
+          {(done || (result && naming)) && (
             <div className="toolSave109">
               {naming && (
                 <>
@@ -1162,9 +1402,9 @@ export default function Direct109(props) {
                       replaceAction,
                       close,
                       testing: true,
-                      args: result.file ? undefined : result.values,
-                      rows: result.file ? undefined : result.rows,
-                      registration: result.file ? undefined : result,
+                      args: !result || result.file ? undefined : result.values,
+                      rows: !result || result.file ? undefined : result.rows,
+                      registration: !result || result.file ? undefined : result,
                     }}
                   />
                 </div>
@@ -1175,4 +1415,39 @@ export default function Direct109(props) {
       </section>
     </RequestSurface>
   )
+}
+
+// Schema refresh keeps the original wire identity. Never match by a display name.
+function mergeSpec115(next, draft, info) {
+  for (const out of [false, true]) {
+    const old = out ? responseRows114(draft) : requestRows114(draft, info)
+    for (const r of old) {
+      const sync = (patch) => {
+        const list = out ? responseRows114(next) : requestRows114(next, read108(next))
+        const item = list.find(
+          (t) =>
+            t.key === r.key &&
+            t.location === r.location &&
+            t.type === r.type &&
+            !!t.array === !!r.array &&
+            !!t.file === !!r.file,
+        )
+        if (!item) return
+        if (patch.source && !sourceOptions114(item).includes(patch.source)) return
+        if ('value' in patch && source114(item) !== 'fixed') return
+        next = {
+          ...next,
+          ...(out ? changeResponse114(list, item, patch) : changeRequest114(next, list, item, patch)),
+        }
+      }
+      if (out) {
+        sync({ include: r.include !== false, label: r.label })
+        continue
+      }
+      if (!r.file) sync({ source: source114(r) })
+      if (source114(r) === 'fixed' && r.value !== undefined) sync({ value: r.value })
+      if (r.label && !r.groupedFile) sync({ label: r.label })
+    }
+  }
+  return next
 }

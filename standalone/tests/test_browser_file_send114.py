@@ -21,7 +21,7 @@ def test_manual_api_file_delivery_can_be_cancelled_and_retried(app, receiver):
     login(page, ADMIN, server.password)
     space(page, "tools")
     _register(page, receiver, upload=False)
-    button(page, "새 도구", ".toolLibrary")
+    button(page, "새 도구", ".bar")
     _register(page, receiver, upload=True)
     tools = {t["name"]: t for t in inspect(page, "catalog")["api_catalog"]["apis"]}
     ref = dict(job_id="lookup", connection_id="state", field="@file/0", selection=dict(by="position", index=1))

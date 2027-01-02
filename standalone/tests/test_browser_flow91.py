@@ -343,7 +343,8 @@ def test_tool_location_highlights_the_api_and_returns_without_another_request(ap
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    page.locator(".toolLibrary .jump").filter(has_text="설비 상태 조회").first.click()
+    button(page, "도구 목록", ".bar")
+    page.locator("dialog.library115 .jump").filter(has_text="설비 상태 조회").first.click()
     tool = page.locator(".tool88")
     expect(tool.locator(".protocol88")).to_contain_text("GET")
     expect(tool.locator(".protocol88")).to_contain_text("조회 조건")
@@ -379,7 +380,8 @@ def test_tool_input_survives_background_refresh_but_not_an_api_revision(app):
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    page.locator(".toolLibrary .jump").filter(has_text="설비 상태 조회").first.click()
+    button(page, "도구 목록", ".bar")
+    page.locator("dialog.library115 .jump").filter(has_text="설비 상태 조회").first.click()
     tool = page.locator(".tool88")
     button(page, "EQ-0001", ".tool88 .samples88")
     button(page, "시험 조회", ".tool88")
@@ -402,9 +404,14 @@ def test_tool_input_survives_background_refresh_but_not_an_api_revision(app):
             fields=[dict(path="group")],
         ),
     )
-    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-    expect(page.locator(".toolLibrary")).to_contain_text("설비 분류 참조")
+    with page.expect_request_finished(lambda request: request.url.endswith("/api/graph")):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    # The list takes focus when opened. Check the live editor before opening it.
+    page.evaluate("() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))")
     expect(target).to_be_focused()
+    button(page, "도구 목록", ".bar")
+    expect(page.locator("dialog.library115 .toolLibrary")).to_contain_text("설비 분류 참조")
+    button(page, "닫기", ".library115 .sheetHead")
     expect(target).to_have_value("new")
     expect(tool.locator(".pairs88")).to_contain_text("정상")
 

@@ -454,7 +454,8 @@ class OperationsRuntime:
                 or len(chosen) != len(set(chosen))
             ):
                 fail("api_result_mapping_invalid", "조회할 항목을 확인하세요.")
-            capture = response_files.capture_for(operation, body.get("file_outputs", []))
+            # An administrator's transient tool test can inspect all declared files.
+            capture = response_files.capture_for(operation, body.get("file_outputs", []), include_hidden=True)
             if capture and inspection is None:
                 fail("command_invalid", "응답 파일은 일회성 조회에서만 확인할 수 있습니다.")
             receiving = {"capture": capture} if capture else {}
