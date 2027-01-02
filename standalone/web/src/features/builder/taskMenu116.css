@@ -1,0 +1,57 @@
+.wb76 .ttMore {
+  flex: none;
+  width: 24px;
+  min-height: 26px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.wb76 .ttMore:hover,
+.wb76 .ttMore[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.wb76 .taskMenu116 {
+  position: fixed;
+  z-index: 100;
+  padding: 5px;
+  min-width: 142px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  background: var(--surface114, #fff);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  box-shadow:
+    0 8px 24px #142e591e,
+    0 1px 4px #142e590d;
+  & button {
+    display: flex;
+    justify-content: flex-start;
+    gap: 9px;
+    width: 100%;
+    height: 33px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 570;
+  }
+  & button svg {
+    width: 14px;
+    height: 14px;
+  }
+  & button:is(:hover, :focus-visible) {
+    background: var(--tint);
+    color: var(--blue);
+    outline: none;
+  }
+  & button:last-child {
+    margin-top: 3px;
+    color: #b33428;
+  }
+}
+html[data-theme='dark'] .wb76 .taskMenu116 {
+  background: #182438;
+  & button:last-child {
+    color: #ffab9d;
+  }
+}

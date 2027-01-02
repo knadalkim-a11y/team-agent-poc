@@ -256,3 +256,18 @@ dialog.viewDialog109:has(> .sheetPreview114) {
     }
   }
 }
+.pdf116 canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+  border: 1px solid var(--edge114);
+  box-shadow: 0 2px 8px #192b4310;
+}
+.pdf116 > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+}

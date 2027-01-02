@@ -419,14 +419,14 @@ function callsForJob(flow, card) {
   )
 }
 
-function jobPresentation({ publishedView, editorPreview, f, j, trial }, z, expand) {
+function jobPresentation({ publishedView, editorPreview, f, j, trial, graph116 }, z, expand) {
   const unit = publishedView?.unit || editorPreview
   const hasCalls = !!unit?.p.byId.get(z.id)?.calls.length
   const marked = !!publishedView?.unit.marks.get(z.id)
   const runState = jobState(trial, z.id)
   const entry = f.byJob[z.id]
-  const chosen = j?.job === z,
-    open = chosen || expand || trial?.active === z.id
+  const chosen = graph116 ? graph116.selected === z.id : j?.job === z,
+    open = graph116 ? expand : chosen || expand || trial?.active === z.id
   return { entry, unit, chosen, open, hasCalls, marked, runState }
 }
 
@@ -438,7 +438,9 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) 
   const { no } = entry
   const activeRow = chosen && (id !== z.id || !!publishedView?.unit.io?.id)
   const unified =
-    (publishedView ? !!publishedView.cardIndex114 : flow.def?.canvas100?.view === 'data') &&
+    (publishedView
+      ? !!publishedView.cardIndex114
+      : flow.graph116 || flow.def?.canvas100?.view === 'data') &&
     z.apis.length <= 1 &&
     !z.step.node.api_binding
   const heading = jobHeading(flow, card, chooseHere)
@@ -456,6 +458,14 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) 
         data-job={no}
         data-target={z.id}
         data-task={z.id}
+        onClick={
+          flow.graph116
+            ? (e) => {
+                if (e.currentTarget.contains(e.target) && !e.target.closest('button,input,textarea'))
+                  chooseHere(e, z.id)
+              }
+            : undefined
+        }
         {...progress(publishedView?.unit, z.id)}
         onClickCapture={(e) => {
           if (wire) {

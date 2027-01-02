@@ -119,6 +119,35 @@ function edgeIndex(rows, field) {
   for (const e of rows) (map[e[field]] ??= []).push(e)
   return map
 }
+// A single chain can flow down each stage, then into the next column.
+// Branches and manual positions keep the original free-layout routing. No
+// coordinates from this responsive layout are persisted unless a user moves a card.
+function stageColumns(f, groups, edges, xy, available) {
+  if (!available || Object.keys(xy).length || !groups.length || groups.some((g) => !g.keys.length))
+    return null
+  const order = groups.flatMap((g) => g.keys)
+  if (
+    !order.length ||
+    order.length !== f.jobs.length ||
+    edges.length !== order.length - 1 ||
+    order.some((id, i) => f.jobs[i].job.id !== id) ||
+    edges.some(
+      (edge, i) => edge.from !== order[i] || edge.to !== order[i + 1] || edge.branch || edge.conditions,
+    )
+  )
+    return null
+  const across = groups.length > 1 && available >= 636 && available >= groups.length * 316
+  const gap = Math.round(available * 0.05)
+  const padding = available <= 780 ? 9 : 12
+  const groupWidth = across
+    ? Math.min(
+        410,
+        Math.floor(available * (available <= 780 ? 0.445 : 0.43)),
+        Math.floor((available - 38 - gap * (groups.length - 1)) / groups.length),
+      )
+    : Math.min(410, Math.max(250, available - 38))
+  return { across, gap, padding, width: groupWidth - 2 * padding }
+}
 export function geometry100({
   f,
   groups,
@@ -129,8 +158,12 @@ export function geometry100({
   delta = {},
   compact = false,
   cardFlow = false,
+  available = 0,
+  stepGap = 23,
 }) {
   const edges = edgesFor(f, cardFlow)
+  const columns = cardFlow && stageColumns(f, groups, edges, xy, available)
+  const inset = columns?.padding ?? 14
   const parents = edgeIndex(edges, 'to'),
     children = edgeIndex(edges, 'from')
   const membership = Object.fromEntries(groups.flatMap((g) => g.keys.map((k) => [k, g])))
@@ -175,10 +208,12 @@ export function geometry100({
       ...row.map((k) => (parents[k] || []).filter((e) => index - rank[e.from] > 1).length),
     )
     // Card gaps already include the frame header at a stage boundary.
-    const padding = cardFlow && index ? (top ? 98 : cardGap) : top ? 48 : 20
+    if (columns?.across && top) y = 12
+    const padding = cardFlow && index && !(columns?.across && top) ? (top ? 98 : cardGap) : top ? 48 : 20
     y += padding + Math.max(0, bypasses - 1) * 23
     own.forEach((g) => headers.add(g))
     const widths = row.map((k) => {
+      if (columns) return columns.width
       if (cardFlow) return xy[k]?.w || cardWidth114(compact)
       if (xy[k]) return xy[k].w || 248
       if (row.length === 1) return compact ? 280 : 344
@@ -187,6 +222,10 @@ export function geometry100({
     })
     const gap = !cardFlow && own.every((x) => x === own[0]) ? 28 : 52
     let x = -(widths.reduce((n, w) => n + w, 0) + gap * (row.length - 1)) / 2
+    if (columns?.across)
+      x +=
+        (groups.indexOf(membership[row[0]]) - (groups.length - 1) / 2) *
+        (columns.width + 2 * inset + columns.gap)
     let max = 0
     for (const [col, k] of row.entries()) {
       const job = f.byJob[k].job
@@ -201,7 +240,9 @@ export function geometry100({
               ? 80 + job.apis.length * (compact ? 86 : 62)
               : 103
             : 72
-      const h = sizes[k]?.w === w ? sizes[k].h : defaultHeight
+      // A responsive stage may change width without changing its measured
+      // height. React Flow won't emit a second height-only update in that case.
+      const h = sizes[k] && (columns || sizes[k].w === w) ? sizes[k].h : defaultHeight
       const box = { x, y, w, h, row: index }
       natural[k] = box
       rects[k] = { ...box, ...(xy[k] || {}), h }
@@ -226,7 +267,7 @@ export function geometry100({
     const reserved = levelEdges.some((e) => hasReceiptLabel(e) || membership[e.from] !== membership[e.to])
     const split = levelEdges.some((e) => e.branch || e.conditions)
     // Reserve the data receipt and the group head, not an empty lane on every edge.
-    if (cardFlow) cardGap = simple ? 42 : split || reserved ? 98 : 66
+    if (cardFlow) cardGap = simple ? (columns ? stepGap : 42) : split || reserved ? 98 : 66
     else y += simple ? 18 : reserved ? 115 : split ? 82 : 59
   }
   // Branch wizards can add several unpositioned tasks at once. Anchor
@@ -271,13 +312,18 @@ export function geometry100({
     blocks = [],
     byKey = {},
     members = {}
-  for (const g of groups) {
+  const headHeight = columns ? 41 : 44
+  function stageBox(keys) {
     const box = bounds(
-      g.keys.map((k) => rects[k]),
-      14,
+      keys.map((k) => rects[k]),
+      inset,
     )
-    box.y -= 30
-    box.h += 30
+    box.y -= headHeight - inset
+    box.h += headHeight - inset + (columns ? 3 : 0)
+    return box
+  }
+  for (const g of groups) {
+    const box = stageBox(g.keys)
     const closed = folded.includes(g.id)
     const separated =
       !closed && Object.keys(rects).some((k) => membership[k] !== g && overlaps(rects[k], box))
@@ -291,12 +337,7 @@ export function geometry100({
     }
     const sets = separated ? g.keys.map((k) => [k]) : [g.keys]
     for (const [i, keys] of sets.entries()) {
-      const b = bounds(
-        keys.map((k) => rects[k]),
-        14,
-      )
-      b.y -= 30
-      b.h += 30
+      const b = separated ? stageBox(keys) : box
       const id = 'frame~' + g.id + '~' + i
       blocks.push({ id, ...b, group: g, keys, part: i, separated })
       members[id] = g.keys
@@ -312,7 +353,17 @@ export function geometry100({
     const from = alias[e.from] || e.from,
       to = alias[e.to] || e.to
     if (from === to) continue
-    shown.push({ ...e, start: from, end: to, folded: from !== e.from || to !== e.to })
+    const side =
+      columns?.across &&
+      membership[e.from] !== membership[e.to] &&
+      visible[from].x + visible[from].w < visible[to].x
+    shown.push({
+      ...e,
+      ...(side && { side: true }),
+      start: from,
+      end: to,
+      folded: from !== e.from || to !== e.to,
+    })
   }
   const out = edgeIndex(shown, 'start'),
     inc = edgeIndex(shown, 'end')
@@ -374,7 +425,7 @@ export function geometry100({
     // Reserve the stage heading on the first row and the merge badge on cards.
     // Otherwise the left incoming wire lands on top of a label or stage grip.
     if (incoming.length) {
-      const header = blocks.find((g) => g.keys.includes(k) && g.y + 44 === b.y)
+      const header = blocks.find((g) => g.keys.includes(k) && g.y + headHeight === b.y)
       // With no stage heading, entering near the target leaves enough room for
       // the adjacent job's label. A stage title reserves a taller strip.
       for (const e of incoming) if (e.rail) e.rail.entry = header ? 61 : 30
@@ -395,7 +446,10 @@ export function geometry100({
       const width = Math.min(42 * (incoming.length - 1), max - min)
       const start = Math.max(min, Math.min(max - width, b.w / 2 - width / 2))
       incoming.forEach((e, i) => {
-        e.tx = Math.round(start + (i * width) / Math.max(1, incoming.length - 1))
+        e.tx =
+          columns && !header
+            ? b.w / 2
+            : Math.round(start + (i * width) / Math.max(1, incoming.length - 1))
       })
     }
     const ordinary = incoming.filter((e) => !e.rail)
@@ -423,7 +477,7 @@ export function geometry100({
         ...blocks,
         ...rails.map((r) => ({ x: r.x - 66, y: visualTop, w: 132, h: 0 })),
       ],
-      18,
+      columns ? 8 : 18,
     ),
   }
 }
@@ -519,8 +573,24 @@ function detour(a, b, boxes) {
 export function route100(e, visible, overrides) {
   const s = visible[e.start],
     t = visible[e.end]
+  if (e.side) {
+    const start = point(s.x + s.w, s.y + s.h / 2)
+    const end = point(t.x, t.y + t.h / 2)
+    const x = (start.x + end.x) / 2
+    const path = simplify([start, point(x, start.y), point(x, end.y), end])
+    return result100(path, null, e, start, end)
+  }
   const start = point(s.x + e.sx, s.y + s.h),
     end = point(t.x + e.tx, t.y)
+  if (
+    e.cardFlow &&
+    !e.conditions &&
+    !e.branch &&
+    start.x === end.x &&
+    end.y > start.y &&
+    end.y - start.y < 36
+  )
+    return result100([start, end], null, e, start, end)
   const a = point(start.x, start.y + 18),
     b = point(end.x, end.y - 18)
   const boxes = Object.values(visible).map((r) => ({

@@ -22,11 +22,13 @@
 
 ## 진행 중인 화면 일
 
+[116-2 업무 절차 편집](../standalone/README.md#cards-114)은 두 보기에서 선택한 항목의 패널을 공유한다. [로컬 검증](../evals/standalone-cards114.md#inspector-116)과 별도로 사내 갱신 후 기존 절차에서 입력·API·산출물 선택과 엑셀 및 PDF 표시를 확인한다.
+
 [115-6 도구 등록](../standalone/README.md#http-109)은 시험값과 업무 절차 표시 설정을 같은 행에서 편집한다. [로컬 확인](../evals/standalone-http109-20261229.md#tools-115)과 별도로 사내 갱신 후 새 판을 연결해 선택한 입력과 엑셀 산출물만 표시 이름으로 나오는지 확인한다.
 
 [114-10 작업 카드](../standalone/README.md#cards-114)의 게시본에서 응답 항목과 복원 파일이 따로 표시되던 문제를 고쳤다. [합성 파일 대조](../evals/standalone-cards114.md#visual-114)와 별도로 갱신 후 사내 게시본의 최근 결과에서 확인한다.
 
-[통합 시안과 구현 범위](mockups/ees-work/unified-20261216/README.md)를 구분한다. [파일 입출력](../standalone/README.md#files-113), [공통 결과 패널](../standalone/README.md#exchange-111), [실행 중인 절차 열기](../standalone/README.md#resume-procedure)는 현재 앱에서 확인할 수 있다. 새 업무 절차는 [114-10 작업 카드](../standalone/README.md#cards-114)에서 시작한다. [합성 검증](../evals/standalone-cards114.md)과 사내 적용을 구분한다.
+[통합 시안과 구현 범위](mockups/ees-work/unified-20261216/README.md)를 구분한다. [파일 입출력](../standalone/README.md#files-113), [공통 결과 패널](../standalone/README.md#exchange-111), [실행 중인 절차 열기](../standalone/README.md#resume-procedure)는 현재 앱에서 확인할 수 있다. 새 업무 절차는 [116-2 작업 카드](../standalone/README.md#cards-114)에서 시작한다. [합성 검증](../evals/standalone-cards114.md)과 사내 적용을 구분한다.
 
 ## 결정 필요
 

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'
 import { blank, outline } from '../src/domain/graph/actions.js'
 import {
   appendCard,
+  cardCriterion,
+  setCardContent,
   bindRefs,
   connectCard,
   displayRef,
@@ -282,4 +284,29 @@ test('114 · switching the last repeating input to a literal, join or empty slot
       assert.equal(validateLink(updated, destination, []), '')
     }
   }
+})
+
+test('116 · editing an existing criterion preserves completion kind and human review', () => {
+  const d = blank100(blank('EMS'))
+  const id = appendCard(d)
+  compile100(d)
+  const node = d.nodes[id]
+  node.completion = { kind: 'review', rule: '기존 기준' }
+  assert.equal(cardCriterion(node), '기존 기준')
+  setCardContent(node, '', ' 점검표 확인 ')
+  connectCard(d, view(d), view(d).steps[0], op)
+  assert.deepEqual(node.completion, { kind: 'review', rule: '점검표 확인' })
+  assert.equal(node.human_confirmation, true)
+  const legacy = { rule: '이전 작업' }
+  assert.equal(cardCriterion(legacy), '이전 작업')
+  setCardContent(legacy, '절차', '')
+  assert.equal(cardCriterion(legacy), '')
+})
+test('116 · the card editor cannot convert a specialized verdict task to a generic API task', () => {
+  const { d, id } = start()
+  d.nodes[id].result_block = 'item_verdict'
+  const original = structuredClone(d)
+  const plan = view(d)
+  assert.throws(() => connectCard(d, plan, plan.steps[0], target), /전체 그래프/)
+  assert.deepEqual(d, original)
 })

@@ -180,12 +180,12 @@ def test_openapi_nested_inputs_match_workflow(app, receiver):
     button(page, "첫 작업 추가")
     card = page.locator(".task114")
     button(page, "API 연결", ".task114")
-    choice = page.locator("dialog.pop114 .choice114").filter(has_text=name)
+    choice = page.locator(".catalog116 .choice114").filter(has_text=name)
     expect(choice).to_contain_text("요청 6 · 산출물 17")
     choice.click()
     expect(card.locator(".input114")).to_have_count(6)
     expect(card.locator(".target114")).to_have_count(6)
-    expect(card.locator(".input114").filter(has_text="format")).to_contain_text("xlsx")
+    expect(card.locator('.twins114:has(.target114[title="format"]) .input114')).to_contain_text("xlsx")
     expect(card).not_to_contain_text("trial-only")
     screenshot(page, "114-workflow-nested-inputs")
     # Required inside an optional parent applies only if the parent is sent.
@@ -217,7 +217,7 @@ def test_openapi_document_subset_to_next_task(app, receiver):
         button(page, "다음 작업 추가" if index else "첫 작업 추가")
         card = cards.nth(index)
         card.get_by_role("button", name="API 연결", exact=True).click()
-        page.locator("dialog.pop114 .choice114").filter(has_text=name).click()
+        page.locator(".catalog116 .choice114").filter(has_text=name).click()
         expect(card.locator(".op114")).to_contain_text(name)
 
     source, target = cards.first, cards.last
@@ -230,15 +230,21 @@ def test_openapi_document_subset_to_next_task(app, receiver):
     assert json.loads(receiver.hits[-1][-1]) == {"site": "north"}
     receive = target.locator('[data-input="attachment109"]')
     member.drag_to(receive)
-    mapping = page.locator("dialog.pop114")
-    expect(mapping.get_by_label("순서", exact=True)).to_have_value("2")
-    button(page, "파일명", "dialog.pop114")
-    expect(mapping.get_by_label("파일명", exact=True)).to_have_value("B.pdf")
-    button(page, "적용", "dialog.pop114")
+    receive.click()
+    mapping = page.locator(".mapping116")
+    expect(mapping.locator('.sourcePick116[aria-pressed="true"]')).to_contain_text("B.pdf")
+    button(page, "순서", ".rule116")
+    expect(mapping.locator(".rule116")).to_contain_text("2번째 파일")
+    button(page, "파일명", ".rule116")
+    expect(mapping.locator(".rule116")).to_contain_text("B.pdf")
     expect(receive).to_contain_text("B.pdf")
+    expect(receive).to_contain_text("파일명")
 
     # A mapped source cannot be detached, or hidden behind an unused upload control.
     button(page, "전체 그래프")
+    page.locator('[data-job="1.2"] [data-input="attachment109"]').click()
+    expect(mapping.locator('.sourcePick116[aria-pressed="true"]')).to_contain_text("B.pdf")
+    button(page, "그래프 도구")
     page.locator('[data-job="1.1"] .nodeHeader79').click()
     page.locator(".editCall85").first.click()
     expect(page.get_by_role("button", name="작업에서 API 분리", exact=True)).to_be_disabled()
@@ -249,6 +255,7 @@ def test_openapi_document_subset_to_next_task(app, receiver):
     button(page, "요청 확인", ".lookup-inputs")
     expect(page.locator(".confirmLookup86")).to_contain_text("B.pdf")
     button(page, "취소", ".confirmLookup86")
+    button(page, "그래프로 돌아가기")
     button(page, "데이터 흐름")
     assert len(receiver.hits) == 3
 

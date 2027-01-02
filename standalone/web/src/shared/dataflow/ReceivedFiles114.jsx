@@ -5,7 +5,7 @@ import { decodeFile, download, sizeLabel } from '../files.js'
 import { canView, Preview } from '../../features/tools/ResponseFiles113.jsx'
 import { currentFiles114 } from '../../domain/graph/publishedData114.js'
 import { httpFileOutputs } from '../../domain/connections/fileInputs.js'
-import { SheetFilePreview114, isSheet114 } from './SheetFilePreview114.jsx'
+import { SheetFilePreview114, isSheet114, isPdf116 } from './SheetFilePreview114.jsx'
 import './receivedFiles114.css'
 
 // Read one original on demand. Retain no bytes in the procedure, graph or run cache.
@@ -17,7 +17,7 @@ export function FileRow({ file, run, sourceLabel, base64, inline, detail }) {
   const [error, warn] = useState('')
   const [preview, show] = useState(null)
   const sheet = isSheet114(file)
-  const showInline = inline && sheet
+  const showInline = inline && (sheet || isPdf116(file))
   useEffect(() => {
     if (showInline) receive(true)
     return () => {

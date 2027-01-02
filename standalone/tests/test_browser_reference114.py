@@ -1,4 +1,4 @@
-"""Build and exercise the 114-10 inspection example against three loopback HTTP endpoints."""
+"""Build and exercise the 116-2 inspection example against three loopback HTTP endpoints."""
 
 import base64
 import json
@@ -42,14 +42,19 @@ def _file(name, raw, mime=XLSX):
 
 
 @pytest.fixture
-def inspection():
+def inspection(app):
     rows = [["점검 항목", "판정"]] + [[str(i + 1), "정상" if i < 4 else "이상"] for i in range(6)]
     checklist = _file("점검표.xlsx", workbooks._write([("점검표", rows)]))
     analyses = [
         _file(k + "설비.xlsx", workbooks._write([(k + "설비", [rows[0], *rows[-2:]]), ("전체 점검", rows)]))
         for k in "ABC"
     ]
-    report = _file("점검 보고서.pdf", b"%PDF-1.7\nEQ-0152 synthetic report\n%%EOF", "application/pdf")
+    # Generate a real PDF, including a blue report heading we can check after rendering.
+    page, _ = app
+    sheet = page.context.new_page()
+    sheet.set_content(f'<h1 style="height: 3in; background: #124fea">{ID} synthetic report</h1>')
+    report = _file("점검 보고서.pdf", sheet.pdf(print_background=True), "application/pdf")
+    sheet.close()
     responses = {
         "/inspection": dict(점검표=checklist, equipment_id=ID),
         "/analysis": dict(분석표=analyses, count=2),
@@ -185,6 +190,7 @@ def test_three_step_inspection_report(app, inspection):
     procedure_action(page, "절차 등록")
     field(page, "절차 이름", "설비 점검 보고서")
     tasks = page.locator(".task114")
+    preview = page.locator(".inspector116")
 
     def add(index, name):
         button(page, ["첫 작업 추가", "다음 작업 추가", "새 단계 추가"][index])
@@ -198,7 +204,7 @@ def test_three_step_inspection_report(app, inspection):
     for key, label, value in [("equipment_id", "설비 ID", ID), ("date", "점검일", DATE)]:
         source.locator(f'[data-input="{key}"]').click()
         field(page, label, value)
-        button(page, "적용", ".pop114")
+        button(page, "적용", ".mapping116")
     button(page, "API 실행", ".task114")
     file_output = '[data-output="@file/0"]'
     expect(source.locator(file_output)).to_contain_text("점검표.xlsx")
@@ -211,16 +217,32 @@ def test_three_step_inspection_report(app, inspection):
             _rename(page.locator(".tree114 nav section").last, "단계 이름", "보고서 작성")
         to_equipment = task.locator('[data-input="equipment_id"]')
         equipment.drag_to(to_equipment)
-        expect(to_equipment).to_contain_text("1.1 설비 ID")
+        expect(to_equipment).to_contain_text("1.1 " + ID)
         to_file = task.locator('[data-input="attachment109"]')
         previous = tasks.nth(index - 1).locator(file_output)
         if index == 1:
             previous.drag_to(to_file)
         else:
             previous.locator('[data-member="1"]').drag_to(to_file)
-            button(page, "파일명", "dialog.pop114")
-            expect(page.locator("dialog.pop114").get_by_label("파일명", exact=True)).to_have_value("B설비.xlsx")
-            button(page, "적용", "dialog.pop114")
+            to_file.click()
+            rule = page.locator(".mapping116 .rule116")
+            button(page, "파일명", ".rule116")
+            expect(rule).to_contain_text("B설비.xlsx")
+            expect(to_file).to_contain_text("파일명")
+            previous.get_by_role("button", name="A설비.xlsx 미리보기").click()
+            for before, after in [("B설비.xlsx", "A설비.xlsx"), ("A설비.xlsx", "B설비.xlsx")]:
+                if after == "B설비.xlsx":
+                    button(page, "다음 파일", ".inspector116")
+                expect(preview.locator("h2")).to_contain_text(after)
+                replace = preview.locator(".conn116").filter(has_text="교체")
+                expect(replace).to_contain_text("보고서 생성")
+                expect(replace).to_contain_text(before)
+                replace.click()
+                expect(to_file).to_contain_text(after)
+                expect(to_file).not_to_contain_text(before)
+                expect(to_file).to_contain_text("파일명")
+                expect(preview.locator(".receivedBy114")).to_contain_text("2.1 보고서 생성")
+                assert len(hits) == 2
         expect(to_file).to_contain_text("1.1" if index == 1 else "B설비.xlsx")
         task.get_by_role("button", name="API 실행", exact=True).click()
         dialog = page.locator("dialog.confirmation")
@@ -249,61 +271,79 @@ def test_three_step_inspection_report(app, inspection):
         expect(members.nth(i)).to_have_attribute("data-used", state)
     screenshot(page, "reference114-flow")
     members.nth(1).get_by_role("button", name="B설비.xlsx 미리보기").click()
-    preview = page.locator("dialog.pop114")
     expect(preview.locator(".fileStrip114")).to_contain_text("Base64 복원 완료")
     expect(preview.get_by_role("columnheader", name="점검 항목")).to_be_visible()
     expect(preview.locator('[data-verdict="이상"]')).to_have_count(2)
+    expect(members.nth(1)).to_have_attribute("data-lit", "true")
+    expect(tasks.last.locator('.twins114[data-lit="true"]')).to_contain_text("B설비.xlsx")
+    screenshot(page, "reference116-output")
+    panel_width = preview.bounding_box()["width"]
+    button(page, "패널 확대", ".inspector116")
+    expect(preview).to_have_css("width", f"{page.viewport_size['width']}px")
     button(page, "전체 점검", ".sheetTabs114")
+    expect(preview.locator('[data-verdict="정상"]')).to_have_count(4)
+    button(page, "원래 크기로", ".inspector116")
+    assert preview.bounding_box()["width"] == panel_width
     expect(preview.locator('[data-verdict="정상"]')).to_have_count(4)
     button(page, "B설비", ".sheetTabs114")
     expect(preview.locator('[data-verdict="정상"]')).to_have_count(0)
     expect(preview.locator(".receivedBy114")).to_contain_text("2.1 보고서 생성")
-    button(page, "파일 정보 JSON", "dialog.pop114")
+    button(page, "파일 정보 JSON", ".inspector116")
     expect(preview.locator("pre")).to_contain_text("B설비.xlsx")
     expect(preview).not_to_contain_text(analyses[1]["contentBase64"][:48])
-    preview.get_by_label("미리 볼 파일").select_option("0")
+    button(page, "미리보기", ".inspector116")
+    button(page, "이전 파일", ".inspector116")
     expect(preview.locator(".receivedBy114")).to_have_count(0)
-    button(page, "미리보기", "dialog.pop114")
     expect(preview.locator(".fileStrip114")).to_contain_text("A설비.xlsx")
-    button(page, "전체 응답", "dialog.pop114")
+    button(page, "응답 JSON 보기", ".inspector116")
     expect(preview).to_contain_text("응답 JSON")
     expect(preview).not_to_contain_text(analyses[1]["contentBase64"][:48])
-    button(page, "닫기", "dialog.pop114")
     assert len(hits) == 3
-    button(page, "전체 그래프", ".tools114")
+    page.keyboard.press("Escape")
+    expect(preview).to_have_attribute("data-panel", "summary")
+    expect(page.locator("dialog.confirmation")).to_have_count(0)
+    button(page, "전체 그래프")
     graph = page.locator(".dataFace114")
     expect(graph).to_have_count(3)
     chosen = graph.last.locator("[data-input=attachment109]")
     expect(chosen).to_contain_text("B설비.xlsx")
     screenshot(page, "reference114-graph")
     expect(chosen).to_be_in_viewport()
-    chosen.click(trial=True)
-    button(page, "데이터 흐름", ".graphTabs114")
+    chosen.click()
+    expect(preview).to_have_attribute("data-panel", "input")
+    expect(preview.locator(".rule116")).to_contain_text("B설비.xlsx")
+    button(page, "데이터 흐름")
     expect(tasks.last.locator(file_output)).to_contain_text(report["name"])
     tasks.last.locator(file_output + " .item114").click()
+    expect(preview.locator(".pdf116 canvas")).to_be_visible()
+    page.wait_for_function("""() => {
+        const canvas = document.querySelector('.inspector116 .pdf116 canvas')
+        const [r, g, b] = canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 8, 1, 1).data
+        return b > 180 && r < 60 && g < 130
+    }""")
+    screenshot(page, "reference116-pdf")
     with page.expect_download() as download:
-        button(page, "내려받기", "dialog.pop114")
+        button(page, "내려받기", ".inspector116")
     assert download.value.suggested_filename == report["name"]
     assert download.value.path().read_bytes() == base64.b64decode(report["contentBase64"])
     assert len(hits) == 3
-    button(page, "닫기", "dialog.pop114")
     last = tasks.last
     description = last.locator('[data-input="description"]')
+    expect(description).to_be_hidden()
+    last.locator(".optional116").click()
     description.click()
-    button(page, "조합", ".pop114")
+    button(page, "조합", ".mapping116")
     page.get_by_label("조합할 텍스트").fill("점검")
-    button(page, "추가", ".pop114")
-    page.locator(".pop114 .choice114").filter(has_text="1.1 설비 ID").click()
+    button(page, "추가", ".mapping116")
+    page.locator(".mapping116 .choice114").filter(has_text="1.1 설비 ID").click()
     joined = "점검 · " + ID
     expect(page.get_by_label("조합 미리보기")).to_have_text(joined)
-    button(page, "적용", ".pop114")
+    button(page, "적용", ".mapping116")
     expect(description).to_contain_text("조합")
     last.get_by_role("button", name="요청 JSON", exact=True).click()
-    preview = page.locator("dialog.pop114")
     expect(preview).to_contain_text("application/json")
     expect(preview).to_contain_text("B설비.xlsx")
     expect(preview).not_to_contain_text(analyses[1]["contentBase64"][:48])
-    button(page, "닫기", "dialog.pop114")
     last.get_by_role("button", name="API 실행", exact=True).click()
     button(page, "전송", ".confirmation")
     expect(last).to_contain_text("실행 성공")
