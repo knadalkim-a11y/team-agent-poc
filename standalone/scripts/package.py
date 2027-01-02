@@ -56,6 +56,7 @@ MODULES = (
 )
 LICENSES = (
     "tweetnacl",
+    "pdfjs-dist",
     "yaml",
     "react",
     "react-dom",

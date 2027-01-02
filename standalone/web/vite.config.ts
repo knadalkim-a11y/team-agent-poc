@@ -15,6 +15,12 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       output: {
+        // Keep the PDF module worker inside the existing Windows and updater asset contract.
+        assetFileNames(asset) {
+          return asset.names.includes('pdf.worker.min.mjs')
+            ? 'assets/pdf-worker-[hash].js'
+            : 'assets/[name]-[hash][extname]'
+        },
         // Coalesce small shared modules without maintaining a list of file paths for each screen.
         experimentalMinChunkSize: 12 * 1024,
         manualChunks(id) {
