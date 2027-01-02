@@ -310,3 +310,18 @@ test('116 · the card editor cannot convert a specialized verdict task to a gene
   assert.throws(() => connectCard(d, plan, plan.steps[0], target), /전체 그래프/)
   assert.deepEqual(d, original)
 })
+
+test('116 · protect an existing source of shared and fallback inputs during inline edits', () => {
+  const { d, id } = start()
+  const input = { name: 'equipment', required: true, type: 'string' }
+  const link = d.nodes[id].api_connections[0]
+  link.inputs.equipment = { input: 'source-value' }
+  for (const src of [
+    { shared: true, input: 'source-value' },
+    { result: { fallback98: { input: 'source-value' } } },
+  ]) {
+    const p = { steps: [{ inputs: [{ src }] }] }
+    assert.throws(() => setMapping(d, p, id, input, { constant: 'EQ-1' }), /최초 입력/)
+    assert.deepEqual(link.inputs.equipment, { input: 'source-value' })
+  }
+})

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
 import {
-  ArrowRight,
   ArrowRightLeft,
   Braces,
   CheckCircle2,
@@ -100,29 +99,28 @@ function CallPorts({ call, unit, reader, disabled }) {
     <div className="publishedCall114">
       <div className="publishedRequest114">
         <div className="publishedInputs114 labels114">
-          <span>작업 INPUT</span>
-          <span />
-          <span>API 요청 항목 {inspectButton('request')}</span>
+          <span>필요한 자료 {inspectButton('request')}</span>
         </div>
         {call.params.map((param) => (
           <div className="publishedInputs114" key={param.key}>
+            <span>
+              {param.label}
+              {param.required ? <b>*</b> : <small> 선택</small>}
+            </span>
             <span
               className="publishedSource114"
+              title={[param.source, param.array && '배열', param.base64 && 'Base64']
+                .filter(Boolean)
+                .join(' · ')}
               data-input={param.key}
               data-file={param.file || undefined}
             >
               {param.file ? <FileText size={14} /> : <Braces size={14} />}
               <span>{param.source}</span>
             </span>
-            <ArrowRight size={17} aria-hidden />
-            <span>
-              {param.label}
-              {param.required && <b>*</b>} {param.array && <small> 배열</small>}
-              {param.base64 && <small> Base64</small>}
-            </span>
           </div>
         ))}
-        {!call.params.length && <small>요청 항목 없음</small>}
+        {!call.params.length && <small>필요한 자료 없음</small>}
       </div>
       <div className="publishedOutputs114">
         <div className="labels114">산출물 {inspectButton('response')}</div>

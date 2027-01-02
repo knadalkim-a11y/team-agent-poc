@@ -99,6 +99,12 @@
     font-size: 12px;
   }
   & .publishedCard114 {
+    font-family:
+      'Inter Variable', 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: -0.023em;
+    overflow-wrap: anywhere;
     border: 1px solid var(--edge114);
     border-radius: 12px;
     background: var(--paper94, #fff);
@@ -195,7 +201,7 @@
   }
   & .publishedCall114 {
     display: grid;
-    grid-template-columns: minmax(0, 65fr) minmax(275px, 35fr);
+    grid-template-columns: minmax(0, 61fr) minmax(235px, 39fr);
     font-size: 12.5px;
   }
   & .publishedRequest114,
@@ -208,8 +214,14 @@
   }
   & .publishedInputs114 {
     display: grid;
-    grid-template-columns: minmax(0, 46fr) 17px minmax(0, 54fr);
-    gap: 7px;
+    grid-template-columns: clamp(85px, 15cqw, 122px) minmax(0, 1fr);
+    gap: 6px;
+    &.labels114 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &.labels114 + .publishedInputs114 {
+      margin-top: 0;
+    }
     align-items: center;
     font-weight: 600;
   }
@@ -277,6 +289,10 @@
     font-weight: 560;
   }
   & .publishedSource114 {
+    min-height: 29px;
+    padding: 3px 7px;
+    font-size: 12.5px;
+    font-weight: 600;
     background: color-mix(in srgb, var(--hint97) 45%, var(--paper94));
   }
   & .publishedOutput114 > span {

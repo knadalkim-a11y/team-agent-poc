@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   CircleAlert,
   FileCheck2,
+  FileInput,
+  Clock3,
   FolderInput,
   GitBranch,
   Link2,
@@ -46,11 +48,12 @@ import { Editable } from '../../shared/Controls.jsx'
 import { Catalog114, Mapping114, TypeIcon, FilePreview, JSON114, inputName } from './CardDialogs114.jsx'
 import { outputValues, source116 } from './Task114.jsx'
 import './inspector116.css'
+import './detail116.css'
 
 const types = {
-  input: [FolderInput, '입력 설정'],
-  catalog: [Braces, 'API 연결'],
-  api: [Braces, 'API 상세'],
+  input: [FolderInput, '자료 설정'],
+  catalog: [Braces, '도구 연결'],
+  api: [Braces, '도구 상세'],
   output: [FileCheck2, '산출물 미리보기'],
   task: [Settings2, '작업 설정'],
   summary: [ListChecks, '절차 점검'],
@@ -81,7 +84,7 @@ function Run({ api, step }) {
   const result = api.resultFor(step)
   const stale = !result && api.records.has(makeKey(step.key, step.calls[0].l.id))
   return (
-    <div className="run116">
+    <div className="run116 run4">
       {api.activeError(step) ? (
         <button className="error116" onClick={() => api.showError(step)}>
           <CircleAlert />
@@ -93,11 +96,14 @@ function Run({ api, step }) {
           {result.status === 'skipped' ? '건너뜀' : '실행 성공'}
         </span>
       ) : (
-        <small>{stale ? '재실행 필요' : '실행 전'}</small>
+        <span>
+          <Clock3 />
+          {stale ? '재실행 필요' : '실행 전'}
+        </span>
       )}
       <button className="blue114" disabled={api.pending} onClick={() => api.run(step)}>
         <Play />
-        {result ? '다시 실행' : 'API 실행'}
+        {result ? '다시 실행' : '실행'}
       </button>
     </div>
   )
@@ -136,24 +142,28 @@ function JsonPane({ api, step }) {
       {problem ? <p role="alert">{problem}</p> : <JSON114 value={value} />}
       <button className="row116" onClick={() => api.apiInfo(step)}>
         <Braces />
-        API 상세 보기
+        도구 상세 보기
         <ChevronRight />
       </button>
     </>
   )
 }
-function Field({ field, name, description, format, onClick, required }) {
+function Field({ field, name, description, format, onClick, required, origin, empty }) {
   return (
-    <button className="field116" onClick={onClick}>
-      <TypeIcon field={field} />
+    <button
+      className="mapping4"
+      title={[name, description, format].filter(Boolean).join(' · ')}
+      onClick={onClick}
+    >
       <span>
-        <b>
-          {name}
-          {required && <em> *</em>}
-        </b>
-        {description && <small>{description}</small>}
+        {name}
+        {required && <em> *</em>}
       </span>
-      <small>{format}</small>
+      <strong className={empty && required ? 'incomplete4' : undefined}>
+        {origin && <b>{origin.no}</b>}
+        {isFile(field) && description && !empty && <TypeIcon field={field} />}
+        <span>{description || (empty ? (required ? '입력 필요' : '선택 안 함') : '값 없음')}</span>
+      </strong>
       <ChevronRight />
     </button>
   )
@@ -224,7 +234,7 @@ function ApiPane({ api, step }) {
   const call = step.calls[0],
     op = call.op,
     result = api.resultFor(step),
-    outputs = ports(call)
+    outputs = ports(call).sort((a, b) => Number(!!isFile(b)) - Number(!!isFile(a)))
   const blocked =
     usedBy(step.node, call.l.id, api.p.steps).length > 0 ||
     step.node.route?.mode === 'branch' ||
@@ -236,25 +246,18 @@ function ApiPane({ api, step }) {
   const trial = api.trialFor(step)
   return (
     <>
-      <Origin api={api} step={step}>
-        연결 API
-      </Origin>
-      <h2>
-        {call.title}
-        <button className="text116" disabled={blocked} onClick={() => api.connect(step)}>
+      <div className="title4">
+        <h2>{call.title}</h2>
+        <i />
+        <button className="outline4" disabled={blocked} onClick={() => api.connect(step)}>
           <ArrowRightLeft />
-          API 변경
+          도구 변경
         </button>
-      </h2>
-      <Endpoint op={op} />
+      </div>
       <Run api={api} step={step} />
-      <section className="fields116">
+      <section className="toolGroup4">
         <h3>
-          요청 항목 <span>{op.inputs.length}</span>
-          <button onClick={() => api.exchange(step, 'request')}>
-            <Braces />
-            요청 JSON
-          </button>
+          필요한 자료 <span>{op.inputs.length}</span>
         </h3>
         {op.inputs.map((t) => {
           const item = source116(step, api, t, trial[t.name])
@@ -264,20 +267,18 @@ function ApiPane({ api, step }) {
               field={t.in === 'file' ? { ...t, type: 'file' } : item.icon}
               name={item.name}
               required={t.required}
-              description={(item.origin ? item.origin.no + ' · ' : '') + item.display}
+              description={item.empty ? '' : item.display}
+              origin={item.origin}
+              empty={item.empty}
               format={format(item.icon, item.array)}
               onClick={() => api.map(step, t)}
             />
           )
         })}
       </section>
-      <section className="fields116">
+      <section className="toolGroup4">
         <h3>
-          응답 항목 <span>{outputs.length}</span>
-          <button disabled={!result} onClick={() => api.exchange(step, 'response')}>
-            <Braces />
-            응답 JSON
-          </button>
+          산출물 <span>{outputs.length}</span>
         </h3>
         {outputs.map((f) => {
           const files = result?.files?.[f.key] || [],
@@ -291,21 +292,34 @@ function ApiPane({ api, step }) {
               key={f.key}
               field={f}
               name={labelOf(f)}
-              description={description}
+              description={result ? description : '실행 전'}
+              empty={!result}
               format={format(f, f.array, true)}
               onClick={() => api.inspect(step, call, f, f.array ? undefined : files[0])}
             />
           )
         })}
       </section>
-      <section>
+      <div className="under4">
+        <button onClick={() => api.exchange(step, 'request')}>
+          <FileInput />
+          전송 데이터 보기
+        </button>
+        <button disabled={!result} onClick={() => api.exchange(step, 'response')}>
+          <Braces />
+          전체 결과 보기
+        </button>
+      </div>
+      <details className="tech4">
+        <summary>기술 정보</summary>
+        <Endpoint op={op} />
         <FileFields api={api} step={step} call={call} />
         <button className="unlink116" disabled={blocked} onClick={api.disconnect}>
           <Unlink />
           연결 해제
         </button>
         {blocked && <p>다른 작업 또는 분기에서 사용 중입니다. 연결을 먼저 해제하세요.</p>}
-      </section>
+      </details>
     </>
   )
 }
@@ -353,9 +367,7 @@ function OutputPane({ api, step, field: f }) {
   const title = asset?.name || labelOf(f)
   return (
     <>
-      <Origin api={api} step={step}>
-        {asset ? labelOf(f) : '산출물'}
-      </Origin>
+      <div className="outTag4">산출물{title !== labelOf(f) ? ' · ' + labelOf(f) : ''}</div>
       <h2>
         <TypeIcon field={f} />
         <span>{title}</span>
@@ -406,12 +418,6 @@ function OutputPane({ api, step, field: f }) {
             />
           )}
           <div className="fileMeta116">
-            {!!f.base64 && (
-              <>
-                <CheckCircle2 />
-                Base64 복원
-              </>
-            )}
             <button onClick={() => toggle(!metadata)}>{metadata ? '미리보기' : '파일 정보 JSON'}</button>
           </div>
         </>
@@ -432,7 +438,7 @@ function OutputPane({ api, step, field: f }) {
         <section className="receivedBy114">
           <h3>
             <Link2 />
-            연결된 입력 <span>{receivers.length}</span>
+            사용 중인 작업 <span>{receivers.length}</span>
           </h3>
           {receivers.map((to) => {
             const c = to.calls[0],
@@ -497,7 +503,7 @@ function OutputPane({ api, step, field: f }) {
         {result && (
           <button className="row116" onClick={() => api.exchange(step, 'response')}>
             <Braces />
-            응답 JSON 보기
+            전체 결과 보기
             <ChevronRight />
           </button>
         )}
@@ -547,7 +553,7 @@ function TaskPane({ api, step }) {
         ) : (
           <>
             <Plus />
-            API 연결
+            도구 연결
           </>
         )}
         <ChevronRight />
@@ -764,6 +770,7 @@ export function Inspector116({ api, step }) {
       (kind === 'error' && !api.activeError(step)))
   )
     kind = 'task'
+  const context = ['input', 'output', 'api'].includes(kind)
   const [Icon, label] = types[kind]
   const heading =
     kind === 'json'
@@ -771,7 +778,7 @@ export function Inspector116({ api, step }) {
         ? '요청 JSON'
         : '응답 JSON'
       : kind === 'catalog' && call
-        ? 'API 변경'
+        ? '도구 변경'
         : label
   useEffect(() => {
     if (!open) return
@@ -797,7 +804,7 @@ export function Inspector116({ api, step }) {
   }, [full, open, small, kind, panel])
   return (
     <aside
-      className={'inspector116' + (full ? ' expanded116' : '')}
+      className={'inspector116' + (full ? ' expanded116' : '') + (context ? ' detail116' : '')}
       aria-label={heading}
       data-panel={kind}
       style={{ '--panel116': panel.width + 'px' }}
@@ -815,9 +822,18 @@ export function Inspector116({ api, step }) {
             onClick={() => (kind === 'task' ? panel.summary() : api.details(step))}
           />
         )}
-        <span aria-live="polite">
-          <Icon />
-          {heading}
+        <span aria-live="polite" className={context ? 'panelOrigin4' : undefined}>
+          {context ? (
+            <>
+              <b>{step.no}</b>
+              <span title={step.title}>{step.title}</span>
+            </>
+          ) : (
+            <>
+              <Icon />
+              {heading}
+            </>
+          )}
         </span>
         <Action
           label={full ? '원래 크기로' : '패널 확대'}
@@ -847,7 +863,7 @@ export function Inspector116({ api, step }) {
           )}
           {kind === 'input' && (
             <Mapping114
-              key={JSON.stringify([src, detail.initial])}
+              key={JSON.stringify([src, detail.initial, detail.pick])}
               inline
               api={api}
               p={api.p}
@@ -883,7 +899,7 @@ export function Inspector116({ api, step }) {
               ))}
               <button className="row116" onClick={() => api.apiInfo(step)}>
                 <Braces />
-                API 상세 보기
+                도구 상세 보기
                 <ChevronRight />
               </button>
               <button className="outline114" disabled={api.pending} onClick={() => api.run(step)}>

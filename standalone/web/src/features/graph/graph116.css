@@ -139,6 +139,13 @@
   .task100.nodeCell97
   .node79.card80.dataFace114 {
   --bodyGC: 11.5px;
+  --ink114: #16294c;
+  --blue114: #2355d9;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: -0.023em;
+  gap: normal;
   --touchGC: 24px;
   --row116: 31px;
   --header116: 39px;
@@ -153,7 +160,7 @@
   min-height: 0;
   border: 1px solid #c7d8fa;
   border-radius: 13px;
-  color: #192e55;
+  color: #16294c;
   background: #fff;
   box-shadow: 0 2px 5px #122f6d0a;
   &.chosen79 {
@@ -162,11 +169,19 @@
       0 0 0 1px #3062ff,
       0 2px 5px #12368c14;
   }
-  & button {
-    letter-spacing: -0.2px;
+  & .neededRow116 button {
+    letter-spacing: inherit;
+  }
+  & .neededRow116 .originBadge116 {
+    letter-spacing: -0.012em;
+    gap: normal;
+  }
+  & .neededRow116 .chooseArrow116 {
+    gap: normal;
   }
   & .headGC114 {
     min-height: var(--header116);
+    color: #16294c;
     gap: 5px;
     padding: 0 5px 0 8px;
     background: #f8faff;
@@ -198,27 +213,25 @@
     color: #192e55;
     font-size: 12.6px;
     font-weight: 730;
+    line-height: 1.35;
+    letter-spacing: -0.037em;
   }
   &.chosen79 .taskHeading80 b {
-    color: #2251d7;
+    color: #174cd6;
   }
   & .headGC114 .apiGC114 {
     min-width: 0;
     flex: 0 1 auto;
-    padding: 1px 4px;
-    min-height: 24px;
+    padding: 2px 4px;
+    gap: 4px;
+    font-size: 11.3px;
+    font-weight: 590;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    min-height: 0;
     border: 1px solid transparent;
     background: transparent;
-    color: #395781;
-  }
-  & .headGC114 .apiGC114 b {
-    font-size: 10px;
-    font-weight: 735;
-  }
-  @container node100 (max-width:350px) {
-    & .headGC114 .apiGC114 b {
-      display: none;
-    }
+    color: #304e81;
   }
   & .headGC114 .apiGC114 span {
     overflow: hidden;
@@ -263,71 +276,55 @@
     padding: 0 10px 9px;
     gap: 0;
   }
-  & .rowGC114 {
-    grid-template-columns: 51% 9% 40%;
-  }
   & .labelsGC114 {
-    grid-template-columns: 51% 9% 1fr 24px;
+    display: flex;
+    justify-content: space-between;
     height: var(--label116);
-  }
-  & .labelsGC114 button:nth-child(2) {
-    grid-column: 3;
+    & button:first-child {
+      height: 100%;
+    }
   }
   & .labelsGC114 button,
   & .chipsGC114 .openGC116,
   & .chipsGC114 > small {
     justify-content: flex-start;
     padding: 0;
-    color: #536b92;
-    font-size: 11.7px;
-    font-weight: 650;
+    color: #445e89;
+    line-height: 1.35;
+    gap: 4px;
+    letter-spacing: -0.018em;
+    min-height: 0;
+    font-size: 12px;
+    font-weight: 665;
     white-space: nowrap;
   }
-  & .rowGC114:not(.labelsGC114) + .rowGC114 {
-    margin-top: 5px;
-  }
-  & .rowGC114 .sourceGC114 {
-    height: var(--row116);
-    padding: 2px 4px;
+  & .neededRow116.rowGC114 {
+    grid-template-columns: 73px minmax(0, 1fr);
     gap: 4px;
-    border-color: #d2def6;
-  }
-  & .rowGC114 .sourceGC114 svg:first-child,
-  & .rowGC114 .sourceGC114 b {
-    flex: none;
-    box-sizing: border-box;
-    height: 19px;
-    width: 20px;
-    display: grid;
-    place-items: center;
-    font-size: 11.5px;
-    font-weight: 650;
-    color: #2659c8;
-    background: #edf3ff;
-    border-radius: 4px;
-  }
-  & .rowGC114 .sourceGC114[data-file] svg:first-child {
-    color: #077760;
-    background: #e3f6f0;
-  }
-  & .rowGC114 .sourceGC114 svg:last-child {
-    width: 12px;
-  }
-  & .rowGC114 .arrowGC114 {
-    width: 16px;
-    height: 16px;
-  }
-  & .rowGC114 .paramGC114 {
-    justify-content: flex-start;
-    font-size: 12px;
-    font-weight: 640;
-    padding: 0;
-    min-width: 0;
-  }
-  & .rowGC114 .paramGC114 svg {
-    color: #c12420;
-    width: 14px;
-    height: 14px;
+    & .neededLabel116 {
+      font-size: 12px;
+    }
+    & .neededLabel116 small {
+      display: none;
+    }
+    & .filledValue116 {
+      padding-left: 5px;
+      gap: 5px;
+      font-size: 11.5px;
+    }
+    & .originBadge116 {
+      font-size: 11.25px;
+      min-width: 26px;
+      padding: 1px 4px;
+      height: 18px;
+    }
+    & .chooseValue116 {
+      font-weight: 580;
+      gap: 4px;
+    }
+    & .chooseArrow116 {
+      width: 23px;
+    }
   }
   & .rowsGC114 .optionalGC116 {
     min-height: 0;
@@ -360,6 +357,7 @@
     font-size: 11.5px;
     font-weight: 640;
     padding: 3px 5px;
+    gap: 4px;
   }
   & .chipsGC114 .chipGC114[data-file] {
     color: #14624f;
@@ -383,32 +381,9 @@
   }
   & .headGC114 .apiGC114[aria-pressed='true'],
   & .iconGC114[aria-pressed='true'],
-  & .chipGC114[data-lit],
-  & .rowGC114[data-lit] .sourceGC114 {
+  & .chipGC114[data-lit] {
     color: #2354de;
     background: #fff;
     border-color: #8daff8;
-  }
-  & .rowGC114[data-drop='blocked'] {
-    opacity: 0.45;
-  }
-  & .rowGC114:is([data-drop='connect'], [data-drop='replace']) .sourceGC114 {
-    border: 1px dashed var(--blue114);
-    background: var(--tint114);
-    color: var(--blue114);
-    & > svg:last-child {
-      display: none;
-    }
-    &::after {
-      content: '연결';
-      flex: none;
-      font-weight: 700;
-    }
-  }
-  & .rowGC114[data-drop='replace'] .sourceGC114::after {
-    content: '교체';
-  }
-  & .rowGC114[data-lit] .paramGC114 {
-    color: #2354de;
   }
 }

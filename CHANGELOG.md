@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02 · 필요한 자료와 파일 확인
+
+[116-3 작업 카드와 116-4 패널](docs/mockups/ees-work/unified-20261216/README.md#workspace-materials-116)을 두 보기에 적용했다. 필요한 자료와 출처를 한 줄에 표시하고 현재 파일을 먼저 보여 준다. 후보를 미리 보고 연결한 뒤 다음 실행에서 사용할 파일을 이름이나 순서로 지정한다. [대조 기준](evals/standalone-cards114.md#materials-116)
+
 ## 2027-01-02 · 업무 절차의 선택 항목별 상세 패널
 
 [116-2](docs/mockups/ees-work/unified-20261216/README.md#workspace-inspector-116-2)를 기준으로 데이터 흐름과 전체 그래프의 작업 카드와 간격을 맞췄다. 입력 연결, API 실행, 파일 확인과 교체를 같은 패널에서 할 수 있다. PDF는 페이지 단위로 볼 수 있다. [확인 방법](evals/standalone-cards114.md#inspector-116)

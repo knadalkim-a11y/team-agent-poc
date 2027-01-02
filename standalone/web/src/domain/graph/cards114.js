@@ -119,6 +119,7 @@ export function inputText(p, src, trial) {
     return inputRefs(src)
       .map((r) => displayRef(p, r))
       .join(' + ')
+  if (src?.shared) return '처음 입력한 값 사용'
   if (src?.table) return '입력 표 · ' + src.table.field
   if (trial?.length) return trial.map((f) => f.name).join(', ')
   if (src && Object.hasOwn(src, 'constant')) return '직접 입력 · ' + valueText(src.constant)
@@ -192,11 +193,24 @@ export function setCardContent(node, instructions, rule) {
   node.completion = { ...node.completion, rule: rule.trim() }
   delete node.rule
 }
+// Replacing a source used by another job leaves its shared/fallback input dangling.
+export function reusedInput(p, src) {
+  if (!src?.input || src.shared) return false
+  return p.steps.some((s) =>
+    s.inputs.some(
+      ({ src: ref }) =>
+        (ref?.shared && ref.input === src.input) || ref?.result?.fallback98?.input === src.input,
+    ),
+  )
+}
 export function setMapping(d, p, key, param, source) {
   const n = d.nodes[key]
   if (!canEditCard(n)) throw Error('기존 API는 전체 그래프에서 수정하세요.')
   const [link] = linksOf(n)
   if (!link || linksOf(n).length !== 1) throw Error('먼저 API를 연결하세요.')
+  const old = link.inputs[param.name]
+  if (reusedInput(p, old) && source?.input !== old.input)
+    throw Error('다른 작업에서 이 최초 입력을 사용 중이에요. 해당 연결을 먼저 확인하세요.')
   const value = source || (param.required && !param.prior ? { input: newId('v') } : null)
   if (source) removeUsed(n, inputRefs(source))
   const updated = withInputMapping(link, param.name, value)

@@ -1,6 +1,7 @@
 /* Card dimensions are shared by empty, mapped, and completed jobs. */
 .wb76 .task114.taskCard116 {
   --head116: 39px;
+  color: var(--ink114);
   --sub116: 28px;
   --row116: 31px;
   --pad116: 11px;
@@ -119,7 +120,8 @@
     letter-spacing: -0.02em;
     color: var(--api116);
     font-weight: 590;
-    min-height: 24px;
+    height: calc(1.35em + 6px);
+    min-height: 0;
     white-space: nowrap;
   }
   & .op114::before {
@@ -140,19 +142,11 @@
     color: var(--blue114);
     border-color: color-mix(in srgb, var(--accent116) 49%, var(--surface114));
   }
-  & .method114 {
-    font-size: 10.4px;
-    line-height: 18px;
-    font-weight: 735;
-    letter-spacing: -0.01em;
-    background: var(--post116);
-    color: var(--blue114);
-    padding: 0 5px;
-    flex: none;
-  }
-  & .method114[data-method='GET'] {
-    background: var(--get116);
-    color: var(--green114);
+  & header .op114 svg.toolIcon116 {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.8;
+    color: var(--dim116);
   }
   & > header :is(.run116, .failed116, .status114, .stale116) {
     flex: none;
@@ -206,6 +200,14 @@ html[data-theme='dark'] .wb76 .task114.taskCard116 {
     --row116: 29px;
     --sub116: 26px;
     --pad116: 9px;
+  }
+}
+@container (max-width:720px) {
+  .wb76 .task114.taskCard116 {
+    & > header {
+      gap: 7px;
+      padding-inline: 10px;
+    }
   }
 }
 @container (max-width:710px) {
@@ -262,12 +264,25 @@ html[data-theme='dark'] .wb76 .task114.taskCard116 {
       gap: 4px;
       padding-inline: 6px;
     }
-    & > header :is(.edit116, .status114, .method114, .op114 svg),
+    & > header :is(.edit116, .status114, .op114 svg),
     & .op114::before {
       display: none;
     }
     & .stale116 {
       font-size: 10.5px;
     }
+  }
+}
+html:not([data-theme='dark']) .wb76 .task114.taskCard116 {
+  --ink114: #16294c;
+  --blue114: #2355d9;
+  &.picked114 .title114 {
+    color: #174cd6;
+  }
+  & .line114 > button.label116 {
+    color: #445e89;
+  }
+  & .line114 > button.json116:not(:disabled) {
+    color: #466598;
   }
 }

@@ -1,8 +1,13 @@
 import './input116.css'
 import { JoinEditor114 } from './JoinEditor114.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  ArrowRightLeft,
+  Clock3,
+  Wrench,
+  FileInput,
+  Paperclip,
   ChevronRight,
   Eye,
   Unlink,
@@ -23,8 +28,10 @@ import {
   candidates,
   fieldFor,
   displayRef,
+  inputText,
   sameRef,
   selectedFile114,
+  reusedInput,
 } from '../../domain/graph/cards114.js'
 import {
   duplicateFiles,
@@ -89,9 +96,9 @@ export function Catalog114(props) {
   if (!props.inline) return <CatalogChoices {...props} />
   return (
     <div className="catalog116">
-      <Origin116 {...props}>연결 API</Origin116>
-      <h2>{props.step.calls.length ? 'API 변경' : '연결할 API 선택'}</h2>
-      <p>작업 하나에 API 한 개를 연결합니다.</p>
+      <Origin116 {...props}>연결 도구</Origin116>
+      <h2>{props.step.calls.length ? '도구 변경' : '연결할 도구 선택'}</h2>
+      <p>작업 하나에 도구 한 개를 연결합니다.</p>
       <CatalogChoices {...props} />
     </div>
   )
@@ -134,7 +141,7 @@ function CatalogChoices({ step, p, onConnect, register, inline }) {
         <b>
           {op.method} · {op.name}
         </b>
-        <p>작업 INPUT을 보낼 API 요청 항목을 선택하세요.</p>
+        <p>이 자료를 사용할 항목을 선택하세요.</p>
         {held.map((r, i) => (
           <label key={i} className="pair114">
             {displayRef(p, r)} <ArrowRight />
@@ -316,7 +323,7 @@ function memberRef(ref, files, index, by) {
   }
 }
 
-function Sources116({ p, api, lookup, unique, source, select, set, singleFile }) {
+function Sources116({ p, preview, lookup, unique, source, select, set, singleFile }) {
   const groups = new Map()
   for (const r of unique) {
     const step = p.byId.get(r.job_id)
@@ -327,8 +334,6 @@ function Sources116({ p, api, lookup, unique, source, select, set, singleFile })
   const field = source && fieldFor(p, source)
   const files = field && isFile(field) ? lookup(source)?.files?.[source.field] || [] : []
   const member = selectedFile114(files, source?.selection)
-  const selected =
-    member && memberRef(source, files, files.indexOf(member), field.has_name ? 'name' : 'position')
   const base = source && {
     job_id: source.job_id,
     connection_id: source.connection_id,
@@ -347,23 +352,32 @@ function Sources116({ p, api, lookup, unique, source, select, set, singleFile })
     const label = labelOf(f)
     function row(choice, active, title, file) {
       return (
-        <div className="pick116" data-selected={active || undefined} key={JSON.stringify(choice)}>
+        <div
+          className={'pick116 choice4' + (active ? ' checked4' : '')}
+          data-selected={active || undefined}
+          key={JSON.stringify(choice)}
+        >
           <button
-            className="sourcePick116"
+            className="sourcePick116 sourcePick"
             aria-pressed={active}
             title={title}
-            onClick={() => select(choice)}
+            onClick={() => select(active ? source : choice)}
           >
             <TypeIcon field={f} />
             <span>{title}</span>
             {(file || value) && !f.array && title !== label && <small>{label}</small>}
-            {active && <Check />}
+            {active && (
+              <small>
+                <Check />
+                현재
+              </small>
+            )}
           </button>
-          {(file || (assets.length > 0 && !choice.selection)) && call && (
+          {file && call && (
             <button
               aria-label={title + ' 미리보기'}
-              className="eye116"
-              onClick={() => api.inspect(step, call, f, file)}
+              className="eye116 inspect4"
+              onClick={() => preview({ choice, active, id: file.id })}
             >
               <Eye />
             </button>
@@ -411,121 +425,373 @@ function Sources116({ p, api, lookup, unique, source, select, set, singleFile })
   return (
     <>
       {[...groups].map(([id, group]) => (
-        <div className="sourceGroup116" key={id}>
-          <div className="sourceTitle116">
+        <div className="sourceGroup116 group4" key={id}>
+          <h3 className="sourceTitle116">
             {group.step ? (
               <>
                 <b>{group.step.no}</b>
                 {group.step.title}
               </>
             ) : (
-              '작업 INPUT'
+              '직접 입력'
             )}
-          </div>
+          </h3>
           {group.rows.map((r) => options(r, group.step))}
         </div>
       ))}
       {!groups.size && <p>연결할 수 있는 앞 작업의 산출물이 없습니다.</p>}
-      {field?.array &&
-        isFile(field) &&
-        (member ? (
-          <div className="rule116">
-            <h3>다음 실행에서 선택할 기준</h3>
-            <div className="switch114">
-              {field.has_name && (
-                <button
-                  aria-pressed={by === 'name'}
-                  disabled={selected.selection.by !== 'name'}
-                  onClick={() => select(selected)}
-                >
-                  파일명
-                </button>
-              )}
-              <button
-                aria-pressed={by === 'position'}
-                onClick={() => select(memberRef(source, files, files.indexOf(member), 'position'))}
-              >
-                순서
-              </button>
-            </div>
-            {by === 'name' ? (
-              <p>
-                목록 순서가 바뀌어도 <b>{member.name}</b>를 찾습니다.
-              </p>
-            ) : (
-              <p>
-                이름과 관계없이 <b>{source.selection.index + 1}번째 파일</b>을 사용합니다.
-              </p>
-            )}
-            {selected.selection.by !== 'name' && <p>파일 이름이 없거나 중복되면 순서로 선택합니다.</p>}
-          </div>
+      {!!groups.size && (
+        <p className="hint4">
+          항목을 누르면 연결돼요.
+          {unique.some((r) => isFile(fieldFor(p, r))) && ' 눈 아이콘으로 먼저 확인할 수 있어요.'}
+        </p>
+      )}
+      {field?.array && isFile(field) && !member && (!files.length || by) && (
+        <div className="rule116 rules4">
+          <h3>다음 실행 시 사용할 파일</h3>
+          {by && !!files.length && <p role="alert">현재 결과에 일치하는 파일이 없거나 여러 개입니다.</p>}
+          <SelectMember
+            r={source}
+            field={field}
+            files={[]}
+            set={(selection) => set([selection ? { ...base, selection } : base])}
+          />
+        </div>
+      )}
+    </>
+  )
+}
+
+function SourceLine({ field, name, origin, onOpen }) {
+  return (
+    <div className="src4">
+      <span className="kind">
+        <TypeIcon field={field} />
+      </span>
+      <div className="srcData4">
+        <strong>{name}</strong>
+        {origin ? (
+          <button className="from4" type="button" onClick={onOpen}>
+            <b>{origin.no}</b>
+            <span>
+              {origin.title} · {labelOf(field)}
+            </span>
+            <ChevronRight />
+          </button>
         ) : (
-          (!files.length || by) && (
-            <div className="rule116">
-              <h3>다음 실행에서 선택할 기준</h3>
-              {by && !!files.length && (
-                <p role="alert">현재 결과에 일치하는 파일이 없거나 여러 개입니다.</p>
-              )}
-              <SelectMember
-                r={source}
-                field={field}
-                files={[]}
-                set={(selection) => set([selection ? { ...base, selection } : base])}
-              />
-            </div>
-          )
-        ))}
+          <small>직접 첨부</small>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function LinkedSource({ api, p, lookup, source, replace }) {
+  const field = fieldFor(p, source)
+  const origin = p.byId.get(source.job_id)
+  const call = origin?.calls.find((c) => c.l.id === source.connection_id)
+  if (!field || !call) return <p role="alert">연결된 산출물을 찾을 수 없습니다. 출처를 변경하세요.</p>
+  const answer = lookup(source)
+  const file = isFile(field)
+  const files = file ? answer?.files?.[source.field] || [] : []
+  const selection = source.selection
+  const member = selectedFile114(files, selection)
+  const asset = field.array ? member : files[0]
+  const raw = answer?.items?.length === 1 ? answer.items[0].row?.[source.field] : undefined
+  const name =
+    asset?.name ||
+    (selection
+      ? selection.by === 'name'
+        ? selection.name
+        : selection.index + 1 + '번째 파일'
+      : file && field.array
+        ? labelOf(field) + ' 전체'
+        : raw != null
+          ? valueText(raw)
+          : labelOf(field))
+  const open = (item) => api.inspect(origin, call, field, item)
+  const index = files.indexOf(member)
+  const named =
+    member && field.has_name && memberRef(source, files, index, 'name').selection.by === 'name'
+  return (
+    <>
+      <SourceLine {...{ field, name, origin }} onOpen={() => open(asset)} />
+      {!answer ? (
+        <div className="wait4">
+          <Clock3 /> {origin.no} 작업을 실행하면 {file ? '파일을' : '값을'} 확인할 수 있어요.
+        </div>
+      ) : asset ? (
+        <FilePreview
+          key={asset.id}
+          asset={asset}
+          sourceLabel={origin.no + ' ' + origin.title}
+          base64={!!field.base64}
+        />
+      ) : file && selection ? (
+        <p role="alert">현재 결과에 일치하는 파일이 없거나 여러 개입니다.</p>
+      ) : file && files.length ? (
+        <div className="collection4">
+          {files.map((item, i) => (
+            <button key={item.id + ':' + i} onClick={() => open(item)}>
+              <TypeIcon field={field} />
+              {item.name}
+              <Eye />
+            </button>
+          ))}
+        </div>
+      ) : file ? (
+        <p>실행 결과에 이 파일이 없습니다.</p>
+      ) : null}
+      {file && field.array && member && (
+        <section className="rules4 rule116">
+          <h3>다음 실행 시 사용할 파일</h3>
+          <div className="seg switch114">
+            {field.has_name && (
+              <button
+                disabled={!named}
+                aria-pressed={selection.by === 'name'}
+                onClick={() => {
+                  if (selection.by !== 'name') replace(memberRef(source, files, index, 'name'))
+                }}
+              >
+                같은 파일명
+              </button>
+            )}
+            <button
+              aria-pressed={selection.by === 'position'}
+              onClick={() => {
+                if (selection.by !== 'position') replace(memberRef(source, files, index, 'position'))
+              }}
+            >
+              같은 순서
+            </button>
+          </div>
+          {selection.by === 'name' ? (
+            <p>
+              순서가 바뀌어도 <strong>{member.name}</strong> 파일을 사용해요.
+            </p>
+          ) : (
+            <p>
+              이름과 관계없이 <strong>{index + 1}번째 파일</strong>을 사용해요.
+            </p>
+          )}
+          {!named && <p>파일 이름이 없거나 중복되면 순서로 선택합니다.</p>}
+        </section>
+      )}
+      {file && field.array && !selection && <p>다음 실행에서도 이 작업의 파일을 모두 사용해요.</p>}
+    </>
+  )
+}
+
+// A preview is not a binding. Resolve the selected asset against the current
+// upstream result again before allowing it to replace a saved reference.
+function CandidatePreview({ peek, back, p, lookup, apply }) {
+  const { choice, active, id } = peek
+  const field = fieldFor(p, choice),
+    origin = p.byId.get(choice.job_id)
+  const files = field && lookup(choice)?.files?.[choice.field]
+  const file = choice.selection ? selectedFile114(files, choice.selection) : files?.[0]
+  return (
+    <>
+      <div className="title4">
+        <h2>파일 확인</h2>
+        <i />
+        <button className="outline4" onClick={back}>
+          목록으로
+        </button>
+      </div>
+      {!origin || !file || file.id !== id ? (
+        <p role="alert">결과가 변경됐습니다. 목록에서 다시 선택하세요.</p>
+      ) : (
+        <>
+          <SourceLine field={field} origin={origin} name={file.name} onOpen={back} />
+          <FilePreview
+            key={file.id}
+            asset={file}
+            sourceLabel={origin.no + ' ' + origin.title}
+            base64={!!field.base64}
+          />
+          <button className="blue114 use4" onClick={apply}>
+            {active ? '현재 파일 유지' : '이 파일 사용'}
+          </button>
+        </>
+      )}
     </>
   )
 }
 
 export function Mapping114(props) {
-  const { inline, api, step, param, op } = props
+  const { inline, api, step, param, op, src, trial, initial, apply, clear, p } = props
+  const [editing, edit] = useState(!!api?.detail?.pick || !!initial)
+  const [peek, preview] = useState(null)
+  const connected = !!src && (!src.input || src.shared || !!trial?.length)
+  const picking = editing || !connected
+  const back = () => preview(null)
+  const cancel = () => {
+    back()
+    edit(false)
+    if (initial || api.detail.pick) api.map(step, param)
+  }
+  useLayoutEffect(() => {
+    if (inline && api.panel.body.current) api.panel.body.current.scrollTop = 0
+  }, [editing, peek, inline])
   if (!inline) return <MappingEditor {...props} />
-  const array = param?.in === 'file' ? httpFileInputs(op).some((f) => f.array) : param?.type === 'array'
-  return (
-    <div className="mapping116">
-      <Origin116 {...props}>작업 INPUT</Origin116>
-      {param && (
-        <>
-          <h2>
-            <TypeIcon field={param.in === 'file' ? { ...param, type: 'file' } : param} />
-            <span>{inputName(op, param)}</span>
-            <small>
-              {param.required ? '필수' : '선택'}
-              {array ? ' · 배열' : ''}
-            </small>
-          </h2>
-          <div className="target116">
-            <ArrowRight />
-            {op.name}
-            <ChevronRight />
-            {inputName(op, param)}
-          </div>
-        </>
-      )}
-      <div className="inputGroup116">
-        <h3>입력값 출처</h3>
-        <MappingEditor {...props} />
+  if (!param)
+    return (
+      <div className="mapping116">
+        <Origin116 {...props}>필요한 자료</Origin116>
+        <div className="inputGroup116">
+          <MappingEditor {...props} />
+        </div>
       </div>
-      {param && (
-        <button className="jsonLink116" onClick={() => api.exchange(step, 'request')}>
-          <Braces />
-          요청 JSON 보기
+    )
+  if (reusedInput(p, src))
+    return (
+      <div className="mapping116">
+        <div className="title4">
+          <h2>{inputName(op, param)}</h2>
+        </div>
+        <p>다른 작업에서 이 최초 입력을 사용 중입니다. 먼저 공유 연결을 확인하세요.</p>
+        <button className="simpleLink4" onClick={api.transfers}>
+          전달 목록 보기
           <ChevronRight />
         </button>
+      </div>
+    )
+  const file = param.in === 'file',
+    name = inputName(op, param)
+  const refs = src?.files || (src?.result ? [src.result] : [])
+  const direct = !file && !refs.length && !src?.join && !src?.table && !src?.shared
+  const changeable =
+    !direct ||
+    canCombine(param) ||
+    candidates(p, step).some((r) => accepts(p, op, param, r)) ||
+    step.node.flow_inputs?.length
+  const viewJson = () => api.exchange(step, 'request')
+  return (
+    <div className="mapping116">
+      {peek ? (
+        <CandidatePreview
+          {...{ peek, back, p, lookup: props.lookup }}
+          apply={() => (peek.active ? cancel() : apply({ refs: [peek.choice] }))}
+        />
+      ) : picking ? (
+        <div className="picker4">
+          <div className="title4">
+            <h2>
+              {name}
+              {connected ? ' 변경' : file ? ' 선택' : ' 입력'}
+            </h2>
+            <i />
+            {connected && (
+              <button className="outline4" onClick={cancel}>
+                취소
+              </button>
+            )}
+          </div>
+          <MappingEditor {...props} preview={preview} cancel={cancel} clear={null} />
+        </div>
+      ) : (
+        <div className="selected4">
+          <div className="title4">
+            <h2>{name}</h2>
+            <span className="tag4">{param.required ? '필수' : '선택'}</span>
+            <i />
+            {changeable && (
+              <button className="outline4 switchSource" onClick={() => edit(true)}>
+                <ArrowRightLeft />
+                {file ? '파일 변경' : '출처 변경'}
+              </button>
+            )}
+          </div>
+          {refs.length ? (
+            refs.map((source, i) => (
+              <LinkedSource
+                key={JSON.stringify(source)}
+                {...{ p, api, lookup: props.lookup, source }}
+                replace={(r) => apply({ refs: refs.map((old, j) => (j === i ? r : old)) })}
+              />
+            ))
+          ) : src?.table || src?.shared ? (
+            <div className="wait4">{inputText(p, src)}</div>
+          ) : file ? (
+            <>
+              {trial.map((asset, i) => (
+                <SourceLine
+                  key={asset.id + ':' + i}
+                  field={{ type: 'file', media_type: asset.media_type }}
+                  name={asset.name}
+                />
+              ))}
+              <p>직접 첨부한 파일은 이 탭에서만 사용해요. 게시 후에는 다시 첨부하세요.</p>
+            </>
+          ) : src?.join ? (
+            <div className="wait4">{inputText(p, src)}</div>
+          ) : (
+            <div className="edit4">
+              <h3>직접 입력</h3>
+              <MappingEditor {...props} clear={null} directOnly />
+            </div>
+          )}
+          {!file && (
+            <section className="usage4">
+              <h3>사용할 도구</h3>
+              <button className="simpleLink4" onClick={() => api.apiInfo(step)}>
+                <Wrench />
+                {step.calls[0].title}
+                <ChevronRight />
+              </button>
+            </section>
+          )}
+          <div className="under4">
+            <button onClick={viewJson}>
+              <FileInput />
+              전송 데이터 보기
+            </button>
+            {clear && (
+              <button className="remove4" onClick={clear}>
+                <Unlink />
+                {refs.length || src?.join || src?.table || src?.shared
+                  ? '연결 해제'
+                  : file
+                    ? '첨부 해제'
+                    : '입력값 지우기'}
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   )
 }
 
-function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply, clear, inline, api }) {
-  const canJoin =
+function canCombine(param) {
+  return (
     param?.type === 'string' &&
     !param.prior &&
     !param.enum?.length &&
     !param.options?.length &&
     !param.format
+  )
+}
+
+function MappingEditor({
+  p,
+  step,
+  param,
+  op,
+  src,
+  initial,
+  trial,
+  lookup,
+  apply,
+  clear,
+  inline,
+  preview,
+  cancel,
+  directOnly,
+}) {
+  const canJoin = canCombine(param)
   const [combine, setCombine] = useState(!!src?.join)
   const file = param?.in === 'file'
   const limit = file ? fixedFileCount(op) || (op.fileMode99 ? 1 : 3) : 1
@@ -551,6 +817,7 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
   const canClear = clear && (!inline || (!!src && (!src.input || trial?.length)) || (!param && initial))
   const select = (ref) => {
     if (!sameRef(ref, original)) apply({ refs: [ref] })
+    else if (cancel) cancel()
     else set([ref])
   }
   const choices = [
@@ -597,8 +864,8 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
           {file && httpFileInputs(op).some((f) => f.base64) ? ' · Base64' : ''}
         </p>
       )}
-      {!param?.prior && (
-        <div className="switch114">
+      {!directOnly && !param?.prior && (!param || unique.length || canJoin) ? (
+        <div className="switch114 seg sourceTabs4">
           <button
             aria-pressed={!combine && direct}
             onClick={() => {
@@ -606,7 +873,7 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
               mode(true)
             }}
           >
-            {file ? '파일 첨부' : '직접 입력'}
+            {file ? '직접 첨부' : '직접 입력'}
           </button>
           <button
             aria-pressed={!combine && !direct}
@@ -616,7 +883,7 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
               mode(false)
             }}
           >
-            이전 산출물
+            이전 작업
           </button>
           {canJoin && (
             <button aria-pressed={combine} onClick={() => setCombine(true)}>
@@ -624,7 +891,7 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
             </button>
           )}
         </div>
-      )}
+      ) : null}
       {combine ? (
         <JoinEditor114 {...{ p, step, param, lookup, src, refs, apply, clear }} value={val} />
       ) : (
@@ -649,12 +916,16 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
               </>
             ) : file ? (
               <>
-                <input
-                  aria-label="파일 첨부"
-                  type="file"
-                  multiple={limit > 1}
-                  onChange={(e) => selectFiles(e.target)}
-                />
+                <label className="attach4">
+                  <Paperclip />
+                  <strong>파일 선택</strong>
+                  <input
+                    aria-label="파일 첨부"
+                    type="file"
+                    multiple={limit > 1}
+                    onChange={(e) => selectFiles(e.target)}
+                  />
+                </label>
                 {Array.isArray(val) && val.map((f) => <span key={f.id}>{f.name}</span>)}
                 <small>
                   여기서 선택한 원본은 이 탭의 API 실행에만 사용합니다. 게시 후에는 다시 첨부하세요.
@@ -668,7 +939,7 @@ function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply,
             )
           ) : single ? (
             <>
-              <Sources116 {...{ p, api, lookup, unique, select, set, singleFile }} source={refs[0]} />
+              <Sources116 {...{ p, preview, lookup, unique, select, set, singleFile }} source={refs[0]} />
               {limit > 1 && unique.length > 0 && (
                 <button className="multi116" onClick={() => setMultiple(true)}>
                   <Plus /> 여러 파일 연결
