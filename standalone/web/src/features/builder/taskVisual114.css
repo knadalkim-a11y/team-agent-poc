@@ -1,204 +1,273 @@
-.wb76 .task114 {
-  &.picked114 > header :is(.title114, b) {
-    color: var(--blue114);
+/* Card dimensions are shared by empty, mapped, and completed jobs. */
+.wb76 .task114.taskCard116 {
+  --head116: 39px;
+  --sub116: 28px;
+  --row116: 31px;
+  --pad116: 11px;
+  --border116: #d3dff0;
+  --outline116: #c9d8f1;
+  --accent116: #3364f3;
+  --dim116: #50678a;
+  --api116: #304e81;
+  --get116: #dcf6ee;
+  --post116: #e5edff;
+  --tag116: #f1f4f9;
+  --greenLabel116: #075b49;
+  --greenValue116: #267461;
+  --greenEdge116: #bde4d9;
+  --greenFill116: #f0fbf7;
+  --greenIcon116: #ddf5ec;
+  --violet116: #6650ac;
+  --arrayFill116: #f2efff;
+  --bad116: #b53222;
+  position: relative;
+  scroll-margin: 10px;
+  border: 1px solid var(--outline116);
+  border-radius: 13px;
+  box-shadow: 0 2px 5px #24437309;
+  letter-spacing: -0.023em;
+  font-feature-settings: normal;
+  font-weight: 500;
+
+  &.picked114 {
+    border-color: var(--accent116);
+    box-shadow:
+      0 0 0 0.7px var(--accent116),
+      0 0 0 4px #3364f310,
+      0 4px 10px #124ce609;
   }
-  & .method114:not([data-method='GET']) {
-    background: color-mix(in srgb, var(--blue114) 13%, var(--surface114));
-    color: var(--blue114);
+
+  & > header {
+    min-height: var(--head116);
+    gap: 9px;
+    padding: 0 8px 0 15px;
+    flex-wrap: nowrap;
+    background: color-mix(in srgb, var(--surface114) 67%, var(--tint114));
+    border-bottom: 1px solid var(--edge114);
   }
-  & .result114 {
-    background: color-mix(in srgb, var(--bg114) 40%, var(--surface114));
+  &.picked114 > header {
+    background: var(--tint114);
   }
-  & .twins114 {
-    grid-template-columns: 43% 55%;
-  }
-  & .twins114 + .twins114 {
-    margin-top: 3px;
-  }
-  & .twins114:first-child > .line114:last-child {
-    padding-left: 39px;
-  }
-  & .source114 {
+  & .titleGroup116 {
+    display: flex;
+    align-items: center;
+    max-width: 42%;
     min-width: 0;
+    gap: 3px;
   }
-  & .input114 {
-    width: 100%;
+  & .num114 {
+    font-size: 13px;
+    color: var(--blue114);
+    font-weight: 720;
+    letter-spacing: -0.023em;
+    flex-shrink: 0;
+  }
+  & header button.title114 {
+    max-width: 100%;
+    gap: 9px;
+    justify-content: flex-start;
+    min-height: 27px;
+    font-size: 14.5px;
+    letter-spacing: -0.037em;
+  }
+  & header input.title114 {
+    padding: 2px 6px;
+    height: 26px;
+    max-width: 100%;
+    font-size: 14px;
+  }
+  & header .title114 b {
+    font-weight: 730;
+  }
+  & header :is(.title114 b, .op114 span:last-of-type),
+  & .ports114 :is(.item114, .item114 b, .target114 b, .item114 small) {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  &.picked114 .title114,
+  & .op114[aria-pressed='true'] {
+    color: var(--blue114);
+  }
+  & header :is(.edit116, .ttMore) {
+    color: var(--dim114);
+    flex: none;
+    min-height: 26px;
+    border-radius: 6px;
+    width: 24px;
+  }
+  & header .edit116 {
+    width: 20px;
+  }
+  & header .edit116 svg {
+    width: 12px;
+  }
+  & header .ttMore svg {
+    width: 16px;
+    height: 16px;
+  }
+  & header .op114 {
+    position: relative;
+    order: initial;
+    width: auto;
+    padding: 2px 5px 2px 7px;
     gap: 6px;
-    min-height: 28px;
-    padding: 2px 7px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 12.2px;
+    letter-spacing: -0.02em;
+    color: var(--api116);
+    font-weight: 590;
+    min-height: 24px;
+    white-space: nowrap;
   }
-  & .input114 > svg:last-child,
-  & .criterion114 svg {
+  & .op114::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 2px;
+    bottom: 2px;
+    width: 1px;
+    background: var(--border116);
+  }
+  & .op114 > svg {
     width: 12px;
     color: var(--dim114);
   }
-  & .input114 .tag114 {
-    order: 1;
-  }
-  & .input114 > svg:last-child {
-    order: 2;
-  }
-  & .criterion114,
-  & .criterion114 span {
-    display: flex;
-    align-items: center;
-    font-size: 11.5px;
-    gap: 3px;
-  }
-  & .criterion114 {
-    width: 100%;
-    justify-content: space-between;
-    color: var(--dim114);
-    min-height: 26px;
-    margin-top: 2px;
-    padding-left: 5px;
-  }
-  & .criterion114 span {
-    background: var(--tint114);
-    color: var(--blue114);
-    border: 1px solid var(--edge114);
-    border-radius: 6px;
-    padding: 3px 5px;
-  }
-  & .twins114 .target114 {
-    gap: 5px;
-    padding: 3px 0;
-    text-align: left;
-    overflow-wrap: anywhere;
-  }
-  & .field114 {
-    flex: 1 1 66px;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 5px;
-  }
-  & .field114 code {
-    color: var(--dim114);
-    font:
-      12px ui-monospace,
-      monospace;
-    white-space: normal;
-  }
-  & .target114 small {
-    font-size: 11.5px;
-  }
-  & .array114 {
-    border-radius: 5px;
-    font-size: 11px;
-    padding: 2px 5px;
-    background: color-mix(in srgb, #8050ff 12%, var(--surface114));
-    color: color-mix(in srgb, #8050ff, var(--ink114));
-  }
-  & .arrow114 {
-    width: 30px;
-    margin-right: 4px;
-    border-top: 1px solid;
-    color: color-mix(in srgb, var(--blue114) 80%, var(--surface114));
-    position: relative;
-  }
-  & .arrow114::after {
-    content: '';
-    width: 5px;
-    height: 5px;
-    border-top: 1px solid;
-    border-right: 1px solid;
-    position: absolute;
-    right: 0;
-    top: -3.5px;
-    transform: rotate(45deg);
-  }
-  & [data-empty='true'] .arrow114 {
-    border-top-style: dashed;
-    color: color-mix(in srgb, var(--blue114) 40%, var(--surface114));
-  }
-  & [data-empty='true'] .input114 {
-    background: color-mix(in srgb, var(--bg114) 60%, var(--surface114));
-    min-height: 32px;
-  }
-  & .output114 {
-    padding: 0;
+  & header .op114:is(:hover, [aria-pressed='true']) {
     background: var(--surface114);
-    overflow: hidden;
+    color: var(--blue114);
+    border-color: color-mix(in srgb, var(--accent116) 49%, var(--surface114));
   }
-  & .output114 > .line114 {
-    gap: 4px;
-    padding: 4px 5px;
-    margin: 0;
+  & .method114 {
+    font-size: 10.4px;
+    line-height: 18px;
+    font-weight: 735;
+    letter-spacing: -0.01em;
+    background: var(--post116);
+    color: var(--blue114);
+    padding: 0 5px;
+    flex: none;
   }
-  & .output114:is([data-used='true'], [data-group='true']) {
-    border-color: color-mix(in srgb, var(--green114) 42%, var(--surface114));
-  }
-  & .output114:is([data-used='true'], [data-group='true']) > .line114:first-child {
-    background: var(--mint114);
-  }
-  & .output114 > .part114[data-used='true'] {
-    background: var(--tint114);
-  }
-  & .output114 > .part114 {
-    padding-block: 3px;
-  }
-  & .output114 .part114 .item114 {
-    min-height: 24px;
-    font-weight: 680;
-  }
-  & .output114 .used114 {
-    display: flex;
+  & .method114[data-method='GET'] {
+    background: var(--get116);
     color: var(--green114);
   }
-  & .output114 .used114 svg {
-    width: 13px;
-  }
-  & .output114 .line114 > button.preview114 {
-    color: var(--dim114);
-    margin-inline: -4px;
-  }
-  & .output114 .next114 {
+  & > header :is(.run116, .failed116, .status114, .stale116) {
+    flex: none;
     white-space: nowrap;
-    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 610;
+    gap: 4px;
   }
-  & .output114 .line114 > button.next114 {
-    font-size: 11px;
-    gap: 2px;
-  }
-  & .output114 .item114 small {
-    font-weight: 460;
-  }
-  & .ports114 .line114 > svg:is(.data114, .file114),
-  & .input114 > svg:first-child {
-    width: 21px;
-    height: 21px;
-    padding: 3px;
-  }
-  & .output114 .line114 > .grip114 {
-    width: 13px;
-    opacity: 0.7;
-  }
-  & .tag114 {
-    background: var(--tint114);
+  & > header .stale116 {
     color: var(--dim114);
-    padding: 2px 4px;
-    font-size: 11px;
-    line-height: 1.35;
-    font-weight: 640;
-    border-radius: 4px;
-    white-space: nowrap;
+  }
+  & > header .failed116 {
+    color: var(--bad116);
+  }
+  & .status114 > svg,
+  & .failed116 > svg {
+    width: 14px;
+  }
+  & > header button.run116 {
+    min-height: 26px;
+    font-size: 12px;
+    padding: 0 8px;
+    font-weight: 600;
+  }
+  & > header button.run116 svg {
+    width: 13px;
+    height: 16px;
   }
 }
-@container (max-width:740px) {
-  .wb76 .task114 .arrow114 {
-    width: 15px;
+html[data-theme='dark'] .wb76 .task114.taskCard116 {
+  --border116: var(--edge114);
+  --outline116: var(--edge114);
+  --accent116: var(--blue114);
+  --dim116: var(--dim114);
+  --api116: var(--ink114);
+  --get116: var(--mint114);
+  --post116: #264676;
+  --tag116: var(--bg114);
+  --greenLabel116: #b3efdc;
+  --greenValue116: var(--green114);
+  --greenEdge116: #2c7064;
+  --greenFill116: var(--mint114);
+  --greenIcon116: #164f46;
+  --violet116: #d7c8ff;
+  --arrayFill116: #443367;
+  --bad116: #ffab9d;
+}
+@media (max-height: 810px) {
+  .wb76 .task114.taskCard116 {
+    --head116: 36px;
+    --row116: 29px;
+    --sub116: 26px;
+    --pad116: 9px;
   }
-  .wb76 .task114 .twins114:first-child > .line114:last-child {
-    padding-left: 24px;
+}
+@container (max-width:710px) {
+  .wb76 .task114.taskCard116 {
+    & > header {
+      gap: 6px;
+    }
+    & > header :is(.status114 span, .failed116 span) {
+      display: none;
+    }
+    & > header .op114 {
+      padding-inline: 4px;
+    }
+  }
+}
+@container (max-width:635px) {
+  .wb76 .task114.taskCard116 {
+    & > header {
+      gap: 5px;
+      padding-inline: 9px;
+    }
+    & .titleGroup116 {
+      max-width: 48%;
+    }
+    & header button.title114 {
+      font-size: 13.5px;
+      gap: 5px;
+    }
+    & header .num114 {
+      font-size: 12px;
+    }
+    & header .op114 {
+      font-size: 11px;
+      gap: 3px;
+    }
+    & header .edit116 {
+      width: 16px;
+    }
+    & header .ttMore {
+      width: 20px;
+    }
+    & > header button.run116 {
+      width: 26px;
+      padding: 0;
+    }
+    & > header .run116 span {
+      display: none;
+    }
   }
 }
 @container (max-width:470px) {
-  .wb76 .task114 .twins114:first-child > .line114:last-child {
-    padding-left: 0;
-  }
-  .wb76 .task114 .criterion114 {
-    flex-wrap: wrap;
+  .wb76 .task114.taskCard116 {
+    & > header {
+      gap: 4px;
+      padding-inline: 6px;
+    }
+    & > header :is(.edit116, .status114, .method114, .op114 svg),
+    & .op114::before {
+      display: none;
+    }
+    & .stale116 {
+      font-size: 10.5px;
+    }
   }
 }

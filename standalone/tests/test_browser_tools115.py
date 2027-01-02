@@ -203,7 +203,7 @@ def test_edit_visibility_trial_registration_and_workflow(app, receiver):
     page.locator(".start114").get_by_label("절차 이름", exact=True).fill("점검표 등록 검증")
     button(page, "첫 작업 추가")
     button(page, "API 연결", ".task114")
-    choice = page.locator("dialog.pop114 .choice114").filter(has_text=NAME)
+    choice = page.locator(".catalog116 .choice114").filter(has_text=NAME)
     expect(choice).to_contain_text("요청 3 · 산출물 2")
     choice.click()
     card = page.locator(".task114")

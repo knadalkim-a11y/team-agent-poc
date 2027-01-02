@@ -175,8 +175,26 @@ function removeUsed(node, refs) {
   node.flow_inputs = node.flow_inputs.filter((r) => !refs.some((t) => sameRef(t, r)))
   if (!node.flow_inputs.length) delete node.flow_inputs
 }
+// Specialized AI, verdict and multiple-call jobs retain their own editor and confirmation policy.
+export function canEditCard(node) {
+  return (
+    !node.api_binding &&
+    linksOf(node).length <= 1 &&
+    node.mode !== 'ai' &&
+    (!node.result_block || ['human_confirm', 'checklist'].includes(node.result_block))
+  )
+}
+export function cardCriterion(node) {
+  return node.completion?.rule ?? node.rule ?? ''
+}
+export function setCardContent(node, instructions, rule) {
+  node.instructions = instructions.trim()
+  node.completion = { ...node.completion, rule: rule.trim() }
+  delete node.rule
+}
 export function setMapping(d, p, key, param, source) {
   const n = d.nodes[key]
+  if (!canEditCard(n)) throw Error('기존 API는 전체 그래프에서 수정하세요.')
   const [link] = linksOf(n)
   if (!link || linksOf(n).length !== 1) throw Error('먼저 API를 연결하세요.')
   const value = source || (param.required && !param.prior ? { input: newId('v') } : null)
@@ -199,7 +217,7 @@ export function connectCard(d, p, step, op, mappings = {}) {
     throw Error('내장 데이터 조회는 외부 API 및 AI 작업과 다른 절차에 연결해 주세요.')
   const node = d.nodes[step.key]
   const [old] = linksOf(node)
-  if (linksOf(node).length > 1 || node.api_binding) throw Error('기존 API는 전체 그래프에서 수정하세요.')
+  if (!canEditCard(node)) throw Error('기존 API는 전체 그래프에서 수정하세요.')
   if (old) {
     if (
       usedBy(node, old.id, p.steps).length ||
@@ -231,7 +249,7 @@ export function connectCard(d, p, step, op, mappings = {}) {
       human_confirmation: !!(
         step.node.review_source ||
         step.node.instructions ||
-        step.node.rule ||
+        cardCriterion(step.node) ||
         step.node.human_confirmation
       ),
     },

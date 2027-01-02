@@ -1,0 +1,321 @@
+.edition94.slim94 .app:has(.work116) {
+  --rail: 68px;
+}
+.edition94.slim94 .app:has(.work116) > .sRail {
+  width: var(--rail);
+}
+.wb76 :is(.work116, .bar116) {
+  --bar116: 49px;
+  --foot116: 42px;
+  --gap116: 25px;
+  --padCanvas116: 16px 23px 22px;
+  font-family:
+    'Inter Variable', 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  font-feature-settings: normal;
+  letter-spacing: -0.023em;
+}
+.wb76 .bar116 {
+  min-height: 56px;
+  padding: 0 20px;
+  gap: 10px;
+}
+.wb76 .bar116 .cardHeader114 {
+  gap: 10px;
+}
+.wb76 .bar116 .cardHeader114 .editable {
+  font-size: 17px;
+  font-weight: 735;
+  letter-spacing: -0.04em;
+  gap: 8px;
+}
+.wb76 .bar116 .cardHeader114 > span {
+  font-size: 11.5px;
+  line-height: 22px;
+  font-weight: 660;
+  padding: 1px 8px;
+}
+.wb76 .bar116 .cardHeader114 > span:before {
+  content: '';
+  display: inline-block;
+  background: currentColor;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+.wb76 :is(.bar116, .work116) :is(.blue114, .outline114) {
+  padding: 0 10px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  white-space: nowrap;
+}
+.wb76 .work116 {
+  & .tree114,
+  & .inspector116 {
+    letter-spacing: -0.023em;
+  }
+  & .tree114 {
+    width: clamp(184px, 14.6vw, 224px);
+    flex: none;
+  }
+  & .tree114 > header,
+  & .tools114 {
+    height: var(--bar116);
+    padding: 0 12px 0 17px;
+    font-weight: 690;
+    letter-spacing: -0.035em;
+    font-size: 15px;
+  }
+  & .tree114 > nav {
+    padding: 14px 11px;
+  }
+  & .tree114 nav section {
+    margin: 0 0 19px;
+    display: block;
+  }
+  & .tree114 nav section > b {
+    padding-left: 3px;
+    font-size: 13.5px;
+    font-weight: 680;
+    gap: 7px;
+  }
+  & .tree114 nav section > b > span {
+    padding: 0 5px;
+    font-size: 12px;
+    line-height: 24px;
+    min-width: 0;
+    min-height: 0;
+    height: 24px;
+    border-radius: 6px;
+  }
+  & .tree114 section > button {
+    margin: 4px 0 0 8px;
+    min-height: 34px;
+    width: calc(100% - 8px);
+    gap: 8px;
+    padding: 0 8px 0 9px;
+    border-radius: 7px;
+    font-weight: 570;
+    font-size: 12.5px;
+  }
+  & .tree114 section > button[aria-current] {
+    font-weight: 690;
+  }
+  & .tree114 section > button > span {
+    font-weight: 610;
+    font-size: 11.5px;
+  }
+  & .tree114 .done116 {
+    color: var(--green114);
+    width: 13px;
+    height: 13px;
+  }
+  & .tree114 > footer {
+    padding: 12px 15px;
+  }
+  & .tree114 > footer small {
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  & .tools114 {
+    padding: 0 14px;
+    gap: 6px;
+    font-size: 13px;
+    letter-spacing: -0.023em;
+  }
+  & .tools114 > button {
+    font-weight: 600;
+    min-height: 32px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  & .tools114 > button:not(:has(span)) {
+    min-width: 30px;
+    padding-inline: 5px;
+  }
+  & .tabs116 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    max-width: none;
+  }
+  & .tabs116 button {
+    border-bottom: 0;
+    position: relative;
+    height: 100%;
+    padding: 0 4px;
+    font-weight: 625;
+    gap: 6px;
+    color: var(--dim114);
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  & .tabs116 button[aria-pressed='true'] {
+    color: var(--blue114);
+    font-weight: 710;
+    opacity: 1;
+  }
+  & .tabs116 button[aria-pressed='true']:after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    height: 3px;
+    left: 0;
+    right: 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--blue114);
+  }
+  & .middle114 {
+    min-width: 0;
+    container-type: inline-size;
+  }
+  & .middle114 > footer {
+    height: var(--foot116);
+    padding: 0 14px;
+    gap: 7px;
+  }
+  & .middle114 > footer > button {
+    font-weight: 600;
+    padding: 0 7px;
+    font-size: 12.5px;
+  }
+  & .canvas114 {
+    padding: var(--padCanvas116);
+    scrollbar-width: thin;
+  }
+  & .wrap114 {
+    max-width: 974px;
+  }
+  & .wrap114 .connector114 {
+    color: #829fd2;
+    border-color: currentColor;
+    margin: 0 19% calc(var(--gap116) - 12px) 18%;
+    width: 63%;
+    height: 12px;
+    pointer-events: none;
+  }
+  & .connector114:has(+ .picked114) {
+    color: #3866ea;
+  }
+  & .connector114:before {
+    border-color: currentColor;
+    height: calc(var(--gap116) - 12px);
+  }
+  & .connector114:after {
+    border-width: 5px 4px 0;
+    border-top-color: currentColor;
+    top: calc(var(--gap116) - 5px);
+    left: -4px;
+  }
+  & .canvas114 .add114 {
+    margin: 17px auto 0;
+    min-height: 32px;
+    padding-inline: 10px;
+  }
+  & .canvas114 .add114:before {
+    height: 17px;
+  }
+  & .shield116 {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: rgb(20 46 86 / 26%);
+    width: 100%;
+  }
+}
+@media (max-height: 810px) {
+  .wb76 .work116 {
+    --bar116: 46px;
+    --foot116: 40px;
+    --gap116: 23px;
+    --padCanvas116: 13px 20px;
+  }
+  .wb76 .bar116 {
+    min-height: 51px;
+  }
+}
+@media (max-width: 1230px) {
+  .wb76 .work116 .tree114 {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(270px, 95%);
+    z-index: 6;
+    box-shadow: 6px 0 28px #11295b20;
+  }
+}
+@media (max-width: 970px) {
+  .wb76 .bar116 {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  .wb76 .bar116 .cardHeader114 {
+    gap: 6px;
+  }
+}
+@media (max-width: 650px) {
+  .wb76 .bar116 .cardHeader114 .editable {
+    font-size: 15px;
+  }
+  .wb76 .bar116 .cardHeader114 > button:is(.blue114, .outline114) {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+@container (max-width:740px) {
+  .wb76 .work116 .canvas114 {
+    padding-inline: 12px;
+  }
+  .wb76 .work116 .tools114 {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  .wb76 .work116 .tabs116 {
+    gap: 6px;
+  }
+  .wb76 .work116 .tools114 > button {
+    padding-inline: 7px;
+  }
+}
+@container (max-width:670px) {
+  .wb76 .work116 .tools114 > button:has(span) {
+    width: 30px;
+    padding: 0;
+  }
+  .wb76 .work116 .tools114 > button > span {
+    display: none;
+  }
+  .wb76 .work116 .tabs116 button {
+    font-size: 13px;
+  }
+}
+@container (max-width:485px) {
+  .wb76
+    .work116
+    .tools114
+    > button:is([aria-label='실행 취소'], [aria-label='다시 적용'], [aria-label='연결 점검']) {
+    display: none;
+  }
+  .wb76 .work116 .tabs116 {
+    gap: 1px;
+  }
+  .wb76 .work116 .tabs116 button {
+    font-size: 12.5px;
+    padding: 0 3px;
+  }
+  .wb76 .work116 .tabs116 svg {
+    display: none;
+  }
+  .wb76 .work116 .canvas114 {
+    padding-inline: 9px;
+  }
+  .wb76 .work116 .middle114 > footer {
+    padding: 0 5px;
+    gap: 3px;
+  }
+}

@@ -572,3 +572,51 @@ test('110 · forwarding to a new task never guesses a branch or drops a fallback
   assert.equal(legacy.nodes[id].route.next, added)
   assert.equal(legacy.nodes[added].route.mode, 'end')
 })
+
+test('Shared graph keeps the chain in stage columns, with a side connector between stages', () => {
+  const {
+    d,
+    ids: [a, b, c],
+  } = prep(3)
+  control100(d, a, b)
+  control100(d, b, c)
+  membership100(d, [a, b], '자료 준비')
+  membership100(d, [c], '보고서')
+  const p = plan(d)
+  const f = graph(p),
+    groups = stageGroups100(p)
+  const sizes = { [a]: { w: 317, h: 182 }, [b]: { w: 317, h: 182 }, [c]: { w: 317, h: 204 } }
+  const opts = { f, groups, cardFlow: true, sizes, available: 753 }
+  const wide = geometry100(opts)
+  assert.equal(wide.blocks.length, 2)
+  assert.equal(wide.rects[a].w, 317)
+  assert.equal(wide.rects[b].y, wide.rects[a].y + 182 + 23)
+  assert.equal(wide.rects[a].y, wide.rects[c].y)
+  assert.equal(overlaps(...wide.blocks), false)
+  const [down, across] = placeLines100(wide)
+  assert.equal(down.route.end.y, wide.rects[b].y)
+  assert.equal(down.route.points.length, 2)
+  assert.equal(wide.blocks[0].w, 335)
+  assert.equal(wide.blocks[0].h, 41 + 182 + 23 + 182 + 12)
+  assert.equal(across.e.side, true)
+  assert.equal(across.route.start.x, wide.rects[b].x + 317)
+  assert.equal(across.route.start.y, wide.rects[b].y + 91)
+  assert.equal(across.route.end.x, wide.rects[c].x)
+  assert.equal(across.route.end.y, wide.rects[c].y + 102)
+  // A width-only React Flow resize can keep the previous measured height.
+  const resized = geometry100({ ...opts, available: 817 })
+  assert.equal(resized.rects[b].y - resized.rects[a].y, 182 + 23)
+  const narrow = geometry100({ ...opts, available: 560 })
+  assert.equal(narrow.rects[a].x, narrow.rects[c].x)
+  assert.ok(narrow.rects[c].y > narrow.rects[b].y)
+  routeCheck(narrow)
+  const xy = { [a]: { x: 36, y: 92, w: 330 } }
+  const custom = geometry100({ ...opts, xy })
+  assert.equal(custom.rects[a].x, 36)
+  assert.equal(custom.rects[a].w, 330)
+  assert.equal(
+    custom.shown.some((e) => e.side),
+    false,
+  )
+  routeCheck(custom)
+})

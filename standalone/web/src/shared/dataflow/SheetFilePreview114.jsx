@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Download, FileCheck2, FileSpreadsheet, FileText } from 'lucide-react'
 import { decodeFile, download, ext, openTable, sizeLabel } from '../files.js'
 import { sheetLayout114, numeric114, verdict114 } from './previewSheet114.js'
 import './theme114.css'
 import './filePreview114.css'
 
+const Pdf116 = lazy(() => import('./Pdf116.jsx'))
+export const isPdf116 = (file) => ext(file.name) === 'pdf'
 export const isSheet114 = (file) => ['xlsx', 'csv'].includes(ext(file.name))
 
 function PreviewBook114({ sheets }) {
@@ -154,6 +156,11 @@ export function SheetFilePreview114({ file: asset, localFile, sourceLabel, base6
       )}
       {msg && <p role="status">{msg}</p>}
       {tabular && !msg && !table && <small role="status">시트를 불러오는 중입니다.</small>}
+      {file && isPdf116(file) && (
+        <Suspense fallback={<small>PDF를 여는 중입니다.</small>}>
+          <Pdf116 key={asset.id} file={file} />
+        </Suspense>
+      )}
       {table && <PreviewBook114 sheets={table.sheets} />}
     </div>
   )

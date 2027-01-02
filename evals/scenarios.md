@@ -6,6 +6,8 @@
 
 합성 자료 통과
 
+- [S116-01~03 두 보기와 선택 항목별 패널](standalone-cards114.md#inspector-116)
+
 - [S114-01~09 작업 카드와 회차별 파일 전달](standalone-cards114.md)
 
 - [진행 절차 열기](standalone-resume-20261230.md)

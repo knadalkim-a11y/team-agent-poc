@@ -29,7 +29,9 @@ function Ports100({ id, info, active }) {
   const can = !!a?.editable && !info.box.group
   const options = info.outgoing
   const many = options.length > 1 || options.some((x) => x.branch)
-  const source = many ? options : [{ key: 'new', from: id, ids: [], to: '', sx: info.box.w / 2 }]
+  const source = many
+    ? options
+    : [{ key: 'new', from: id, ids: [], to: '', sx: info.box.w / 2, side: options[0]?.side }]
   const here = f.byJob[id]
   const port = (e, i) => {
     const spec = { from: id, ids: e.ids, to: e.to }
@@ -41,10 +43,10 @@ function Ports100({ id, info, active }) {
         key={e.key}
         id={e.key}
         type="source"
-        position={Position.Bottom}
+        position={e.side ? Position.Right : Position.Bottom}
         isConnectable={can}
         isConnectableEnd={false}
-        style={{ left: e.sx }}
+        style={e.side ? undefined : { left: e.sx }}
         className={'out100 nodrag nopan ' + (many ? 'forkPort100 ' : '') + (choosing ? 'armed100 ' : '')}
         aria-label={can ? aria : undefined}
         aria-hidden={!can || undefined}
@@ -85,8 +87,8 @@ function Ports100({ id, info, active }) {
           type="target"
           id={'in~' + x.key}
           className="in100 nodrag nopan"
-          style={{ left: x.tx }}
-          position={Position.Top}
+          style={x.side ? undefined : { left: x.tx }}
+          position={x.side ? Position.Left : Position.Top}
           isConnectable={can}
           isConnectableStart={false}
           data-in100={id}
@@ -111,7 +113,11 @@ export function Task100({ id, data, dragging }) {
   const z = f.byJob[id]?.job
   if (!z) return null
   const multi = a?.multi,
-    marked = multi ? a.selected.includes(id) : j?.job.id === id
+    marked = multi
+      ? a.selected.includes(id)
+      : ctx.graph116
+        ? ctx.graph116.selected === id
+        : j?.job.id === id
   const source = a?.pending?.from || a?.dragging
   const target = source && source !== id
   const disabled = target && a.errorFor(source, id)
@@ -127,7 +133,8 @@ export function Task100({ id, data, dragging }) {
       a.toggle(id)
       return
     }
-    select(k, 'main', true, false)
+    if (ctx.graph116) ctx.graph116.details(z.step)
+    else select(k, 'main', true, false)
   }
   function intercept(e) {
     if (!can || e.target.closest('.react-flow__handle')) return
@@ -262,7 +269,10 @@ export function Frame100({ id, data }) {
           onClick={access}
         >
           <Layers size={13} />
-          <b>{g.name}</b>
+          <b>
+            {flow.graph116 && String(entry.no).split('.')[0] + '단계 · '}
+            {g.name}
+          </b>
           <span>{g.keys.length}</span>
         </button>
         {edit && <GripVertical size={14} className="railGrip100" />}
@@ -270,9 +280,16 @@ export function Frame100({ id, data }) {
         {edit && (
           <button
             className="addWithin100 nodrag"
-            title="단계 안에 작업 놓기"
+            title={flow.graph116 ? '단계에 작업 추가' : '단계 안에 작업 놓기'}
             aria-label={g.name + ' 안에 작업 추가'}
-            onClick={() => a.add(null, g.keys.at(-1), g.id)}
+            onClick={() => {
+              const last = g.keys.at(-1)
+              if (!flow.graph116) return a.add(null, last, g.id)
+              a.unfold(last)
+              if (last === f.jobs.at(-1).job.id && f.byJob[last].job.route.mode !== 'branch')
+                return flow.graph116.add()
+              a.more(last)
+            }}
           >
             <Plus size={15} />
           </button>
@@ -400,6 +417,7 @@ export function Wire100({ id, data }) {
         <title>{name + ' · ' + e.label}</title>
       </path>
       <path
+        transform={e.side ? 'rotate(-90 ' + end.x + ' ' + end.y + ')' : undefined}
         d={
           'M' +
           (end.x - 4.7) +

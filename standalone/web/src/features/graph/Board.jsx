@@ -32,6 +32,7 @@ import { graph, attachRoute, duplicateNode, jobTitle, stageTitle } from '../../d
 import { categories } from '../../domain/graph/model.js'
 import { makeKey } from '../../domain/connections/plan.js'
 import './editor.css'
+import './graph116.css'
 
 import { Workspace114 } from '../builder/Workspace114.jsx'
 export default function Board(props) {
@@ -375,151 +376,202 @@ export default function Board(props) {
         }
       : {}),
   }
-  const drawGraph = (cardActions) => (
-    <Flow.Provider
-      value={cardActions ? { ...context, workbench: { ...context.workbench, cardActions } } : context}
-    >
-      <div
-        className={cx(
-          'desk79 edit80 flow81',
-          phone && (panel || (popup && popup.kind !== 'tree') || props.readingView) && !wide && 'peek79',
-          tall && 'tall79',
-          wide && 'focus79',
-          trial && 'sim80',
-          props.checkingCriterion && 'comparing95',
-          live && 'runtime81',
-          props.readingView && 'reading83',
-        )}
-        ref={boardRef}
-        onClickCapture={(e) => {
-          if (design.onPick99(e)) return
-          if (!design.staged || e.target.closest('.act98')) return
-          const hit = e.target.closest(
-            '.toolbar79 button,.left79 button,.canvas79 button,.pane79 .see98,.pane79 .treeOpener94,.pane79 .help81,.canvas79 [role="button"]',
-          )
-          if (hit && design.checkForm()) {
-            e.stopPropagation()
-            e.preventDefault()
-          }
-        }}
-        onKeyDown={onKey}
-        onBlur={(e) => {
-          if (e.target.matches('input,textarea')) props.endGroup?.()
-        }}
-      >
-        {!wide && (props.toolbar || <Actions />)}
-        {props.feedback}
-        {props.fromHistoryView && !trial && !props.readingView && (
-          <div className="improve83" role="status">
-            <Info size={15} />
-            <span>
-              실행 기록에서 열었습니다. {props.fromHistoryView} · 수정한 내용을 확인하고 새 판으로
-              게시하세요.
-            </span>
-          </div>
-        )}
+  // Keep the free editor when the blank canvas was explicitly chosen.  Older
+  // one-call drafts can use either view without changing their saved layout.
+  const createdOnCanvas = useRef(!p.steps.length && def.canvas100?.view !== 'data')
+  const compatible = p.steps.every((s) => s.calls.length <= 1 && !s.node.api_binding)
+  const cardsAvailable = def.canvas100?.view === 'data' || (!createdOnCanvas.current && compatible)
+  const drawGraph = (cardActions) => {
+    const useShell =
+      cardActions?.renderShell &&
+      compatible &&
+      p.steps.length &&
+      cardMode &&
+      !cardActions.advancedMode &&
+      props.page === 'main' &&
+      !design.mode &&
+      !design.drag &&
+      !hasFreePanel &&
+      !popup &&
+      !wide
+    if (useShell) {
+      const graph = (
         <div
-          className="body79"
-          role="region"
-          aria-label={live ? '업무 진행' : trial ? '초안 실행' : '절차 편집'}
+          className="desk79 edit80 flow81 graph116"
+          inert={!!cardActions.pending}
+          ref={boardRef}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !free.pending && !free.multi && !rename && cardActions.panel.open) {
+              e.preventDefault()
+              e.stopPropagation()
+              cardActions.panel.close()
+            } else onKey(e)
+          }}
+          onBlur={(e) => {
+            if (e.target.matches('input,textarea')) props.endGroup?.()
+          }}
         >
-          {((!narrow && rail) || (narrow && popup?.kind === 'tree')) && !wide && <Outline100 />}
-          <MapEditor />
-          <div
-            className="sideSlot81"
-            hidden={(!panel && (!popup || popup.kind === 'tree') && !props.readingView) || wide}
-          >
-            <div
-              className="kept92"
-              hidden={
-                (!!popup && popup.kind !== 'tree') || !!design.mode || !!design.drag || hasFreePanel
-              }
-            >
-              {children}
-            </div>
-            {hasFreePanel && <FreePanel100 />}
-            {(!!design.mode || !!design.drag) && <GraphPanel98 />}
-            {popup && popup.kind !== 'tree' && (
-              <InlineStatus
-                title={
-                  {
-                    read: 'GSOP 읽기',
-                    issues: '확인할 연결과 입력',
-                    tree: '절차 구성',
-                    help: '작업 흐름 사용 안내',
-                  }[popup.kind]
-                }
-                close={() => pop(null)}
-              >
-                <div className="pop81">
-                  {popup.kind === 'issues' ? (
-                    <>
-                      {free.repairs.map((r) => (
-                        <button
-                          type="button"
-                          className="repair100"
-                          key={r.k + '-' + r.link + '-' + r.name}
-                          onClick={() => free.repair(r)}
-                        >
-                          <Check size={16} />
-                          <span>
-                            <b>{r.title}</b>
-                            <br />
-                            결과가 없으면 처음 입력한 {r.match.label} 사용
-                          </span>
-                        </button>
-                      ))}
-                      {issues.map((x, i) => (
-                        <button
-                          key={i}
-                          onClick={() => select(x.link ? makeKey(x.id, x.link) : x.id || 'root')}
-                        >
-                          <Pic icon={AlertTriangle} />
-                          {x.message}
-                        </button>
-                      ))}
-                    </>
-                  ) : popup.kind === 'read' ? (
-                    <GSOP100 />
-                  ) : (
-                    <Help />
-                  )}
-                </div>
-              </InlineStatus>
-            )}
+          <div className="body79" role="region" aria-label="전체 그래프">
+            <MapEditor />
           </div>
-          {phone && !panel && !wide && !popup && !props.readingView && (
-            <div className="quick79 compact80">
-              <button onClick={() => openPanel(true)}>
-                <span>
-                  {j
-                    ? j.no + ' ' + jobTitle(j.job)
-                    : stage
-                      ? stageTitle(stage)
-                      : doc.title || '새 업무 절차'}
-                </span>
-                <small>{trial ? trial.summary : '선택한 항목'}</small>
-              </button>
-              {!trial && (
-                <Btn icon={Plus} kind="outline" onClick={() => (j ? free.more(j.job.id) : free.add())}>
-                  {j ? '다음 작업 추가' : '작업 추가'}
-                </Btn>
-              )}
-              <Btn kind="primary" onClick={() => openPanel(true)}>
-                {live ? '작업 열기' : trial ? '실행 보기' : '설정'}
-              </Btn>
+        </div>
+      )
+      return (
+        <Flow.Provider
+          value={{ ...context, graph116: cardActions, workbench: { ...context.workbench, cardActions } }}
+        >
+          {cardActions.renderShell(graph)}
+        </Flow.Provider>
+      )
+    }
+    return (
+      <Flow.Provider
+        value={cardActions ? { ...context, workbench: { ...context.workbench, cardActions } } : context}
+      >
+        <div
+          className={cx(
+            'desk79 edit80 flow81',
+            phone &&
+              (panel || (popup && popup.kind !== 'tree') || props.readingView) &&
+              !wide &&
+              'peek79',
+            tall && 'tall79',
+            wide && 'focus79',
+            trial && 'sim80',
+            props.checkingCriterion && 'comparing95',
+            live && 'runtime81',
+            props.readingView && 'reading83',
+          )}
+          ref={boardRef}
+          onClickCapture={(e) => {
+            if (design.onPick99(e)) return
+            if (!design.staged || e.target.closest('.act98')) return
+            const hit = e.target.closest(
+              '.toolbar79 button,.left79 button,.canvas79 button,.pane79 .see98,.pane79 .treeOpener94,.pane79 .help81,.canvas79 [role="button"]',
+            )
+            if (hit && design.checkForm()) {
+              e.stopPropagation()
+              e.preventDefault()
+            }
+          }}
+          onKeyDown={onKey}
+          onBlur={(e) => {
+            if (e.target.matches('input,textarea')) props.endGroup?.()
+          }}
+        >
+          {!wide && (props.toolbar || <Actions />)}
+          {props.feedback}
+          {props.fromHistoryView && !trial && !props.readingView && (
+            <div className="improve83" role="status">
+              <Info size={15} />
+              <span>
+                실행 기록에서 열었습니다. {props.fromHistoryView} · 수정한 내용을 확인하고 새 판으로
+                게시하세요.
+              </span>
             </div>
           )}
+          <div
+            className="body79"
+            role="region"
+            aria-label={live ? '업무 진행' : trial ? '초안 실행' : '절차 편집'}
+          >
+            {((!narrow && rail) || (narrow && popup?.kind === 'tree')) && !wide && <Outline100 />}
+            <MapEditor />
+            <div
+              className="sideSlot81"
+              hidden={(!panel && (!popup || popup.kind === 'tree') && !props.readingView) || wide}
+            >
+              <div
+                className="kept92"
+                hidden={
+                  (!!popup && popup.kind !== 'tree') || !!design.mode || !!design.drag || hasFreePanel
+                }
+              >
+                {children}
+              </div>
+              {hasFreePanel && <FreePanel100 />}
+              {(!!design.mode || !!design.drag) && <GraphPanel98 />}
+              {popup && popup.kind !== 'tree' && (
+                <InlineStatus
+                  title={
+                    {
+                      read: 'GSOP 읽기',
+                      issues: '확인할 연결과 입력',
+                      tree: '절차 구성',
+                      help: '작업 흐름 사용 안내',
+                    }[popup.kind]
+                  }
+                  close={() => pop(null)}
+                >
+                  <div className="pop81">
+                    {popup.kind === 'issues' ? (
+                      <>
+                        {free.repairs.map((r) => (
+                          <button
+                            type="button"
+                            className="repair100"
+                            key={r.k + '-' + r.link + '-' + r.name}
+                            onClick={() => free.repair(r)}
+                          >
+                            <Check size={16} />
+                            <span>
+                              <b>{r.title}</b>
+                              <br />
+                              결과가 없으면 처음 입력한 {r.match.label} 사용
+                            </span>
+                          </button>
+                        ))}
+                        {issues.map((x, i) => (
+                          <button
+                            key={i}
+                            onClick={() => select(x.link ? makeKey(x.id, x.link) : x.id || 'root')}
+                          >
+                            <Pic icon={AlertTriangle} />
+                            {x.message}
+                          </button>
+                        ))}
+                      </>
+                    ) : popup.kind === 'read' ? (
+                      <GSOP100 />
+                    ) : (
+                      <Help />
+                    )}
+                  </div>
+                </InlineStatus>
+              )}
+            </div>
+            {phone && !panel && !wide && !popup && !props.readingView && (
+              <div className="quick79 compact80">
+                <button onClick={() => openPanel(true)}>
+                  <span>
+                    {j
+                      ? j.no + ' ' + jobTitle(j.job)
+                      : stage
+                        ? stageTitle(stage)
+                        : doc.title || '새 업무 절차'}
+                  </span>
+                  <small>{trial ? trial.summary : '선택한 항목'}</small>
+                </button>
+                {!trial && (
+                  <Btn icon={Plus} kind="outline" onClick={() => (j ? free.more(j.job.id) : free.add())}>
+                    {j ? '다음 작업 추가' : '작업 추가'}
+                  </Btn>
+                )}
+                <Btn kind="primary" onClick={() => openPanel(true)}>
+                  {live ? '작업 열기' : trial ? '실행 보기' : '설정'}
+                </Btn>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </Flow.Provider>
-  )
+      </Flow.Provider>
+    )
+  }
   // Keep attachment handles and in-progress trials in the same workbench
   // while moving between the editable graph and the data view.
   const mountCards =
     props.workbench &&
-    (props.workbench.active ||
-      (props.def?.canvas100?.view === 'data' && !trial && !live && !props.readingView))
+    (props.workbench.active || (cardsAvailable && !trial && !live && !props.readingView))
   return mountCards ? (
     <Flow.Provider value={context}>
       <Workspace114 {...props} drawGraph={drawGraph} />
@@ -616,6 +668,24 @@ function EditingTools() {
     </>
   )
 }
+function ReturnToGraph116() {
+  const { workbench, guard, free, design, pop, setCardMode, focusMap } = useFlow()
+  function leave() {
+    if (free.check() || design.checkForm()) return
+    guard(() => {
+      free.clear()
+      pop(null)
+      focusMap(false)
+      setCardMode(true)
+      workbench.cardActions.exitAdvanced()
+    })
+  }
+  return (
+    <Btn kind="outline" onClick={leave}>
+      그래프로 돌아가기
+    </Btn>
+  )
+}
 function Actions() {
   const { doc, select, back, dirty, saved, trial, closeRun, executionUnit, workbench, guard, def } =
     useFlow()
@@ -629,6 +699,7 @@ function Actions() {
           <span className="divider79" />
         </>
       )}
+      {workbench?.cardActions?.advancedMode && !trial && <ReturnToGraph116 />}
       {workbench && !trial && def?.canvas100?.view !== 'data' && (
         <Btn kind="outline" onClick={() => guard(() => workbench.toggle(true))}>
           데이터 흐름

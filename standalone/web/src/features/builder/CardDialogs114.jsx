@@ -1,7 +1,11 @@
+import './input116.css'
 import { JoinEditor114 } from './JoinEditor114.jsx'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  ChevronRight,
+  Eye,
+  Unlink,
   Braces,
   Check,
   FileSpreadsheet,
@@ -20,6 +24,7 @@ import {
   fieldFor,
   displayRef,
   sameRef,
+  selectedFile114,
 } from '../../domain/graph/cards114.js'
 import {
   duplicateFiles,
@@ -80,7 +85,19 @@ export function inputName(op, param) {
   )
 }
 
-export function Catalog114({ step, p, onConnect, register }) {
+export function Catalog114(props) {
+  if (!props.inline) return <CatalogChoices {...props} />
+  return (
+    <div className="catalog116">
+      <Origin116 {...props}>연결 API</Origin116>
+      <h2>{props.step.calls.length ? 'API 변경' : '연결할 API 선택'}</h2>
+      <p>작업 하나에 API 한 개를 연결합니다.</p>
+      <CatalogChoices {...props} />
+    </div>
+  )
+}
+
+function CatalogChoices({ step, p, onConnect, register, inline }) {
   const [q, setQ] = useState('')
   const [op, pick] = useState(null)
   const [mapping, set] = useState([])
@@ -160,7 +177,9 @@ export function Catalog114({ step, p, onConnect, register }) {
       {!ops.length && <p>연결 가능한 조회 API가 없습니다.</p>}
       {ops.map(({ o, inputs, outputs }) => (
         <button className="choice114" key={o.id + ':' + o.version} onClick={() => select(o)}>
-          <span className="method114">{o.method}</span>
+          <span className="method114" data-method={o.method}>
+            {o.method}
+          </span>
           <span className="summary115">
             <b>{o.name}</b>
             <small>
@@ -168,13 +187,15 @@ export function Catalog114({ step, p, onConnect, register }) {
                 .filter(Boolean)
                 .join(' · ')}
             </small>
-            <span>
-              <span>{inputs.join(' · ') || '입력 없음'}</span>
-              <ArrowRight aria-hidden />
-              <span>{outputs.join(' · ') || '산출물 없음'}</span>
-            </span>
+            {!inline && (
+              <span>
+                <span>{inputs.join(' · ') || '입력 없음'}</span>
+                <ArrowRight aria-hidden />
+                <span>{outputs.join(' · ') || '산출물 없음'}</span>
+              </span>
+            )}
           </span>
-          <Plus />
+          {inline ? <ChevronRight /> : <Plus />}
         </button>
       ))}
       {register && (
@@ -270,7 +291,235 @@ function SelectMember({ r, field, files, set }) {
     </div>
   )
 }
-export function Mapping114({ p, step, param, op, src, initial, trial, lookup, apply, clear }) {
+function Origin116({ api, step, children }) {
+  return (
+    <div className="origin116">
+      <button onClick={() => api.details(step)}>
+        <span>{step.no}</span>
+        <b>{step.title}</b>
+      </button>
+      <ChevronRight />
+      {children}
+    </div>
+  )
+}
+
+// Keep the selected file when changing how to find it at execution time.
+// Display labels of unnamed or duplicate files are never used as stable keys.
+function memberRef(ref, files, index, by) {
+  const file = files[index]
+  const named =
+    by === 'name' && file.named && files.filter((f) => f.named && f.name === file.name).length === 1
+  return {
+    ...ref,
+    selection: named ? { by: 'name', name: file.name } : { by: 'position', index },
+  }
+}
+
+function Sources116({ p, api, lookup, unique, source, select, set, singleFile }) {
+  const groups = new Map()
+  for (const r of unique) {
+    const step = p.byId.get(r.job_id)
+    const group = step?.key || ''
+    if (!groups.has(group)) groups.set(group, { step, rows: [] })
+    groups.get(group).rows.push(r)
+  }
+  const field = source && fieldFor(p, source)
+  const files = field && isFile(field) ? lookup(source)?.files?.[source.field] || [] : []
+  const member = selectedFile114(files, source?.selection)
+  const selected =
+    member && memberRef(source, files, files.indexOf(member), field.has_name ? 'name' : 'position')
+  const base = source && {
+    job_id: source.job_id,
+    connection_id: source.connection_id,
+    field: source.field,
+  }
+  const by = source?.selection?.by
+
+  function options(r, step) {
+    const f = fieldFor(p, r)
+    if (!f) return null
+    const call = step?.calls.find((c) => c.l.id === r.connection_id)
+    const answer = call && lookup(r)
+    const assets = isFile(f) ? answer?.files?.[r.field] || [] : []
+    const value =
+      !isFile(f) && answer?.items?.length === 1 ? valueText(answer.items[0].row?.[r.field]) : ''
+    const label = labelOf(f)
+    function row(choice, active, title, file) {
+      return (
+        <div className="pick116" data-selected={active || undefined} key={JSON.stringify(choice)}>
+          <button
+            className="sourcePick116"
+            aria-pressed={active}
+            title={title}
+            onClick={() => select(choice)}
+          >
+            <TypeIcon field={f} />
+            <span>{title}</span>
+            {(file || value) && !f.array && title !== label && <small>{label}</small>}
+            {active && <Check />}
+          </button>
+          {(file || (assets.length > 0 && !choice.selection)) && call && (
+            <button
+              aria-label={title + ' 미리보기'}
+              className="eye116"
+              onClick={() => api.inspect(step, call, f, file)}
+            >
+              <Eye />
+            </button>
+          )}
+        </div>
+      )
+    }
+    if (
+      r.selection &&
+      selectedFile114(assets, r.selection) &&
+      unique.some((other) => !other.selection && sameRef(other, { ...r, selection: undefined }))
+    )
+      return null
+    if (!f.array || !isFile(f) || r.selection) {
+      const file = r.selection ? selectedFile114(assets, r.selection) : assets[0]
+      return row(
+        r,
+        sameRef(r, source),
+        file?.name || value || (r.label || r.selection ? displayRef(p, r) : label),
+        file,
+      )
+    }
+    return (
+      <div key={JSON.stringify(r)} className="arrayChoices116">
+        {singleFile && assets.length > 1 ? (
+          <small>{label} 중 파일 한 개를 선택하세요.</small>
+        ) : (
+          row(
+            r,
+            sameRef(r, source),
+            label + ' 전체' + (assets.length ? ' (' + assets.length + '개)' : ''),
+          )
+        )}
+        {assets.map((file, i) =>
+          row(
+            memberRef(r, assets, i, f.has_name ? 'name' : 'position'),
+            sameRef(r, base) && file === member,
+            file.name,
+            file,
+          ),
+        )}
+      </div>
+    )
+  }
+  return (
+    <>
+      {[...groups].map(([id, group]) => (
+        <div className="sourceGroup116" key={id}>
+          <div className="sourceTitle116">
+            {group.step ? (
+              <>
+                <b>{group.step.no}</b>
+                {group.step.title}
+              </>
+            ) : (
+              '작업 INPUT'
+            )}
+          </div>
+          {group.rows.map((r) => options(r, group.step))}
+        </div>
+      ))}
+      {!groups.size && <p>연결할 수 있는 앞 작업의 산출물이 없습니다.</p>}
+      {field?.array &&
+        isFile(field) &&
+        (member ? (
+          <div className="rule116">
+            <h3>다음 실행에서 선택할 기준</h3>
+            <div className="switch114">
+              {field.has_name && (
+                <button
+                  aria-pressed={by === 'name'}
+                  disabled={selected.selection.by !== 'name'}
+                  onClick={() => select(selected)}
+                >
+                  파일명
+                </button>
+              )}
+              <button
+                aria-pressed={by === 'position'}
+                onClick={() => select(memberRef(source, files, files.indexOf(member), 'position'))}
+              >
+                순서
+              </button>
+            </div>
+            {by === 'name' ? (
+              <p>
+                목록 순서가 바뀌어도 <b>{member.name}</b>를 찾습니다.
+              </p>
+            ) : (
+              <p>
+                이름과 관계없이 <b>{source.selection.index + 1}번째 파일</b>을 사용합니다.
+              </p>
+            )}
+            {selected.selection.by !== 'name' && <p>파일 이름이 없거나 중복되면 순서로 선택합니다.</p>}
+          </div>
+        ) : (
+          (!files.length || by) && (
+            <div className="rule116">
+              <h3>다음 실행에서 선택할 기준</h3>
+              {by && !!files.length && (
+                <p role="alert">현재 결과에 일치하는 파일이 없거나 여러 개입니다.</p>
+              )}
+              <SelectMember
+                r={source}
+                field={field}
+                files={[]}
+                set={(selection) => set([selection ? { ...base, selection } : base])}
+              />
+            </div>
+          )
+        ))}
+    </>
+  )
+}
+
+export function Mapping114(props) {
+  const { inline, api, step, param, op } = props
+  if (!inline) return <MappingEditor {...props} />
+  const array = param?.in === 'file' ? httpFileInputs(op).some((f) => f.array) : param?.type === 'array'
+  return (
+    <div className="mapping116">
+      <Origin116 {...props}>작업 INPUT</Origin116>
+      {param && (
+        <>
+          <h2>
+            <TypeIcon field={param.in === 'file' ? { ...param, type: 'file' } : param} />
+            <span>{inputName(op, param)}</span>
+            <small>
+              {param.required ? '필수' : '선택'}
+              {array ? ' · 배열' : ''}
+            </small>
+          </h2>
+          <div className="target116">
+            <ArrowRight />
+            {op.name}
+            <ChevronRight />
+            {inputName(op, param)}
+          </div>
+        </>
+      )}
+      <div className="inputGroup116">
+        <h3>입력값 출처</h3>
+        <MappingEditor {...props} />
+      </div>
+      {param && (
+        <button className="jsonLink116" onClick={() => api.exchange(step, 'request')}>
+          <Braces />
+          요청 JSON 보기
+          <ChevronRight />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function MappingEditor({ p, step, param, op, src, initial, trial, lookup, apply, clear, inline, api }) {
   const canJoin =
     param?.type === 'string' &&
     !param.prior &&
@@ -281,12 +530,29 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
   const file = param?.in === 'file'
   const limit = file ? fixedFileCount(op) || (op.fileMode99 ? 1 : 3) : 1
   const [refs, set] = useState(initial ? [initial] : src?.files || (src?.result ? [src.result] : []))
-  const [direct, mode] = useState(param ? !param.prior && !refs.length : !!initial?.label || !step.index)
+  const available = candidates(p, step).filter((r) => !param || accepts(p, op, param, r))
+  const defaultPrior = inline && src?.constant == null && !trial?.length && available.length > 0
+  const [direct, mode] = useState(
+    param ? !param.prior && !refs.length && !defaultPrior : !!initial?.label || !step.index,
+  )
   const [label, setLabel] = useState(initial?.label || '')
   const [val, change] = useState((!param && initial?.constant) || (src?.constant ?? trial ?? ''))
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
-  const available = candidates(p, step).filter((r) => !param || accepts(p, op, param, r))
+  const [multiple, setMultiple] = useState(refs.length > 1)
+  const single = inline && param && !multiple
+  const singleFile = file && limit === 1
+  const needsMember =
+    singleFile &&
+    refs.some((r) => !r.selection && fieldFor(p, r)?.array && lookup(r)?.files?.[r.field]?.length > 1)
+  const original = src?.files?.[0] || src?.result
+  const edited = refs.length > 0 && !sameRef(refs[0], original)
+  const showApply = !single || direct || edited
+  const canClear = clear && (!inline || (!!src && (!src.input || trial?.length)) || (!param && initial))
+  const select = (ref) => {
+    if (!sameRef(ref, original)) apply({ refs: [ref] })
+    else set([ref])
+  }
   const choices = [
     ...(step.node.flow_inputs || []).filter((r) => !param || accepts(p, op, param, r)),
     ...available,
@@ -299,6 +565,7 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
         ? !val.length
         : !!validateValue(param, val) || val === ''
     : !refs.length ||
+      needsMember ||
       (file && duplicateFiles(refs)) ||
       refs.some(
         (r) =>
@@ -323,7 +590,7 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
   }
   return (
     <>
-      {param && (
+      {!inline && param && (
         <p>
           <b>{inputName(op, param)}</b> · {param.type}
           {param.required ? ' · 필수' : ''}
@@ -345,6 +612,7 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
             aria-pressed={!combine && !direct}
             onClick={() => {
               setCombine(false)
+              fail('')
               mode(false)
             }}
           >
@@ -398,6 +666,15 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
                 <small>절차에 저장되므로 비밀번호나 인증 키는 입력하지 마세요.</small>
               </>
             )
+          ) : single ? (
+            <>
+              <Sources116 {...{ p, api, lookup, unique, select, set, singleFile }} source={refs[0]} />
+              {limit > 1 && unique.length > 0 && (
+                <button className="multi116" onClick={() => setMultiple(true)}>
+                  <Plus /> 여러 파일 연결
+                </button>
+              )}
+            </>
           ) : (
             <>
               {!unique.length && <p>연결할 수 있는 앞 작업의 산출물이 없습니다.</p>}
@@ -437,6 +714,11 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
               })}
               {file && duplicateFiles(refs) && <p role="alert">같은 파일을 두 번 연결할 수 없습니다.</p>}
               {limit > 1 && <small>최대 {limit}개까지 선택한 순서대로 보냅니다.</small>}
+              {inline && multiple && refs.length <= 1 && (
+                <button className="multi116" onClick={() => setMultiple(false)}>
+                  한 개만 선택
+                </button>
+              )}
               {unique.map((r, i) => (
                 <button
                   key={i}
@@ -460,25 +742,39 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
               ))}
             </>
           )}
+          {inline && direct && original && (
+            <p>새 값을 적용하면 {p.byId.get(original.job_id)?.no} 작업과의 연결이 해제됩니다.</p>
+          )}
           {error && <p role="alert">{error}</p>}
-          <footer>
-            {clear && <button onClick={clear}>연결 해제</button>}
-            <button
-              className="blue114"
-              disabled={busy || !!error || invalid}
-              onClick={() =>
-                apply(
-                  direct
-                    ? param
-                      ? { value: val }
-                      : { refs: [{ label: label.trim(), constant: val }] }
-                    : { refs },
-                )
-              }
-            >
-              적용
-            </button>
-          </footer>
+          {(showApply || canClear) && (
+            <footer>
+              {canClear && (
+                <button onClick={clear}>
+                  {inline && <Unlink />}
+                  {inline && (src?.input || src?.constant != null || initial?.label)
+                    ? '입력값 지우기'
+                    : '연결 해제'}
+                </button>
+              )}
+              {showApply && (
+                <button
+                  className="blue114"
+                  disabled={busy || !!error || invalid}
+                  onClick={() =>
+                    apply(
+                      direct
+                        ? param
+                          ? { value: val }
+                          : { refs: [{ label: label.trim(), constant: val }] }
+                        : { refs },
+                    )
+                  }
+                >
+                  적용
+                </button>
+              )}
+            </footer>
+          )}
         </>
       )}
     </>

@@ -14,6 +14,10 @@ import {
 } from '@xyflow/react'
 import {
   ArrowDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  List,
+  Settings2,
   Plus,
   Minus,
   Scan,
@@ -244,50 +248,75 @@ function Tools100() {
 function RowsIcon() {
   return <ListPlus size={14} />
 }
-function Rail100({ zoom, home, fit, change, guidance, flipLayout }) {
-  const { publishedView, trial, select, free: a, f, design, model } = useFlow()
+function Rail100({ zoom, home, fit, change, guidance, flipLayout, expand, toggleList }) {
+  const { publishedView, trial, select, free: a, f, design, model, graph116 } = useFlow()
   const message = a?.dragging ? guidance : a?.note || design?.note || guidance
   return (
     <footer className="mapBar79 footCanvas100">
-      <button type="button" className="layoutButton101" title="행과 연결로 편집" onClick={flipLayout}>
-        <ListPlus size={15} />
-        GSOP 표
-      </button>
-      {publishedView ? (
-        <GuideFooter />
-      ) : trial ? (
-        <span className="trialFoot80">
-          <Play size={13} /> {trial.summary || '실행 중'}
-        </span>
+      {graph116 ? (
+        <>
+          <button title="전달 목록" onClick={graph116.transfers}>
+            <List size={16} /> <span>전달 목록</span>
+          </button>
+          <button aria-label={expand ? 'API 접기' : 'API 펼치기'} onClick={toggleList}>
+            {expand ? <ChevronsDownUp size={16} /> : <ChevronsUpDown size={16} />}
+            <span>{expand ? '접기' : '펼치기'}</span>
+          </button>
+          <button title="분기, 경로, 자동 정렬, GSOP 표" onClick={() => graph116.advanced()}>
+            <Settings2 size={16} />
+            <span>그래프 도구</span>
+          </button>
+          {message && (
+            <span role="status" className="toast100" title={message}>
+              {message}
+            </span>
+          )}
+        </>
       ) : (
         <>
-          <button onClick={() => select('root')} className="info100">
-            <FileText size={15} />
-            절차 정보
+          <button type="button" className="layoutButton101" title="행과 연결로 편집" onClick={flipLayout}>
+            <ListPlus size={15} />
+            GSOP 표
           </button>
-          {!trial && !!model?.count && <span className="previewCount81">API 호출 {model.count}회</span>}
-          {message ? (
-            <span
-              className={a?.dragging ? 'toast100 dragMsg100' : 'toast100'}
-              role="status"
-              title={message}
-            >
-              {message}
+          {publishedView ? (
+            <GuideFooter />
+          ) : trial ? (
+            <span className="trialFoot80">
+              <Play size={13} /> {trial.summary || '실행 중'}
             </span>
           ) : (
             <>
-              <span className="keyNote100">
-                <ArrowDown size={13} />
-                순서
-              </span>
-              <span className="keyNote100 cond100">
-                <GitBranch size={13} />
-                조건
-              </span>
-              <span className="keyNote100 data100">
-                <Link2 size={13} />
-                데이터
-              </span>
+              <button onClick={() => select('root')} className="info100">
+                <FileText size={15} />
+                절차 정보
+              </button>
+              {!trial && !!model?.count && (
+                <span className="previewCount81">API 호출 {model.count}회</span>
+              )}
+              {message ? (
+                <span
+                  className={a?.dragging ? 'toast100 dragMsg100' : 'toast100'}
+                  role="status"
+                  title={message}
+                >
+                  {message}
+                </span>
+              ) : (
+                <>
+                  <span className="keyNote100">
+                    <ArrowDown size={13} />
+                    순서
+                  </span>
+                  <span className="keyNote100 cond100">
+                    <GitBranch size={13} />
+                    조건
+                  </span>
+                  <span className="keyNote100 data100">
+                    <Link2 size={13} />
+                    데이터
+                  </span>
+                </>
+              )}
             </>
           )}
         </>
@@ -331,7 +360,8 @@ function Empty100() {
 function View100({ Toolbar, Frame, flipLayout, camera }) {
   const flow = useFlow()
   const { p, f, free: a, trial, design, def, publishedView, zoom, setZoom, j, id, phone, select } = flow
-  const cardFlow = def?.canvas100?.view === 'data' || !!publishedView?.proc?.data_flow
+  const shared = !!flow.graph116
+  const cardFlow = shared || def?.canvas100?.view === 'data' || !!publishedView?.proc?.data_flow
   const graphKey = f.jobs.map((n) => n.job.id).join('|')
   const retain = camera.current?.key === graphKey && camera.current?.focus === j?.job.id
   // Use the same geometry in both modes. Show both ends of a short hand-off.
@@ -364,11 +394,25 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
   const groups = useMemo(() => a?.groups || stageGroups100(p), [p, a?.groups])
   const closed = a?.folded || folded
   const compact = phone
+  const available = shared ? canvasWidth : 0
+  const stepGap = canvasHeight <= 675 ? 23 : 25
   const insertWidth = cardFlow ? cardWidth114(compact) : 248
   const layout = useMemo(
     () =>
-      geometry100({ f, groups, xy, sizes, expand, folded: closed, delta: pending, compact, cardFlow }),
-    [f, groups, xy, sizes, expand, closed, pending, compact, cardFlow],
+      geometry100({
+        f,
+        groups,
+        xy,
+        sizes,
+        expand,
+        folded: closed,
+        delta: pending,
+        compact,
+        cardFlow,
+        available,
+        stepGap,
+      }),
+    [f, groups, xy, sizes, expand, closed, pending, compact, cardFlow, available, stepGap],
   )
   useCanvasEdge(box)
   const view = useRef(null)
@@ -398,9 +442,10 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     const nextZoom = whole ? Math.max(0.18, all) : all >= DETAIL_ZOOM ? all : across
     const z = Math.floor(nextZoom * 100 + 0.00001) / 100
     const x = b.clientWidth / 2 - (shape.x + shape.w / 2) * z,
-      y = whole
-        ? (b.clientHeight - shape.h * z) / 2 - shape.y * z
-        : (shape.h * z > b.clientHeight - 26 ? 8 : 12) - shape.y * z
+      y =
+        whole || (shared && shape.h * z <= b.clientHeight - 18)
+          ? (b.clientHeight - shape.h * z) / 2 - shape.y * z
+          : (shape.h * z > b.clientHeight - 26 ? 8 : 12) - shape.y * z
     intention.current = whole ? 'fit' : 'auto'
     if (!animate) displayZoom(z)
     rf.setViewport({ x, y, zoom: z }, { duration: animate ? speed() : 0 })
@@ -612,24 +657,24 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
       const pins =
         info.outgoing.length > 1 || info.outgoing.some((x) => x.branch)
           ? info.outgoing
-          : [{ key: 'new', sx: w / 2 }]
+          : [{ key: 'new', sx: w / 2, side: info.outgoing[0]?.side }]
       const targets = info.incoming.length ? info.incoming : [{ key: 'new', tx: w / 2 }]
       const handles = [
         ...targets.map((x) => ({
           id: 'in~' + x.key,
           type: 'target',
-          position: 'top',
-          x: x.tx - 5.5,
-          y: -5.5,
+          position: x.side ? 'left' : 'top',
+          x: (x.side ? 0 : x.tx) - 5.5,
+          y: (x.side ? h / 2 : 0) - 5.5,
           width: 11,
           height: 11,
         })),
         ...pins.map((x) => ({
           id: x.key,
           type: 'source',
-          position: 'bottom',
-          x: x.sx - 9.5,
-          y: h - 9.5,
+          position: x.side ? 'right' : 'bottom',
+          x: (x.side ? w : x.sx) - 9.5,
+          y: (x.side ? h / 2 : h) - 9.5,
           width: 19,
           height: 19,
         })),
@@ -844,21 +889,19 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
         ? connection.current?.create
           ? '카드에 놓아 연결 · 빈 곳에 놓아 작업 추가'
           : '연결할 작업에 놓으세요'
-        : n < 3 && !a.pending && !a.multi && !flow.rename
+        : !shared && n < 3 && !a.pending && !a.multi && !flow.rename
           ? '카드는 끌어 이동 · 아래 점에서 선 연결'
           : ''
+  function toggleList() {
+    if (n > 24) measure({})
+    setExpand((v) => !v)
+  }
   return (
     <Frame
       toolbar={
-        <Toolbar
-          tracker={j?.i || 0}
-          openList={expand}
-          toggleList={() => {
-            if (n > 24) measure({})
-            setExpand((v) => !v)
-          }}
-          highlight={jump}
-        />
+        !shared && (
+          <Toolbar tracker={j?.i || 0} openList={expand} toggleList={toggleList} highlight={jump} />
+        )
       }
       box={box}
       keptCount={n}
@@ -866,16 +909,23 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
       expand={expand}
       tools100={
         <>
-          <Tools100 />
-          {!!n && a?.editable && !a.pending && !a.multi && (flow.narrow || !flow.rail || flow.wide) && (
-            <div className="barEntry102 inputHost102">
-              <Insert101 mode="bar" />
-            </div>
-          )}
+          {(!shared || a?.pending || a?.multi) && <Tools100 />}
+          {!shared &&
+            !!n &&
+            a?.editable &&
+            !a.pending &&
+            !a.multi &&
+            (flow.narrow || !flow.rail || flow.wide) && (
+              <div className="barEntry102 inputHost102">
+                <Insert101 mode="bar" />
+              </div>
+            )}
         </>
       }
       bar100={
         <Rail100
+          expand={expand}
+          toggleList={toggleList}
           flipLayout={() => {
             camera.current = {
               key: graphKey,
@@ -1038,6 +1088,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
               if (Date.now() - beforeClick.current < 220) return
               if (a?.pending || a?.multi) a.dismiss()
               else if (a?.panel && !a.check()) a.dismiss()
+              else flow.graph116?.summary()
             }}
             onConnectStart={(ev, params) => {
               if (!can || params.handleType !== 'source' || connection.current?.reconnect) return
@@ -1073,7 +1124,12 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
               'edge.ariaLabel': '연결',
             }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={16} size={1.05} color="var(--grid97)" />
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={shared ? 20 : 16}
+              size={shared ? 1.8 : 1.05}
+              color={shared ? '#c7d8fa' : 'var(--grid97)'}
+            />
             {!!guides.length && (
               <ViewportPortal>
                 {guides.map((g) => (

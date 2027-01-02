@@ -4,7 +4,6 @@ import {
   Braces,
   CheckCircle2,
   ClipboardCheck,
-  Eye,
   FileSpreadsheet,
   FileText,
   GitBranch,
@@ -16,9 +15,7 @@ import {
   Plus,
   Redo2,
   Save,
-  Settings2,
   Table2,
-  Trash2,
   Undo2,
   Upload,
   Workflow,
@@ -29,37 +26,34 @@ import { useConfirmation } from '../../shared/Confirmation'
 import {
   appendCard,
   compatibleService,
+  canEditCard,
   accepts,
   bindRefs,
   inputText,
   connectCard,
-  displayRef,
   fieldFor,
   isFile,
   outputReceivers114,
+  selectedFile114,
   portRef,
   ports,
   sameRef,
   setMapping,
 } from '../../domain/graph/cards114.js'
-import { inputRefs, makeKey, labelOf, valueText } from '../../domain/connections/plan.js'
-import { size99 } from '../../shared/fileExchange99.js'
+import { fixedFileCount, inputRefs, makeKey, labelOf } from '../../domain/connections/plan.js'
+
 import { newId } from '../../domain/graph/actions.js'
-import { drop100 } from '../../domain/graph/free100.js'
+import { copy100, drop100 } from '../../domain/graph/free100.js'
 import { trialPlan } from '../../domain/graph/connectionPlan.js'
 import { testRead, exchangeFor } from './testRead.js'
 import { requestView } from './exchange110.js'
 import { Task114, outputValues } from './Task114.jsx'
-import {
-  Catalog114,
-  Mapping114,
-  FilePreview,
-  JSON114,
-  Dialog114,
-  TypeIcon,
-  inputName,
-} from './CardDialogs114.jsx'
+import { FilePreview, JSON114, Dialog114 } from './CardDialogs114.jsx'
+import { TaskMenu116 } from './TaskMenu116.jsx'
+import { Inspector116 } from './Inspector116.jsx'
+import { useInspector116 } from './useInspector116.js'
 import './workspace114.css'
+import './workspace116.css'
 
 export function CardHeader114({ def, change, saved, dirty, blocked, save, review, readOnly }) {
   return (
@@ -87,7 +81,7 @@ export function CardHeader114({ def, change, saved, dirty, blocked, save, review
           </button>
           <button className="blue114" disabled={blocked} onClick={review}>
             <Upload />
-            게시
+            게시 검토
           </button>
         </>
       )}
@@ -233,265 +227,6 @@ function OutputPreview114({ dialog, api, close }) {
     </>
   )
 }
-function Overview({ p, api, step, remove, disconnect, change }) {
-  const c = step.calls[0],
-    op = c?.op
-  const { map, connect, manual, inspect, trialFor, advanced, choose } = api
-  const next = p.byId.get(step.node.route ? step.node.route.next : p.steps[step.index + 1]?.key)
-  const result = api.resultFor(step)
-  const stale = c && !result && api.records.has(makeKey(step.key, c.l.id))
-  const trial = trialFor(step)
-  return (
-    <>
-      <div className="identity114">
-        <Braces />
-        <span>
-          {step.no} · {p.stages[step.stage - 1]?.name}
-        </span>
-        <Editable value={step.title} label="작업 이름" onChange={(v) => api.rename(step.key, v)} />
-      </div>
-      <section>
-        <h3>
-          연결 API <small>{step.calls.length} / 1</small>
-        </h3>
-        {step.calls.length > 1 || step.node.api_binding ? (
-          <button onClick={() => advanced(step)}>기존 연결 설정</button>
-        ) : !op ? (
-          <button className="outline114" onClick={() => connect(step)}>
-            <Plus /> API 연결
-          </button>
-        ) : (
-          <>
-            <div className="service114">
-              <div>
-                <b>{c.title}</b>
-                <small>
-                  <span className="method114" data-method={op.method}>
-                    {op.method}
-                  </span>{' '}
-                  {op.service?.replace(' · ' + op.method + ' ', ' ')} · v{op.version}
-                </small>
-              </div>
-              <button onClick={() => connect(step)}>API 변경</button>
-            </div>
-            <div className="line114 runState114">
-              {result ? (
-                <span>
-                  <CheckCircle2 />
-                  {result.status === 'skipped' ? '건너뜀' : '실행 성공'}
-                </span>
-              ) : (
-                <small>{stale ? '재실행 필요' : '실행 전'}</small>
-              )}
-              <button
-                className="blue114"
-                aria-label={result ? '선택한 작업 다시 실행' : '선택한 작업 API 실행'}
-                onClick={() => api.run(step)}
-              >
-                <Play />
-                {result ? '다시 실행' : 'API 실행'}
-              </button>
-            </div>
-            <div className="line114 confirmLine114">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={step.node.human_confirmation !== false}
-                  disabled={
-                    !!(
-                      step.node.review_source ||
-                      step.node.manual_outputs?.length ||
-                      step.node.confirmation_items?.length ||
-                      step.node.route?.judge ||
-                      step.node.confirmation_note_required
-                    )
-                  }
-                  onChange={(e) =>
-                    change((d) => {
-                      d.nodes[step.key].human_confirmation = e.target.checked
-                    })
-                  }
-                />{' '}
-                실행 후 담당자 확인
-              </label>
-              <button onClick={disconnect}>연결 해제</button>
-            </div>
-          </>
-        )}
-        <button onClick={() => manual(step)}>{step.node.instructions || '작업 내용'}</button>
-      </section>
-      <section>
-        <h3>
-          <Link2 />
-          {op ? '요청 항목' : '작업 INPUT'}{' '}
-          <small>{(op?.inputs.length || 0) + (step.node.flow_inputs?.length || 0)}</small>
-          {op && step.calls.length === 1 && (
-            <button aria-label="선택한 작업 요청 JSON" onClick={() => api.exchange(step, 'request')}>
-              <Braces /> 요청 JSON
-            </button>
-          )}
-        </h3>
-        {op?.inputs.map((t) => (
-          <button key={t.name} className="detailItem114" onClick={() => map(step, t)}>
-            <TypeIcon field={t.in === 'file' ? { type: 'file' } : t} />
-            <span>
-              <b>
-                {inputName(op, t)}
-                {t.required && <sup aria-label="필수"> *</sup>}
-              </b>
-              <small>{inputText(p, c.l.inputs[t.name], trial[t.name])}</small>
-            </span>
-            <span>
-              {c.l.inputs[t.name] && (!c.l.inputs[t.name].input || trial[t.name]) ? '변경' : '연결'}
-            </span>
-          </button>
-        ))}
-        {step.node.flow_inputs?.map((r, i) => (
-          <button className="choice114" key={i} onClick={() => map(step, null, r)}>
-            <TypeIcon field={fieldFor(p, r)} />
-            {displayRef(p, r)}
-          </button>
-        ))}
-        {!op && (
-          <button onClick={() => map(step)}>
-            <Plus /> 작업 INPUT 추가
-          </button>
-        )}
-      </section>
-      <section>
-        <h3>
-          <Upload />
-          산출물 <small>{(c ? ports(c).length : 0) + (step.node.manual_outputs?.length || 0)}</small>
-          {result && step.calls.length === 1 && (
-            <button aria-label="선택한 작업 응답 JSON" onClick={() => api.exchange(step, 'response')}>
-              <Braces /> 응답 JSON
-            </button>
-          )}
-        </h3>
-        {op?.file_outputs?.length > 0 && step.calls.length === 1 && (
-          <details>
-            <summary>받을 파일 선택</summary>
-            <small>
-              선택한 파일은 매 실행에서 모두 필요합니다. 다른 작업에 연결한 파일은 연결을 해제한 뒤
-              변경하세요.
-            </small>
-            {op.file_outputs.map((f) => {
-              const selected = c.l.file_outputs || []
-              const used = api.p.steps.some((s) =>
-                [...(s.node.flow_inputs || []), ...s.inputs.flatMap((a) => inputRefs(a.src))].some(
-                  (r) => r.job_id === step.key && r.connection_id === c.l.id && r.field === f.path,
-                ),
-              )
-              return (
-                <label key={f.path}>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(f.path)}
-                    disabled={used}
-                    onChange={(e) =>
-                      change((d) => {
-                        const target = d.nodes[step.key].api_connections[0]
-                        target.file_outputs = e.target.checked
-                          ? [...selected, f.path]
-                          : selected.filter((path) => path !== f.path)
-                      })
-                    }
-                  />
-                  {f.label}
-                </label>
-              )
-            })}
-          </details>
-        )}
-        {step.node.manual_outputs?.map((label) => (
-          <button key={label} onClick={() => api.output(step, label)}>
-            {label} · 직접 확인
-          </button>
-        ))}
-        {c && ports(c).length
-          ? ports(c)
-              .sort((a, b) => Number(!!isFile(b)) - Number(!!isFile(a)))
-              .map((f) => {
-                const files = result?.files?.[f.key] || []
-                const values = outputValues(result, f)
-                const detail =
-                  files.length > 1
-                    ? files.length + '개'
-                    : files.length
-                      ? [files[0].name !== f.label && files[0].name, size99(files[0].size)]
-                          .filter(Boolean)
-                          .join(' · ')
-                      : values.length > 1
-                        ? values.length + '건'
-                        : valueText(values[0])
-                return (
-                  <div className="line114 detailOutput114" key={f.key}>
-                    <button
-                      className="detailItem114"
-                      disabled={!result}
-                      onClick={() => inspect(step, c, f, files[0])}
-                    >
-                      <TypeIcon field={f} />
-                      <span>
-                        <b>{f.label}</b>
-                        {detail && <small>{detail}</small>}
-                      </span>
-                      {result && <Eye />}
-                    </button>
-                    {!step.node.local_result &&
-                      step.node.route?.mode !== 'end' &&
-                      step.calls.length === 1 && (
-                        <button
-                          aria-label={f.label + ' 산출물로 다음 작업 추가'}
-                          onClick={() => api.add({ ref: portRef(step, c, f) })}
-                        >
-                          <Plus />
-                          다음 작업
-                        </button>
-                      )}
-                  </div>
-                )
-              })
-          : !step.node.manual_outputs?.length && <small>지정한 산출물이 없습니다.</small>}
-        {!op && (
-          <button onClick={() => api.output(step)}>
-            <Plus /> 산출물 추가
-          </button>
-        )}
-      </section>
-      <section>
-        <h3>
-          <ArrowRight />
-          다음 작업
-        </h3>
-        {step.node.route?.mode === 'branch' ? (
-          <button onClick={() => advanced(step)}>분기 보기</button>
-        ) : next ? (
-          <button onClick={() => choose(next.key)}>
-            {next.no} {next.title}
-          </button>
-        ) : (
-          <>
-            <small>이 작업이 마지막 작업입니다.</small>
-            {!step.node.route?.judge && (
-              <button className="outline114" aria-label="절차 끝에 작업 추가" onClick={() => api.add()}>
-                <Plus />
-                작업 추가
-              </button>
-            )}
-          </>
-        )}
-        <button onClick={() => advanced(step)}>
-          <GitBranch /> 분기 및 상세 설정
-        </button>
-        <button onClick={remove}>
-          <Trash2 />
-          작업 삭제
-        </button>
-      </section>
-    </>
-  )
-}
 
 function ReviewTable({ p, mode, api }) {
   return (
@@ -557,8 +292,8 @@ export function Workspace114(props) {
   } = props
   const { bridge, record, records } = workbench
   const ask = useConfirmation()
-  const [left, showLeft] = useState(() => window.innerWidth > 970)
-  const [right, showRight] = useState(() => window.innerWidth > 1180)
+  const [tree, showLeft] = useState(null)
+
   const [filter, show] = useState('전체')
   const [dialog, open] = useState(null)
   const [attachments, attach] = useState({})
@@ -572,21 +307,70 @@ export function Workspace114(props) {
       active.current = false
     }
   }, [])
-  const selectedStep = p.byId.get(selected) || p.steps[0]
-  const readOnly = !!executionUnit || readingView
-  const close = () => open(null)
+  const [classic, setClassic] = useState(false)
+  const [dragging, draggingNow] = useState(null)
+  const [failure, setFailure] = useState(null)
   const graphMode = !workbench.active && !!props.drawGraph
-  const graph = () => props.guard(() => workbench.toggle(false))
-  function advanced(step) {
-    choose(step.key)
-    graph()
+  const readOnly = !!executionUnit || readingView
+  const panel = useInspector116(selected, !readOnly && !!p.steps.length)
+  const selectedStep = p.byId.get(selected) || p.steps[0]
+  const detail = panel.detail
+  const advancedMode = classic && graphMode
+  const close = () => open(null)
+  function graph() {
+    props.guard(() => {
+      setClassic(false)
+      workbench.toggle(false)
+    })
   }
+  function data() {
+    props.guard(() => {
+      setClassic(false)
+      workbench.toggle(true)
+    })
+  }
+  function advanced(step = selectedStep) {
+    props.guard(() => {
+      if (step) choose(step.key)
+      setClassic(true)
+      workbench.toggle(false)
+    })
+  }
+  function exitAdvanced() {
+    props.guard(() => {
+      if (props.page !== 'main') props.cancel()
+      setClassic(false)
+      workbench.toggle(false)
+    })
+  }
+  function select(step, kind = 'task', extra = {}, display = true) {
+    if (!step || readOnly) return
+    choose(step.key)
+    panel.select({ key: step.key, kind, connection: step.calls[0]?.l.id, ...extra }, display)
+  }
+  const apiInfo = (step) =>
+    canEditCard(step.node) ? select(step, step.calls[0]?.op ? 'api' : 'catalog') : advanced(step)
+  const details = (step) => select(step)
+  const summary = () => {
+    if (!readOnly) panel.summary()
+  }
+  const showError = (step) => select(step, 'error')
+  const activeError = (step) =>
+    !!failure && failure.def === def && failure.key === step.key && !resultFor(step)
+  const transfers = () => open({ kind: 'table', title: '전달 목록' })
   useEffect(() => {
+    if (readOnly || graphMode) return
     const card = [...(canvas.current?.querySelectorAll('.task114') || [])].find(
       (el) => el.dataset.key === selected,
     )
     card?.scrollIntoView({ block: 'nearest' })
-  }, [selected, p.steps.length, graphMode])
+  }, [selected, p.steps.length, graphMode, readOnly])
+
+  const left = tree ?? panel.vw > 1230
+  const side = readOnly || panel.open
+  const blocking = panel.open && (panel.full || panel.small)
+  const treePopup = left && panel.vw <= 1230 && !blocking
+
   const add = (options) => change((d) => appendCard(d, options), true)
   const rename = (key, v) =>
     change((d) => {
@@ -605,12 +389,11 @@ export function Workspace114(props) {
     recipients(step, call, field, resultFor(step)?.files?.[field.key], member)
   const lookupFor = (step) => (ref) => model.lookup(ref, step.key)
   function connect(step) {
-    choose(step.key)
-    open({ title: step.calls.length ? 'API 변경' : 'API 연결', kind: 'catalog', step })
+    if (!canEditCard(step.node)) return advanced(step)
+    select(step, 'catalog')
   }
   function manual(step) {
-    choose(step.key)
-    open({ title: '작업 내용', kind: 'task', step })
+    details(step)
   }
   function output(step, label) {
     choose(step.key)
@@ -629,13 +412,13 @@ export function Workspace114(props) {
     })
   }
   function map(step, param, initial) {
-    choose(step.key)
-    open({ title: param ? '작업 INPUT 연결' : '작업 INPUT', kind: 'input', step, param, initial })
+    if (!canEditCard(step.node)) return advanced(step)
+    select(step, 'input', { param: param?.name, initial })
   }
   function update(fn) {
     if (change(fn)) close()
   }
-  function bind(step, param, { value, refs, join, separator }, previous) {
+  function bind(step, param, { value, refs, join, separator }, previous, keep = false) {
     let field
     const changed = change((d) => {
       const n = d.nodes[step.key]
@@ -664,17 +447,78 @@ export function Workspace114(props) {
     })
     if (changed) {
       if (field) attach((old) => ({ ...old, [field]: value }))
-      choose(step.key)
+      if (!keep) {
+        if (param) map(step, param)
+        else details(step)
+      }
       close()
     }
+    return changed
   }
+  function matches(r, step, call, f, member) {
+    if (!r || !call || !f || r.job_id !== step.key || r.connection_id !== call.l.id || r.field !== f.key)
+      return false
+    if (!r.selection) return true
+    const files = resultFor(step)?.files?.[f.key]
+    return !!files?.[member] && selectedFile114(files, r.selection) === files[member]
+  }
+  function matchesInput(to, param, source, call, f, member) {
+    return inputRefs(to.calls[0]?.l.inputs[param.name]).some((r) => matches(r, source, call, f, member))
+  }
+  function linked(to, param) {
+    if (!panel.open) return false
+    if (detail.kind === 'input') return detail.key === to.key && detail.param === param.name
+    if (detail.kind !== 'output' || !selectedStep) return false
+    return matchesInput(
+      to,
+      param,
+      selectedStep,
+      selectedStep.calls[0],
+      { key: detail.field },
+      detail.member,
+    )
+  }
+  function lit(step, field, member) {
+    if (!panel.open) return false
+    if (detail.kind === 'output')
+      return detail.key === step.key && detail.field === field.key && detail.member === member
+    if (detail.kind !== 'input' || !detail.param || !selectedStep) return false
+    return matchesInput(selectedStep, { name: detail.param }, step, step.calls[0], field, member)
+  }
+  function mapReceiver(to, source, call, f, member) {
+    const param = to.calls[0]?.op?.inputs.find((t) => matchesInput(to, t, source, call, f, member))
+    if (!canEditCard(to.node)) return advanced(to)
+    show('전체')
+    map(to, param)
+  }
+  function deliver(step, param, ref, keep = false) {
+    if (readOnly || !ref || !canEditCard(step.node)) return
+    if (!(p.byId.get(ref.job_id)?.index < step.index))
+      return request.setError('앞 작업의 산출물만 연결할 수 있습니다.')
+    if (param && !accepts(p, step.calls[0].op, param, ref))
+      return request.setError('입력 형식이 맞지 않습니다. 다른 요청 항목을 선택하세요.')
+    const f = fieldFor(p, ref)
+    if (f?.array && !ref.selection && param && fixedFileCount(step.calls[0].op) === 1)
+      return map(step, param, ref)
+    if (f?.array && ref.selection?.by === 'position') {
+      const files = resultFor(p.byId.get(ref.job_id))?.files?.[ref.field]
+      const item = files?.[ref.selection.index]
+      if (item?.named && files.filter((v) => v.name === item.name).length === 1)
+        ref = { ...ref, selection: { by: 'name', name: item.name } }
+    }
+    return bind(step, param, { refs: [ref] }, null, keep)
+  }
+
   function beginDrag(e, ref) {
     drag.current = ref
+    draggingNow(ref)
+
     const root = e.currentTarget.closest('.desk79, .canvas114')
     e.currentTarget.addEventListener(
       'dragend',
       () => {
         drag.current = null
+        draggingNow(null)
         root?.querySelectorAll('.drop114').forEach((el) => el.classList.remove('drop114'))
       },
       { once: true },
@@ -684,12 +528,19 @@ export function Workspace114(props) {
   }
   function dropProps(step, param) {
     if (readOnly) return {}
+    const valid =
+      dragging &&
+      p.byId.get(dragging.job_id)?.index < step.index &&
+      (!param || accepts(p, step.calls[0].op, param, dragging))
+    const src = param && step.calls[0].l.inputs[param.name]
+    const occupied = src && (!src.input || trialFor(step)[param.name])
     return {
+      'data-drop': dragging ? (valid ? (occupied ? 'replace' : 'connect') : 'blocked') : undefined,
       onDragOver: (e) => {
         if (!drag.current) return
         e.preventDefault()
         e.stopPropagation()
-        e.currentTarget.classList.add('drop114')
+        if (valid) e.currentTarget.classList.add('drop114')
       },
       onDragLeave: (e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('drop114')
@@ -700,15 +551,10 @@ export function Workspace114(props) {
         ;(canvas.current || e.currentTarget.closest('.desk79'))
           ?.querySelectorAll('.drop114')
           .forEach((el) => el.classList.remove('drop114'))
-        const r = drag.current
+        const ref = drag.current
         drag.current = null
-        if (!r) return
-        if (!(p.byId.get(r.job_id)?.index < step.index))
-          return request.setError('앞 작업의 산출물만 연결할 수 있습니다.')
-        if (param && !accepts(p, step.calls[0].op, param, r))
-          return request.setError('입력 형식이 맞지 않습니다. 다른 요청 항목을 선택하세요.')
-        if (fieldFor(p, r)?.array) return map(step, param, r)
-        bind(step, param, { refs: [r] })
+        draggingNow(null)
+        deliver(step, param, ref)
       },
     }
   }
@@ -717,7 +563,8 @@ export function Workspace114(props) {
     return trialPlan(op, l, trialFor(step), lookupFor(step), 100, true)
   }
   function run(step) {
-    choose(step.key)
+    if (!canEditCard(step.node)) return advanced(step)
+    apiInfo(step)
     const { op, l } = step.calls[0]
     if (!compatibleService(p, step, op))
       return request.setError('내장 데이터 조회와 외부 API는 다른 절차에 연결해 주세요.')
@@ -739,12 +586,15 @@ export function Workspace114(props) {
             '에 ' +
             calls.length +
             '회 요청합니다. ' +
-            (file ? calls[0].values[file.name].map((f) => f.name).join(', ') : ''),
+            (file
+              ? calls.flatMap(({ values }) => (values[file.name] || []).map((f) => f.name)).join(', ')
+              : ''),
           file ? '전송' : '실행',
         ))
       )
         return
       const key = makeKey(step.key, l.id)
+      setFailure(null)
       record(key, null)
       try {
         const result = await testRead({
@@ -760,18 +610,26 @@ export function Workspace114(props) {
         })
         if (active.current) record(key, result)
       } catch (e) {
-        if (e.data110 && active.current) open({ title: 'API 실행 오류', kind: 'json', value: e.data110 })
+        if (active.current) {
+          setFailure({ def, key: step.key, message: e.message, data: e.data110 })
+          showError(step)
+        }
         throw e
       } finally {
         if (active.current) setCurrent('')
       }
     })
   }
-  function exchange(step, kind) {
-    const result = resultFor(step)
-    const data = exchangeFor(result)
+  function exchange(step, mode) {
+    if (!readOnly) return select(step, 'json', { mode })
+    const data = exchangeData(step, mode)
+    if (data.problem) request.setError(data.problem)
+    else open({ title: mode === 'request' ? '요청 JSON' : '응답 JSON', kind: 'json', value: data.value })
+  }
+  function exchangeData(step, kind) {
     try {
-      const list = data?.map((t) => t[kind])
+      const result = resultFor(step)
+      const list = exchangeFor(result)?.map((t) => t[kind])
       const value =
         list?.length && list.every((v) => v !== undefined)
           ? list
@@ -779,27 +637,33 @@ export function Workspace114(props) {
             ? requestsFor(step).map((req) => requestView(step.calls[0].op, req.values))
             : result?.items?.map((it) => it.row)
       if (!value?.length) throw Error('표시할 결과가 없습니다.')
-      open({
-        title: kind === 'request' ? '요청 JSON' : '응답 JSON',
-        kind: 'json',
-        value: value.length === 1 ? value[0] : value,
-      })
+      return { value: value.length === 1 ? value[0] : value }
     } catch (e) {
-      request.setError(e.message || '요청 값을 확인하세요.')
+      return { problem: e.message || '요청 값을 확인하세요.' }
     }
   }
   function inspect(step, call, f, asset) {
-    const values = outputValues(resultFor(step), f)
-    open({
-      title: (asset && !f.array ? asset.name : labelOf(f)) + ' 미리보기',
-      step,
-      call,
-      field: f,
-      kind: asset ? 'file' : 'json',
-      value: asset || (values.length === 1 ? values[0] : values),
-    })
+    if (readOnly) {
+      const values = outputValues(resultFor(step), f)
+      open({
+        title: (asset && !f.array ? asset.name : labelOf(f)) + ' 미리보기',
+        step,
+        call,
+        field: f,
+        kind: asset ? 'file' : 'json',
+        value: asset || (values.length === 1 ? values[0] : values),
+      })
+      return
+    }
+    const index = asset && f.array ? resultFor(step)?.files?.[f.key]?.indexOf(asset) : -1
+    select(step, 'output', { field: f.key, member: index >= 0 ? index : undefined, fileId: asset?.id })
   }
-  async function remove() {
+  function duplicate(step) {
+    if (props.locked || readOnly) return
+    change((d) => copy100(d, step.key), true)
+  }
+
+  async function remove(selectedStep) {
     const key = selectedStep.key
     if (await ask('작업을 삭제할까요?', selectedStep.no + ' ' + selectedStep.title, '삭제', true))
       change((d) => {
@@ -812,14 +676,52 @@ export function Workspace114(props) {
   }
   const api = {
     output,
-    selected: selectedStep?.key,
+    selected: !readOnly && detail.kind === 'summary' ? undefined : selectedStep?.key,
     p,
     choose,
     rename,
-    details: (step) => {
-      choose(step.key)
-      showRight(true)
+    detail,
+    panel,
+    change,
+    issues,
+    def,
+    mapReceiver,
+    deliver,
+    matchesInput,
+    lit,
+    linked,
+    apiInfo,
+    details,
+    summary,
+    activeError,
+    failure,
+    showError,
+    advancedMode,
+    exitAdvanced,
+    graph,
+    data,
+    transfers,
+    dragging,
+    lookupFor,
+    bind,
+    disconnect,
+    register: openRegistrationPanel,
+    pending: request.pending,
+    connectTo: (step, op, mapping) => {
+      if (change((d) => connectCard(d, p, step, op, mapping)))
+        select(step, 'api', { connection: undefined })
     },
+    menu: (step) =>
+      readOnly ? null : (
+        <TaskMenu116
+          step={step}
+          rename={(value) => rename(step.key, value)}
+          duplicate={() => duplicate(step)}
+          remove={() => remove(step)}
+        />
+      ),
+    renderShell: !readOnly && graphMode ? renderShell : null,
+    exchangeData,
     map,
     run,
     trialFor,
@@ -840,36 +742,7 @@ export function Workspace114(props) {
   const modal = dialog && (
     <Dialog114 title={dialog.title} close={close}>
       {request.error && <p role="alert">{request.error}</p>}
-      {dialog.kind === 'catalog' && (
-        <Catalog114
-          p={p}
-          step={dialog.step}
-          register={
-            openRegistrationPanel &&
-            (() => {
-              close()
-              openRegistrationPanel()
-            })
-          }
-          onConnect={(op, mapping) => update((d) => connectCard(d, p, dialog.step, op, mapping))}
-        />
-      )}
-      {dialog.kind === 'input' && (
-        <Mapping114
-          {...dialog}
-          p={p}
-          op={dialog.step.calls[0]?.op}
-          src={dialog.step.calls[0]?.l.inputs[dialog.param?.name]}
-          trial={trialFor(dialog.step)[dialog.param?.name]}
-          lookup={lookupFor(dialog.step)}
-          apply={(data) => bind(dialog.step, dialog.param, data, dialog.initial)}
-          clear={
-            dialog.param || dialog.initial
-              ? () => bind(dialog.step, dialog.param, {}, dialog.initial)
-              : null
-          }
-        />
-      )}
+
       {dialog.kind === 'json' && <JSON114 value={dialog.value} />}
       {dialog.kind === 'file' && <OutputPreview114 {...{ dialog, api, close }} />}
       {dialog.kind === 'table' && <ReviewTable mode={dialog.title} api={api} p={p} />}
@@ -898,66 +771,6 @@ export function Workspace114(props) {
           </footer>
         </form>
       )}
-      {dialog.kind === 'task' && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            const input = new FormData(e.currentTarget)
-            update((d) => {
-              const t = d.nodes[dialog.step.key]
-              t.instructions = input.get('instructions').trim()
-              t.rule = input.get('rule').trim()
-            })
-          }}
-        >
-          <label>
-            수행 내용
-            <textarea
-              name="instructions"
-              className="field-input"
-              rows={4}
-              defaultValue={dialog.step.node.instructions}
-            />
-          </label>
-          <label>
-            판단 기준
-            <textarea name="rule" className="field-input" rows={3} defaultValue={dialog.step.node.rule} />
-          </label>
-          <footer>
-            <button className="blue114" type="submit">
-              적용
-            </button>
-          </footer>
-        </form>
-      )}
-      {dialog.kind === 'check' && (
-        <>
-          {!issues.length && <b>연결 오류가 없습니다.</b>}
-          {issues.map((issue, i) => (
-            <button
-              key={i}
-              onClick={() => {
-                choose(issue.id)
-                close()
-              }}
-            >
-              {issue.message}
-            </button>
-          ))}
-          {p.steps.flatMap((s) =>
-            s.calls.flatMap(
-              (c) =>
-                c.op?.inputs
-                  .filter((t) => t.required && c.l.inputs[t.name]?.input)
-                  .map((t) => (
-                    <button key={s.key + c.l.id + t.name} onClick={() => map(s, t)}>
-                      {s.no} {labelOf(t)} · 실행 전 값 필요
-                    </button>
-                  )) || [],
-            ),
-          )}
-        </>
-      )}
     </Dialog114>
   )
   if (graphMode)
@@ -984,218 +797,250 @@ export function Workspace114(props) {
         }
       />
     )
-  const side = readOnly || right
-  return (
-    <>
-      <div className="bar114">
-        <button onClick={props.back}>‹ 업무 절차</button>
-        {!readOnly && openRegistrationPanel && (
-          <button onClick={openRegistrationPanel}>
-            <Braces /> API 등록
-          </button>
-        )}
-        <CardHeader114 {...props} readOnly={readOnly} />
-      </div>
-      <div
-        className={
-          'flowDesk114' +
-          (left ? ' left114' : '') +
-          (side ? ' right114' : '') +
-          (readOnly ? ' read114' : '')
-        }
-      >
-        {left && (
-          <aside className="tree114">
-            <header>
-              절차 구성
-              <button aria-label="절차 구성 닫기" onClick={() => showLeft(false)}>
-                <PanelLeft />
-              </button>
-            </header>
-            <nav aria-label="절차 구성">
-              {p.stages.map((s, i) => (
-                <section key={s.key}>
-                  <b>
-                    <span>{String(i + 1).padStart(2, '0')}</span>
-                    {readOnly ? (
-                      s.name
-                    ) : (
-                      <Editable value={s.name} label="단계 이름" onChange={(v) => rename(s.key, v)} />
-                    )}
-                  </b>
-                  {s.steps.map((t) => (
-                    <button
-                      key={t.key}
-                      aria-current={t === selectedStep ? 'step' : undefined}
-                      onClick={() => {
-                        choose(t.key)
-                        if (window.innerWidth < 971) showLeft(false)
-                      }}
-                    >
-                      <span>{t.no}</span>
-                      {t.title}
-                      {t.calls.length > 0 && <Braces />}
-                    </button>
-                  ))}
-                </section>
-              ))}
-              {!readOnly && (
-                <button onClick={() => add({ stage: true })}>
-                  <Plus />새 단계 추가
-                </button>
-              )}
-            </nav>
-            <footer>
-              <small>
-                산출물을 다음 작업의 INPUT으로 끌어 놓으세요. API 실행은 연결한 서비스에 실제로
-                요청합니다.
-              </small>
-            </footer>
-          </aside>
-        )}
-        <div className="middle114">
-          <div className="tools114">
-            <button aria-label="절차 구성 열기" onClick={() => showLeft(!left)}>
-              <PanelLeft />
+  return renderShell()
+  function renderShell(graphCanvas) {
+    const shown = !readOnly && panel.open
+    return (
+      <>
+        <div className="bar114 bar116" inert={blocking || treePopup}>
+          <button onClick={props.back}>‹ 업무 절차</button>
+          {!readOnly && openRegistrationPanel && (
+            <button onClick={openRegistrationPanel}>
+              <Braces /> API 등록
             </button>
-            <span className="tab114">
-              <GitBranch />
-              데이터 흐름
-            </span>
-            {!readOnly && (
-              <>
-                <button onClick={graph}>
-                  <Workflow />
-                  전체 그래프
-                </button>
-                <span className="space114" />
-                <button
-                  aria-label="실행 취소"
-                  disabled={!props.past.length || props.locked}
-                  onClick={props.undo}
-                >
-                  <Undo2 />
-                </button>
-                <button
-                  aria-label="다시 적용"
-                  disabled={!props.future.length || props.locked}
-                  onClick={props.redo}
-                >
-                  <Redo2 />
-                </button>
-                <button onClick={() => open({ kind: 'check', title: '연결 점검' })}>
-                  <ClipboardCheck />
-                  연결 점검
-                </button>
-                <button className="outline114" disabled={blocked} onClick={() => props.startScope('all')}>
-                  <Play />
-                  전체 실행
-                </button>
-                <button className="blue114" disabled={props.locked} onClick={() => add()}>
-                  <Plus />
-                  작업 추가
-                </button>
-                <button aria-label="작업 설정 열기" onClick={() => showRight(!right)}>
-                  <PanelRight />
-                </button>
-              </>
-            )}
-            {executionUnit && (
-              <button onClick={props.closeRun} disabled={executionUnit.busy}>
-                편집으로 돌아가기
-              </button>
-            )}
-          </div>
-          {!readOnly && (request.error || request.notice || request.pending || blocked) && (
-            <div className="feedback114" role="status">
-              {current || request.error || request.notice || issues[0]?.message || '처리 중'}
-              <button
-                aria-label="안내 닫기"
-                onClick={() => {
-                  request.setError('')
-                  request.setNotice('')
-                }}
-              >
-                <X />
-              </button>
-            </div>
           )}
-          <div
-            className="canvas114 dots114"
-            ref={canvas}
-            inert={request.pending}
-            onDragEnd={() => {
-              drag.current = null
-              canvas.current.querySelectorAll('.drop114').forEach((el) => el.classList.remove('drop114'))
-            }}
-          >
-            {p.steps.map((t, i) => {
-              const last = p.steps[i - 1],
-                route = last?.node.route
-              return (
-                <div key={t.key} className="wrap114">
-                  {i > 0 &&
-                    (route && route.next !== t.key ? (
-                      <button className="branch114" onClick={() => !readOnly && advanced(last)}>
-                        <GitBranch />
-                        {route.mode === 'branch' ? '분기 경로' : '별도 경로'}
-                      </button>
-                    ) : (
-                      <div className="connector114" />
-                    ))}
-                  <Task114 api={api} step={t} />
-                </div>
-              )
-            })}
-            {!readOnly && (
-              <button className="outline114 add114" onClick={() => add()}>
-                <Plus /> 다음 작업 추가
-              </button>
-            )}
-          </div>
-          <footer>
-            <button onClick={() => open({ kind: 'table', title: 'GSOP 표' })}>
-              <Table2 />
-              GSOP 표
-            </button>
-            <button onClick={() => open({ kind: 'table', title: '전달 목록' })}>
-              <List />
-              전달 목록
-            </button>
-            <span className="space114" />
-            <div className="switch114">
-              {['전체', '데이터', '파일'].map((t) => (
-                <button key={t} aria-pressed={filter === t} onClick={() => show(t)}>
-                  {t}
-                </button>
-              ))}
-            </div>
-          </footer>
+          <CardHeader114 {...props} readOnly={readOnly} />
         </div>
-        {readOnly ? (
-          <div className="desk79 edit80 flow81 side114">
-            <div className="sideSlot81">
-              <div className="kept92">{children}</div>
-            </div>
-          </div>
-        ) : (
-          right && (
-            <aside className="details114">
+        <div
+          className={
+            'flowDesk114 work116' +
+            (graphCanvas ? ' graph116' : '') +
+            (left ? ' left114' : '') +
+            (side ? ' right114' : '') +
+            (readOnly ? ' read114' : '')
+          }
+        >
+          {(blocking || treePopup) && (
+            <button
+              type="button"
+              aria-label="패널 닫기"
+              className="shield116"
+              onClick={() => (blocking ? panel.close() : showLeft(false))}
+            />
+          )}
+          {left && !blocking && (
+            <aside className="tree114">
               <header>
-                <Settings2 />
-                작업 설정
-                <button aria-label="작업 설정 닫기" onClick={() => showRight(false)}>
-                  <PanelRight />
+                절차 구성
+                <button aria-label="절차 구성 닫기" onClick={() => showLeft(false)}>
+                  <PanelLeft />
                 </button>
               </header>
-              <div>
-                <Overview {...{ p, api, step: selectedStep, remove, disconnect, change }} />
-              </div>
+              <nav aria-label="절차 구성">
+                {p.stages.map((s, i) => (
+                  <section key={s.key}>
+                    <b>
+                      <span>{String(i + 1).padStart(2, '0')}</span>
+                      {readOnly ? (
+                        s.name
+                      ) : (
+                        <Editable value={s.name} label="단계 이름" onChange={(v) => rename(s.key, v)} />
+                      )}
+                    </b>
+                    {s.steps.map((t) => (
+                      <button
+                        key={t.key}
+                        aria-current={t === selectedStep ? 'step' : undefined}
+                        onClick={() => {
+                          if (readOnly) choose(t.key)
+                          if (!readOnly) select(t, 'task', {}, !panel.small)
+                          if (panel.vw <= 1230) showLeft(false)
+                        }}
+                      >
+                        <span>{t.no}</span>
+                        {t.title}
+                        {resultFor(t) ? (
+                          <CheckCircle2 className="done116" />
+                        ) : (
+                          t.calls.length > 0 && <Braces />
+                        )}
+                      </button>
+                    ))}
+                  </section>
+                ))}
+                {!readOnly && (
+                  <button onClick={() => add({ stage: true })}>
+                    <Plus />새 단계 추가
+                  </button>
+                )}
+              </nav>
+              <footer>
+                <small>
+                  산출물을 다음 작업의 INPUT으로 끌어 놓으세요. API 실행은 연결한 서비스에 실제로
+                  요청합니다.
+                </small>
+              </footer>
             </aside>
-          )
-        )}
-        {modal}
-      </div>
-    </>
-  )
+          )}
+          <div className="middle114" inert={blocking || treePopup}>
+            <div className="tools114">
+              {!left && (
+                <button aria-label="절차 구성 열기" onClick={() => showLeft(true)}>
+                  <PanelLeft />
+                </button>
+              )}
+              <nav className="tabs116 graphTabs114" aria-label="초안 보기">
+                <button aria-pressed={!graphCanvas} disabled={!graphCanvas} onClick={data}>
+                  <GitBranch />
+                  데이터 흐름
+                </button>
+                {!readOnly && (
+                  <button aria-pressed={!!graphCanvas} disabled={!!graphCanvas} onClick={graph}>
+                    <Workflow />
+                    전체 그래프
+                  </button>
+                )}
+              </nav>
+              {!readOnly && (
+                <>
+                  <span className="space114" />
+                  <button
+                    aria-label="실행 취소"
+                    disabled={!props.past.length || props.locked}
+                    onClick={props.undo}
+                  >
+                    <Undo2 />
+                  </button>
+                  <button
+                    aria-label="다시 적용"
+                    disabled={!props.future.length || props.locked}
+                    onClick={props.redo}
+                  >
+                    <Redo2 />
+                  </button>
+                  <button aria-label="연결 점검" onClick={summary}>
+                    <ClipboardCheck />
+                    <span>연결 점검</span>
+                  </button>
+                  <button
+                    aria-label="전체 실행"
+                    className="outline114"
+                    disabled={blocked}
+                    onClick={() => props.startScope('all')}
+                  >
+                    <Play />
+                    <span>전체 실행</span>
+                  </button>
+                  <button
+                    aria-label="작업 추가"
+                    className="blue114"
+                    disabled={props.locked}
+                    onClick={() => add()}
+                  >
+                    <Plus />
+                    <span>작업 추가</span>
+                  </button>
+                  {!shown && (
+                    <button aria-label="상세 패널 열기" onClick={panel.reveal}>
+                      <PanelRight />
+                    </button>
+                  )}
+                </>
+              )}
+              {executionUnit && (
+                <button onClick={props.closeRun} disabled={executionUnit.busy}>
+                  편집으로 돌아가기
+                </button>
+              )}
+            </div>
+            {!readOnly && (request.error || request.notice || request.pending || blocked) && (
+              <div className="feedback114" role="status">
+                {current || request.error || request.notice || issues[0]?.message || '처리 중'}
+                <button
+                  aria-label="안내 닫기"
+                  onClick={() => {
+                    request.setError('')
+                    request.setNotice('')
+                  }}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
+            {graphCanvas || (
+              <>
+                <div
+                  onClick={(e) => {
+                    if (!readOnly && !e.target.closest('.task114,button,input,dialog')) summary()
+                  }}
+                  className="canvas114 dots114"
+                  ref={canvas}
+                  inert={request.pending}
+                  onDragEnd={() => {
+                    drag.current = null
+                    draggingNow(null)
+                    canvas.current
+                      .querySelectorAll('.drop114')
+                      .forEach((el) => el.classList.remove('drop114'))
+                  }}
+                >
+                  {p.steps.map((t, i) => {
+                    const last = p.steps[i - 1],
+                      route = last?.node.route
+                    return (
+                      <div key={t.key} className="wrap114">
+                        {i > 0 &&
+                          (route && route.next !== t.key ? (
+                            <button className="branch114" onClick={() => !readOnly && advanced(last)}>
+                              <GitBranch />
+                              {route.mode === 'branch' ? '분기 경로' : '별도 경로'}
+                            </button>
+                          ) : (
+                            <div className="connector114" />
+                          ))}
+                        <Task114 api={api} step={t} />
+                      </div>
+                    )
+                  })}
+                  {!readOnly && (
+                    <button className="outline114 add114" onClick={() => add()}>
+                      <Plus /> 다음 작업 추가
+                    </button>
+                  )}
+                </div>
+                <footer>
+                  <button onClick={() => open({ kind: 'table', title: 'GSOP 표' })}>
+                    <Table2 />
+                    GSOP 표
+                  </button>
+                  <button onClick={() => open({ kind: 'table', title: '전달 목록' })}>
+                    <List />
+                    전달 목록
+                  </button>
+                  <span className="space114" />
+                  <div className="switch114">
+                    {['전체', '데이터', '파일'].map((t) => (
+                      <button key={t} aria-pressed={filter === t} onClick={() => show(t)}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </footer>
+              </>
+            )}
+          </div>
+          {readOnly ? (
+            <div className="desk79 edit80 flow81 side114">
+              <div className="sideSlot81">
+                <div className="kept92">{children}</div>
+              </div>
+            </div>
+          ) : (
+            shown && <Inspector116 api={api} step={selectedStep} />
+          )}
+          {!graphCanvas && modal}
+        </div>
+      </>
+    )
+  }
 }

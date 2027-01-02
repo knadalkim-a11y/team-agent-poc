@@ -1,0 +1,414 @@
+/* Keep React Flow's real handles and controls inside the shared workspace.
+   The free editor, published graph and execution reader keep their own layout. */
+.workspace86.edition94 .work116 .desk79.graph116 {
+  &,
+  & > .body79,
+  & .board79.unified92 {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+    box-shadow: none;
+  }
+  & .board79.unified92 .free100 {
+    flex: 1;
+    min-height: 0;
+    background-color: #f6f8fd;
+    scrollbar-gutter: auto;
+  }
+  & .free100 .frameBox100 {
+    border: 1px solid #bfd2f4;
+    border-radius: 17px;
+    background: #ffffff82;
+  }
+  & .free100 .groupHead100 {
+    height: 40px;
+    padding: 0 8px;
+    gap: 3px;
+    color: #49628a;
+  }
+  & .free100 .groupHead100 .fold100 {
+    order: 1;
+  }
+  & .free100 .groupHead100 .addWithin100 {
+    order: 2;
+  }
+  @media (hover: hover) {
+    &
+      .free100
+      .frameBox100:not(.closed100)
+      .groupHead100:not(:hover, :focus-within)
+      :is(.fold100, .stage81) {
+      opacity: 0;
+    }
+  }
+  & .free100 .groupHead100 .groupTitle100 b {
+    font-size: 13px;
+    font-weight: 700;
+    color: #294b83;
+  }
+  & .groupTitle100 span,
+  & .dragDots100,
+  & .editChip100,
+  & .groupHead100 .railGrip100 {
+    display: none;
+  }
+  & .free100 .react-flow__handle.out100.react-flow__handle-right {
+    left: auto;
+    right: 0;
+    top: 50%;
+    bottom: auto;
+    transform: translate(50%, -50%);
+  }
+  & .free100 .react-flow__handle.in100.react-flow__handle-left {
+    left: 0;
+    top: 50%;
+  }
+  & .free100 .react-flow__handle.in100:not(:hover) {
+    width: 7px;
+    height: 7px;
+  }
+  & .free100:not(.connecting100) .react-flow__handle.in100:not(:hover) {
+    opacity: 0;
+  }
+  & .board79 .mapBar79.footCanvas100 {
+    height: 42px;
+    min-height: 0;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 12px;
+    border-top: 1px solid #d9e2f6;
+    background: #fff;
+    color: #456087;
+    scrollbar-width: thin;
+  }
+  & .footCanvas100 .zoom100 {
+    flex: none;
+    margin-left: auto;
+    gap: 1px;
+  }
+  & .footCanvas100 button {
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 0;
+    background: transparent;
+    min-height: 30px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  & .footCanvas100 .zoom100 button {
+    padding: 4px;
+  }
+  & .footCanvas100 .zoom100 button:nth-child(1) {
+    order: 1;
+  }
+  @media (max-height: 810px) {
+    & .board79 .mapBar79.footCanvas100 {
+      height: 40px;
+    }
+  }
+  @media (max-width: 1020px) {
+    & .footCanvas100 button span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+}
+/* Scope density overrides to the editable graph. Node width and height are
+   observed by Canvas100, so spacing here must not depend on the zoom factor. */
+.workspace86.edition94
+  .work116
+  .desk79.graph116
+  .board79.unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80.dataFace114 {
+  --bodyGC: 11.5px;
+  --touchGC: 24px;
+  --row116: 31px;
+  --header116: 39px;
+  --label116: 28px;
+  @media (max-height: 810px) {
+    --row116: 29px;
+    --header116: 36px;
+    --label116: 26px;
+  }
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  border: 1px solid #c7d8fa;
+  border-radius: 13px;
+  color: #192e55;
+  background: #fff;
+  box-shadow: 0 2px 5px #122f6d0a;
+  &.chosen79 {
+    border-color: #3062ff;
+    box-shadow:
+      0 0 0 1px #3062ff,
+      0 2px 5px #12368c14;
+  }
+  & button {
+    letter-spacing: -0.2px;
+  }
+  & .headGC114 {
+    min-height: var(--header116);
+    gap: 5px;
+    padding: 0 5px 0 8px;
+    background: #f8faff;
+    border-bottom: 1px solid #dbe5fa;
+    margin: 0;
+  }
+  &.chosen79 .headGC114 {
+    background: #edf3ff;
+  }
+  & .headGC114 .nodeHeader79:not(.inline80) {
+    flex: 0 1 auto;
+    max-width: 48%;
+    padding: 0;
+    min-height: var(--touchGC);
+  }
+  & .headGC114 .nodeHeader79::before,
+  & .headGC114 .nodeStatus79 {
+    display: none;
+  }
+  & .headGC114 .number79 {
+    color: #2355d9;
+    font-size: 12px;
+    font-weight: 720;
+  }
+  & .headGC114 .taskHeading80 b {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #192e55;
+    font-size: 12.6px;
+    font-weight: 730;
+  }
+  &.chosen79 .taskHeading80 b {
+    color: #2251d7;
+  }
+  & .headGC114 .apiGC114 {
+    min-width: 0;
+    flex: 0 1 auto;
+    padding: 1px 4px;
+    min-height: 24px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #395781;
+  }
+  & .headGC114 .apiGC114 b {
+    font-size: 10px;
+    font-weight: 735;
+  }
+  @container node100 (max-width:350px) {
+    & .headGC114 .apiGC114 b {
+      display: none;
+    }
+  }
+  & .headGC114 .apiGC114 span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 590;
+    font-size: 11.3px;
+  }
+  & .fillGC116 {
+    flex: 1;
+  }
+  & .headGC114 .iconGC114 {
+    height: 26px;
+    background: #2554de;
+    color: white;
+    border-color: transparent;
+  }
+  & .headGC114 .iconGC114[data-rerun] {
+    background: #e4f7f0;
+    color: #16745c;
+    border-color: #bbe6d7;
+  }
+  & .headGC114 .failedGC116 {
+    color: #b82720;
+    padding: 2px;
+  }
+  & .headGC114 .ttMore {
+    padding: 0;
+    min-width: 24px;
+    width: 24px;
+    color: #48638f;
+  }
+  & .headGC114 button svg {
+    width: 14px;
+    height: 14px;
+  }
+  & .headGC114 .ttMore svg {
+    width: 16px;
+    height: 16px;
+  }
+  & .rowsGC114 {
+    padding: 0 10px 9px;
+    gap: 0;
+  }
+  & .rowGC114 {
+    grid-template-columns: 51% 9% 40%;
+  }
+  & .labelsGC114 {
+    grid-template-columns: 51% 9% 1fr 24px;
+    height: var(--label116);
+  }
+  & .labelsGC114 button:nth-child(2) {
+    grid-column: 3;
+  }
+  & .labelsGC114 button,
+  & .chipsGC114 .openGC116,
+  & .chipsGC114 > small {
+    justify-content: flex-start;
+    padding: 0;
+    color: #536b92;
+    font-size: 11.7px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  & .rowGC114:not(.labelsGC114) + .rowGC114 {
+    margin-top: 5px;
+  }
+  & .rowGC114 .sourceGC114 {
+    height: var(--row116);
+    padding: 2px 4px;
+    gap: 4px;
+    border-color: #d2def6;
+  }
+  & .rowGC114 .sourceGC114 svg:first-child,
+  & .rowGC114 .sourceGC114 b {
+    flex: none;
+    box-sizing: border-box;
+    height: 19px;
+    width: 20px;
+    display: grid;
+    place-items: center;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: #2659c8;
+    background: #edf3ff;
+    border-radius: 4px;
+  }
+  & .rowGC114 .sourceGC114[data-file] svg:first-child {
+    color: #077760;
+    background: #e3f6f0;
+  }
+  & .rowGC114 .sourceGC114 svg:last-child {
+    width: 12px;
+  }
+  & .rowGC114 .arrowGC114 {
+    width: 16px;
+    height: 16px;
+  }
+  & .rowGC114 .paramGC114 {
+    justify-content: flex-start;
+    font-size: 12px;
+    font-weight: 640;
+    padding: 0;
+    min-width: 0;
+  }
+  & .rowGC114 .paramGC114 svg {
+    color: #c12420;
+    width: 14px;
+    height: 14px;
+  }
+  & .rowsGC114 .optionalGC116 {
+    min-height: 0;
+    height: 24px;
+    margin-bottom: -2px;
+    justify-self: start;
+    color: #536b92;
+    padding: 4px 4px 0;
+    font-weight: 550;
+    font-size: 11.5px;
+  }
+  & .optionalGC116 svg {
+    width: 12px;
+    height: 12px;
+  }
+  & .optionalGC116[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  & .chipsGC114 {
+    padding: 7px 9px;
+    gap: 4px;
+    min-height: 46px;
+    border-top: 1px solid #d9e2f6;
+  }
+  & .chipsGC114 .chipGC114 {
+    height: 26px;
+    color: #2251cc;
+    background: #edf3ff;
+    border: 1px solid #dbe7ff;
+    font-size: 11.5px;
+    font-weight: 640;
+    padding: 3px 5px;
+  }
+  & .chipsGC114 .chipGC114[data-file] {
+    color: #14624f;
+    background: #effbf7;
+    border-color: #b4e8d8;
+  }
+  & .chipsGC114 .chipGC114 svg,
+  & .iconGC114 svg {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+  }
+  & :is(.labelsGC114, .chipsGC114) .iconGC114 {
+    margin-left: auto;
+    justify-content: center;
+    width: 24px;
+    min-width: 24px;
+    color: #3162e7;
+    background: transparent;
+    border: 1px solid transparent;
+  }
+  & .headGC114 .apiGC114[aria-pressed='true'],
+  & .iconGC114[aria-pressed='true'],
+  & .chipGC114[data-lit],
+  & .rowGC114[data-lit] .sourceGC114 {
+    color: #2354de;
+    background: #fff;
+    border-color: #8daff8;
+  }
+  & .rowGC114[data-drop='blocked'] {
+    opacity: 0.45;
+  }
+  & .rowGC114:is([data-drop='connect'], [data-drop='replace']) .sourceGC114 {
+    border: 1px dashed var(--blue114);
+    background: var(--tint114);
+    color: var(--blue114);
+    & > svg:last-child {
+      display: none;
+    }
+    &::after {
+      content: '연결';
+      flex: none;
+      font-weight: 700;
+    }
+  }
+  & .rowGC114[data-drop='replace'] .sourceGC114::after {
+    content: '교체';
+  }
+  & .rowGC114[data-lit] .paramGC114 {
+    color: #2354de;
+  }
+}
