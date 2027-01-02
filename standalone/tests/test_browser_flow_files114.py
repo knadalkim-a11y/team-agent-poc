@@ -179,17 +179,19 @@ def test_openapi_nested_inputs_match_workflow(app, receiver):
     page.locator(".start114").get_by_label("절차 이름", exact=True).fill("엑셀 예시")
     button(page, "첫 작업 추가")
     card = page.locator(".task114")
-    button(page, "API 연결", ".task114")
+    button(page, "도구 연결", ".task114")
     choice = page.locator(".catalog116 .choice114").filter(has_text=name)
     expect(choice).to_contain_text("요청 6 · 산출물 17")
     choice.click()
     expect(card.locator(".input114")).to_have_count(6)
     expect(card.locator(".target114")).to_have_count(6)
-    expect(card.locator('.twins114:has(.target114[title="format"]) .input114')).to_contain_text("xlsx")
+    expect(card.locator('.neededRow116:has(.target114[title="format"]) .input114')).to_have_attribute(
+        "data-source", "xlsx"
+    )
     expect(card).not_to_contain_text("trial-only")
     screenshot(page, "114-workflow-nested-inputs")
     # Required inside an optional parent applies only if the parent is sent.
-    button(page, "API 실행", ".task114")
+    button(page, "실행", ".task114")
     expect(card.locator('[data-output="@file/0"]')).to_contain_text("report.xlsx")
     assert len(receiver.hits) == 2 and json.loads(receiver.hits[-1][-1]) == {"format": "xlsx"}
 
@@ -216,34 +218,36 @@ def test_openapi_document_subset_to_next_task(app, receiver):
     for index, name in enumerate([SOURCE, TARGET]):
         button(page, "다음 작업 추가" if index else "첫 작업 추가")
         card = cards.nth(index)
-        card.get_by_role("button", name="API 연결", exact=True).click()
+        card.get_by_role("button", name="도구 연결", exact=True).click()
         page.locator(".catalog116 .choice114").filter(has_text=name).click()
         expect(card.locator(".op114")).to_contain_text(name)
 
     source, target = cards.first, cards.last
-    expect(source.locator(".input114")).to_contain_text("north")
+    expect(source.locator(".input114")).to_have_attribute("data-source", "north")
     receiver.response_body = json.dumps({"count": 2, "reports": FILES}).encode()
-    source.get_by_role("button", name="API 실행", exact=True).click()
+    source.get_by_role("button", name="실행", exact=True).click()
     output = source.locator('[data-output="@file/0"]')
     member = output.locator('[data-member="1"]')
     expect(member).to_contain_text("B.pdf")
     assert json.loads(receiver.hits[-1][-1]) == {"site": "north"}
     receive = target.locator('[data-input="attachment109"]')
     member.drag_to(receive)
-    receive.click()
+    receive.locator(".chooseValue116").click()
     mapping = page.locator(".mapping116")
-    expect(mapping.locator('.sourcePick116[aria-pressed="true"]')).to_contain_text("B.pdf")
-    button(page, "순서", ".rule116")
+    expect(mapping.locator(".selected4 .src4")).to_contain_text("B.pdf")
+    expect(mapping.locator(".sourcePick116")).to_have_count(0)
+    button(page, "같은 순서", ".rule116")
     expect(mapping.locator(".rule116")).to_contain_text("2번째 파일")
-    button(page, "파일명", ".rule116")
+    button(page, "같은 파일명", ".rule116")
     expect(mapping.locator(".rule116")).to_contain_text("B.pdf")
     expect(receive).to_contain_text("B.pdf")
     expect(receive).to_contain_text("파일명")
 
     # A mapped source cannot be detached, or hidden behind an unused upload control.
     button(page, "전체 그래프")
-    page.locator('[data-job="1.2"] [data-input="attachment109"]').click()
-    expect(mapping.locator('.sourcePick116[aria-pressed="true"]')).to_contain_text("B.pdf")
+    page.locator('[data-job="1.2"] [data-input="attachment109"] .chooseValue116').click()
+    expect(mapping.locator(".selected4 .src4")).to_contain_text("B.pdf")
+    expect(mapping.locator(".sourcePick116")).to_have_count(0)
     button(page, "그래프 도구")
     page.locator('[data-job="1.1"] .nodeHeader79').click()
     page.locator(".editCall85").first.click()
@@ -266,7 +270,7 @@ def test_openapi_document_subset_to_next_task(app, receiver):
         expect(dialog).not_to_contain_text("A.pdf")
 
     receiver.response_body = b'{"status":"ok"}'
-    target.get_by_role("button", name="API 실행", exact=True).click()
+    target.get_by_role("button", name="실행", exact=True).click()
     expect_confirmation()
     assert len(receiver.hits) == 3
     button(page, "전송", ".confirmation")

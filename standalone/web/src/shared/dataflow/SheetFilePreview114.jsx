@@ -9,25 +9,58 @@ const Pdf116 = lazy(() => import('./Pdf116.jsx'))
 export const isPdf116 = (file) => ext(file.name) === 'pdf'
 export const isSheet114 = (file) => ['xlsx', 'csv'].includes(ext(file.name))
 
+// Only alignment uses this check. Never convert the actual measurement or unit.
+function measurement(value) {
+  return numeric114(value) || /^[+-]?\d+(?:\.\d+)?\s+[\p{L}°/%²³]+$/u.test(value)
+}
+
 function PreviewBook114({ sheets }) {
   const [selected, select] = useState(0)
   const sheet = sheets[selected]
-  const { title, meta, headings, rows, numbered, summary } = sheetLayout114(sheet.rows)
+  const layouts = useMemo(() => sheets.map((s) => sheetLayout114(s.rows)), [sheets])
+  const { title, meta, headings, rows, numbered, summary } = layouts[selected]
+  const shortMeta = meta.length === 4 && /^설비\s*ID$/.test(meta[0]) && /^점검일(자)?$/.test(meta[2])
+  const verdictColumns = headings.map((heading, i) => rows.some((row) => verdict114(heading, row[i])))
+  function navigate(e) {
+    const count = sheets.length
+    const index = {
+      ArrowLeft: (selected + count - 1) % count,
+      ArrowRight: (selected + 1) % count,
+      Home: 0,
+      End: count - 1,
+    }[e.key]
+    if (index == null || e.altKey || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    select(index)
+    e.currentTarget.children[index].focus()
+  }
   const numeric = headings.map(
     (_, i) =>
-      rows.some((row) => numeric114(row[i])) && rows.every((row) => !row[i] || numeric114(row[i])),
+      rows.some((row) => measurement(row[i])) && rows.every((row) => !row[i] || measurement(row[i])),
   )
   return (
     <div className="book114">
-      {(title || meta.length > 0) && (
-        <div className="sheetHeading114">
-          <b>
-            <FileSpreadsheet />
-            {title || sheet.name}
-          </b>
-          <small>{meta.map((v, i) => (i % 2 ? v : (i ? ' · ' : '') + v + ' '))}</small>
-        </div>
-      )}
+      <div className="sheetHeading114" data-fallback={!title && !meta.length}>
+        <b>
+          <FileSpreadsheet />
+          {title || sheet.name}
+        </b>
+        {!!meta.length && (
+          <small>
+            {meta.map((v, i) =>
+              i % 2 ? (
+                v
+              ) : (
+                <span key={i}>
+                  {i > 0 && ' · '}
+                  <span className={shortMeta ? 'sheetLabel116' : undefined}>{v} </span>
+                </span>
+              ),
+            )}
+          </small>
+        )}
+      </div>
       {headings.length ? (
         <div
           className="table114"
@@ -36,7 +69,7 @@ function PreviewBook114({ sheets }) {
           role="region"
           aria-label={sheet.name + ' 미리보기'}
         >
-          <table aria-label={sheet.name}>
+          <table aria-label={sheet.name} data-auto-index={!numbered && rows.length < sheet.rows.length}>
             <thead>
               <tr>
                 {!numbered && (
@@ -45,7 +78,12 @@ function PreviewBook114({ sheets }) {
                   </th>
                 )}
                 {headings.map((heading, i) => (
-                  <th scope="col" key={i} data-number={numeric[i]}>
+                  <th
+                    scope="col"
+                    key={i}
+                    data-number={numeric[i]}
+                    data-verdict-column={verdictColumns[i]}
+                  >
                     {heading}
                   </th>
                 ))}
@@ -59,7 +97,7 @@ function PreviewBook114({ sheets }) {
                     const value = row[i] ?? ''
                     const verdict = verdict114(heading, value)
                     return (
-                      <td key={i} data-number={numeric[i]}>
+                      <td key={i} data-number={numeric[i]} data-verdict-column={verdictColumns[i]}>
                         {verdict ? <span data-verdict={verdict}>{value}</span> : value}
                       </td>
                     )
@@ -73,14 +111,19 @@ function PreviewBook114({ sheets }) {
         <small>빈 시트입니다.</small>
       )}
       <div className="sheetBar114">
-        <div className="sheetTabs114" role="group" aria-label="시트 선택">
+        <div className="sheetTabs114" role="group" aria-label="시트 선택" onKeyDown={navigate}>
           {sheets.map((s, i) => (
             <button type="button" key={i} aria-pressed={selected === i} onClick={() => select(i)}>
               {s.name}
+              <span aria-hidden="true" className="sheetCount116">
+                {layouts[i].rows.length}
+              </span>
             </button>
           ))}
         </div>
-        <small>{summary || '표시 ' + rows.length + '행 · ' + headings.length + '열'}</small>
+        <small data-summary={!!summary} aria-live="polite">
+          {summary || '표시 ' + rows.length + '행 · ' + headings.length + '열'}
+        </small>
       </div>
       {!!sheet.formulas.length && <small>수식과 오류가 있는 셀은 비워 두었습니다.</small>}
       {(sheets.length === 8 || sheet.rows.length >= 100 || headings.length >= 50) && (
@@ -135,7 +178,12 @@ export function SheetFilePreview114({ file: asset, localFile, sourceLabel, base6
           {file && base64 && <small>Base64 복원 완료</small>}
         </div>
         {file && (
-          <button type="button" onClick={() => download(asset.name, file)}>
+          <button
+            type="button"
+            title={localFile ? '내려받기' : '다운로드'}
+            aria-label={localFile ? '내려받기' : '다운로드'}
+            onClick={() => download(asset.name, file)}
+          >
             <Download /> {localFile ? '내려받기' : '다운로드'}
           </button>
         )}

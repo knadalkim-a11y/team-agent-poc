@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromi
 
 
 def connect(page, task, name):
-    task.get_by_role("button", name="API 연결", exact=True).click()
+    task.get_by_role("button", name="도구 연결", exact=True).click()
     page.locator(".catalog116 .choice114").filter(has_text=name).first.click()
 
 
@@ -26,10 +26,17 @@ def expect_alarm_graph(page, mapped="알람 코드"):
         expect(card).to_have_count(1)
         expect(card.locator("[data-io-call]")).to_have_count(1)
         expect(card.locator(".headGC114 .apiGC114")).to_contain_text(name)
-        expect(card.locator(".apiGC114 b")).to_have_text("GET")
+        if mapped == "알람 코드":
+            expect(card.locator(".apiGC114 b")).to_have_text("GET")
+        else:
+            expect(card.locator(".apiGC114 b")).to_have_count(0)
+        expect(card).to_contain_text("필요한 자료")
     source = page.locator('.dataFace114[data-job="1.1"]')
     target = page.locator('.dataFace114[data-job="1.2"]')
-    expect(source.locator('[data-input="eq_id"]')).to_contain_text("EQ-0007")
+    if mapped == "알람 코드":
+        expect(source.locator('[data-input="eq_id"]')).to_contain_text("EQ-0007")
+    else:
+        expect(source.locator('[data-input="eq_id"]')).to_have_attribute("data-source", "EQ-0007")
     expect(source.locator('[data-output="code"]')).to_contain_text("알람 코드")
     expect(target.locator('[data-input="code"]')).to_contain_text("1.1 " + mapped)
     expect(target.locator(".paramGC114")).to_contain_text("알람 코드")
@@ -53,16 +60,16 @@ def test_create_map_debug_and_reedit(app):
     expect(tasks.first).to_contain_text("1.1")
     screenshot(page, "114-card")
     connect(page, tasks.first, "알람 이력 조회")
-    tasks.first.locator(".input114").click()
+    tasks.first.locator(".input114 .chooseArrow116").click()
     field(page, "설비 ID", "EQ-0007")
     button(page, "적용", ".mapping116")
-    button(page, "요청 JSON", ".task114")
+    button(page, "전송 데이터 보기", ".task114")
     expect(page.locator(".inspector116 pre")).to_contain_text("EQ-0007")
     page.keyboard.press("Escape")
     expect(page.locator("dialog[open]")).to_have_count(0)
-    button(page, "API 실행", ".task114")
+    button(page, "실행", ".task114")
     expect(tasks.first).to_contain_text("E104")
-    button(page, "응답 JSON", ".task114")
+    button(page, "전체 결과 보기", ".task114")
     expect(page.locator(".inspector116 pre")).to_contain_text("E104")
     page.keyboard.press("Escape")
     expect(page.locator("dialog[open]")).to_have_count(0)
@@ -76,19 +83,19 @@ def test_create_map_debug_and_reedit(app):
     for key, label in [("level", "심각도"), ("code", "알람 코드")]:
         tasks.first.locator(f'[data-output="{key}"]').drag_to(target)
         expect(target).to_have_attribute("title", re.compile("1.1 " + label))
-    tasks.last.get_by_role("button", name="API 실행", exact=True).click()
+    tasks.last.get_by_role("button", name="실행", exact=True).click()
     expect(tasks.last).to_contain_text("센서 연결 확인")
     screenshot(page, "114-flow")
     button(page, "전체 그래프")
     expect_alarm_graph(page, "E104")
     source = page.locator('.dataFace114[data-job="1.1"]')
-    source.locator('[data-input="eq_id"]').click()
+    source.locator('[data-input="eq_id"] .chooseArrow116').click()
     value = page.locator('.mapping116 input[aria-label="설비 ID"]')
     expect(value).to_have_value("EQ-0007")
     value.fill("EQ-0008")
     button(page, "적용", ".mapping116")
-    expect(source.locator('[data-input="eq_id"]')).to_contain_text("EQ-0008")
-    source.locator('[data-input="eq_id"]').click()
+    expect(source.locator('[data-input="eq_id"]')).to_have_attribute("data-source", "EQ-0008")
+    source.locator('[data-input="eq_id"] .chooseArrow116').click()
     value.fill("EQ-0007")
     button(page, "적용", ".mapping116")
     expect_alarm_graph(page, "E104")
@@ -108,7 +115,7 @@ def test_create_map_debug_and_reedit(app):
     expect(cards.first.locator('[data-input="eq_id"]')).to_contain_text("EQ-0007")
     expect(cards.last.locator('[data-input="code"]')).to_contain_text("1.1 알람 코드")
     expect(cards.last.locator('.publishedOutputs114 [data-output="step"]')).to_contain_text("조치 방법")
-    # Published data flow retains the wide three-column editing layout. Only the
+    # Published data flow retains the wide materials and outputs layout. Only the
     # full graph uses compact nodes with outputs grouped below the request.
     assert cards.first.evaluate("""el => {
         const bounds = selector => el.querySelector(selector).getBoundingClientRect()
@@ -135,7 +142,7 @@ def test_create_map_debug_and_reedit(app):
     button(page, "새 단계 추가", ".tree114")
     expect(tasks.last).to_contain_text("2.1")
     page.set_viewport_size({"width": 390, "height": 844})
-    tasks.first.locator('[data-input="eq_id"]').click()
+    tasks.first.locator('[data-input="eq_id"] .chooseArrow116').click()
     expect(page.locator(".mapping116")).to_be_visible()
     button(page, "상세 패널 닫기", ".panelTitle116")
     expect(page.locator(".mapping116")).to_have_count(0)
@@ -160,7 +167,7 @@ def test_create_recipient_before_selecting_api(app):
     button(page, "연결", ".catalog116")
     expect(tasks.last.locator(".input114")).to_contain_text("1.1 알람 코드")
     button(page, "실행 취소", ".tools114")
-    expect(tasks.last).to_contain_text("API 연결")
+    expect(tasks.last).to_contain_text("도구 연결")
     button(page, "다시 적용", ".tools114")
     expect(tasks.last.locator(".input114")).to_contain_text("1.1 알람 코드")
 
@@ -170,7 +177,7 @@ def test_empty_card_stages_a_value_and_manual_result(app):
     login(page, ADMIN, server.password)
     procedure_action(page, "절차 등록")
     button(page, "첫 작업 추가")
-    button(page, "작업 INPUT 추가", ".task114")
+    button(page, "자료 추가", ".task114")
     editor = page.locator(".mapping116")
     editor.get_by_label("입력 이름").fill("설비")
     editor.get_by_label("입력값").fill("EQ-0007")
@@ -181,7 +188,7 @@ def test_empty_card_stages_a_value_and_manual_result(app):
     connect(page, page.locator(".task114"), "알람 이력 조회")
     button(page, "연결", ".catalog116")
     expect(page.locator(".input114")).to_have_attribute("title", re.compile("직접 입력 · EQ-0007"))
-    expect(page.locator(".input114")).to_contain_text("EQ-0007")
+    expect(page.locator(".input114")).to_have_attribute("data-source", "EQ-0007")
     button(page, "다음 작업 추가")
     button(page, "산출물 추가", ".task114")
     page.locator("dialog.pop114").get_by_label("산출물 이름").fill("안전 점검 기록")
@@ -200,7 +207,7 @@ def test_graph_protects_staged_and_composed_output_columns(app):
     connect(page, tasks.first, "알람 이력 조회")
     button(page, "다음 작업 추가")
     connect(page, tasks.last, "조치 방법 조회")
-    tasks.last.locator(".input114").click()
+    tasks.last.locator(".input114 .chooseArrow116").click()
     button(page, "조합", ".mapping116")
     page.locator(".mapping116 .choice114").filter(has_text="1.1 알람 코드").click()
     button(page, "적용", ".mapping116")
@@ -209,6 +216,7 @@ def test_graph_protects_staged_and_composed_output_columns(app):
 
     button(page, "전체 그래프")
     page.locator('[data-job="1.1"] .apiGC114').click()
+    page.locator(".inspector116 .tech4 summary").click()
     expect(page.locator(".inspector116").get_by_role("button", name="연결 해제", exact=True)).to_be_disabled()
     page.locator('[data-job="1.1"] .nodeHeader79').click()
     button(page, "분기 및 상세 설정", ".inspector116")

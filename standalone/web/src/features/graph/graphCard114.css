@@ -395,3 +395,20 @@
   min-width: var(--touchGC);
   min-height: var(--touchGC);
 }
+
+.edition94 .dataFace114 .fixedRows114 .rowGC114 {
+  grid-template-columns: minmax(0, 31fr) minmax(0, 69fr);
+  gap: 6px;
+  &.labelsGC114 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .paramGC114 {
+    font-size: 11.5px;
+    font-weight: 610;
+  }
+  & .sourceGC114 {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+}

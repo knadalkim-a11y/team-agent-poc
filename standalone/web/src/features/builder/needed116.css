@@ -1,0 +1,283 @@
+/* The same controls are mounted in both card types. Graph measurements are
+   unscaled CSS pixels, independent of the current canvas zoom. */
+.work116 :is(.task114.taskCard116, .desk79.graph116 .task100 .node79.card80.dataFace114) .neededRow116 {
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: -0.023em;
+  display: grid;
+  align-items: center;
+  grid-template-columns: clamp(85px, 15cqw, 122px) minmax(0, 1fr);
+  gap: 6px;
+  border-radius: 7px;
+  min-width: 0;
+  & + .neededRow116 {
+    margin-top: 5px;
+  }
+  & button {
+    display: flex;
+    align-items: center;
+    line-height: 1.35;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: none;
+    letter-spacing: inherit;
+  }
+  & .neededLabel116 {
+    min-height: 27px;
+    font-size: 13px;
+    gap: 3px;
+    color: var(--labelInk116, #1c3357);
+    font-weight: 615;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  & .neededLabel116 em {
+    font-size: 12px;
+    color: var(--bad116, #c64125);
+    font-weight: 640;
+    font-style: normal;
+    line-height: 1;
+  }
+  & :is(.neededLabel116, .chooseValue116) > span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    min-width: 0;
+  }
+  & .neededLabel116 small {
+    background: var(--tag116, #f0f3f9);
+    color: var(--dim116, #65799a);
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 540;
+    font-size: 10.5px;
+    margin-left: 2px;
+    white-space: nowrap;
+  }
+  & .filledValue116 {
+    height: var(--row116);
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--border116, #d3dff0);
+    border-radius: 7px;
+    color: var(--ink114, #16294c);
+    background: var(--surface114, #fff);
+    font-size: 12.5px;
+    line-height: 1.5;
+    letter-spacing: -0.015em;
+    font-weight: 610;
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 7px;
+    gap: 7px;
+    overflow: hidden;
+    scroll-margin: 52px;
+  }
+  & .filledValue116:hover {
+    border-color: #779fff;
+  }
+  & .filledValue116:focus-within {
+    border-color: #658bf1;
+    box-shadow: 0 0 0 2px #285be418;
+  }
+  & .filledValue116 input {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    min-width: 0;
+    width: 0;
+    flex: 1;
+    line-height: 1.35;
+    min-height: 0;
+    height: 100%;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    font-weight: 600;
+    color: inherit;
+  }
+  & .filledValue116 input::placeholder {
+    font-weight: 450;
+    color: var(--dim114, #74859e);
+  }
+  & .filledValue116 input[type='date'] {
+    letter-spacing: 0;
+  }
+  & .filledValue116 svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    background: none;
+    stroke-width: 1.8;
+    color: inherit;
+  }
+  & .filledValue116 svg.directIcon116 {
+    margin: 0;
+    width: 13px;
+    height: 13px;
+    color: var(--dim114, #788ead);
+  }
+  & .directTag116 {
+    font-size: 11px;
+    color: var(--dim116, #637594);
+    white-space: nowrap;
+    font-weight: 505;
+  }
+  & .chooseArrow116 {
+    display: grid;
+    place-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 26px;
+    flex: none;
+    color: #6981a6;
+    font-size: inherit;
+    font-weight: inherit;
+    gap: normal;
+    margin-left: -4px;
+    border-radius: 0;
+  }
+  & .chooseArrow116:hover {
+    background: var(--tint114, #e5eeff);
+    color: var(--blue114);
+  }
+  & .chooseValue116 {
+    justify-content: flex-start;
+    gap: 5px;
+    flex: 1;
+    height: 100%;
+    font-size: inherit;
+    font-weight: 600;
+    text-align: left;
+  }
+  & .filledValue116 svg.sheetIcon116 {
+    width: 15px;
+    height: 15px;
+    color: var(--green114, #008063);
+  }
+  & .originBadge116 {
+    padding: 0 5px;
+    display: inline-flex;
+    justify-content: center;
+    min-width: 29px;
+    height: 20px;
+    background: var(--tint114, #eaf1ff);
+    color: var(--sourceInk116, #2553b4);
+    letter-spacing: -0.012em;
+    border-radius: 5px;
+    font-size: 11.5px;
+    gap: normal;
+    font-weight: 675;
+    flex: none;
+  }
+  & .originBadge116:is(:hover, :focus-visible):not(:disabled) {
+    background: #2259d8;
+    color: #fff;
+  }
+  & .chooseValue116 .criterion116 {
+    margin-left: auto;
+    padding: 1px 4px;
+    border-radius: 4px;
+    flex: none;
+    color: var(--dim116, #546b99);
+    background: var(--tag116, #f0f4fa);
+    font-size: 10.7px;
+    font-weight: 540;
+  }
+  &[data-lit] .filledValue116 {
+    box-shadow: inset 0 0 0 1.5px var(--accent116, #4178f2);
+    background: var(--tint114, #edf4ff);
+  }
+  &[data-lit] .neededLabel116 {
+    color: var(--blue114);
+  }
+  &[data-lit] :is(.originBadge116, .criterion116) {
+    background: var(--surface114, #fff);
+  }
+  &[data-missing] .filledValue116 {
+    background: var(--missingSurface116, #fffbf4);
+    border-color: #edb766;
+    box-shadow: none;
+  }
+  &[data-missing] .filledValue116 :is(svg.directIcon116, .chooseArrow116, .chooseValue116),
+  &[data-missing] .filledValue116 input::placeholder {
+    color: var(--missingInk116, #985914);
+  }
+  &[data-drop='blocked'] {
+    opacity: 0.45;
+  }
+  &:is([data-drop='connect'], [data-drop='replace']) .filledValue116 {
+    border: 1px dashed var(--blue114, #2355d9);
+    color: var(--blue114, #2355d9);
+    background: var(--tint114, #edf3ff);
+    & > * {
+      pointer-events: none;
+    }
+    & :is(.criterion116, .directTag116, .chooseArrow116) {
+      display: none;
+    }
+    &::after {
+      content: '연결';
+      margin: 0 8px 0 auto;
+      font-size: 12px;
+      font-weight: 700;
+      flex: none;
+    }
+  }
+  &[data-drop='replace'] .filledValue116::after {
+    content: '교체';
+  }
+  &.drop114 .filledValue116 {
+    box-shadow: 0 0 0 3px #265be722;
+    border: 1px solid #1f5cea;
+  }
+}
+html[data-theme='dark'] .work116 .neededRow116 {
+  --labelInk116: var(--ink114);
+  --sourceInk116: var(--blue114);
+  --missingSurface116: #443321;
+  --missingInk116: #ffcf89;
+}
+@container (max-width:720px) {
+  .work116
+    :is(.task114.taskCard116, .desk79.graph116 .task100 .node79.card80.dataFace114)
+    .neededRow116.twins114 {
+    grid-template-columns: 80px minmax(0, 1fr);
+    & .neededLabel116 {
+      font-size: 12.5px;
+    }
+    & .filledValue116 {
+      font-size: 12px;
+      gap: 5px;
+    }
+    & :is(.criterion116, .directTag116) {
+      display: none;
+    }
+  }
+}
+@container (max-width:430px) {
+  .work116
+    :is(.task114.taskCard116, .desk79.graph116 .task100 .node79.card80.dataFace114)
+    .neededRow116.twins114 {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 4px;
+    & .neededLabel116 small {
+      display: none;
+    }
+    & .chooseValue116 {
+      gap: 4px;
+    }
+    & .originBadge116 {
+      padding: 0 4px;
+      min-width: 24px;
+    }
+  }
+}

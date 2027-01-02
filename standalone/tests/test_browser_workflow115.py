@@ -59,7 +59,7 @@ def test_selected_workflow_fields_in_trial_and_publication(app, inspection):
     procedure_action(page, "절차 등록")
     field(page, "절차 이름", "설비별 점검 내역 확인")
     button(page, "첫 작업 추가")
-    button(page, "API 연결", ".task114")
+    button(page, "도구 연결", ".task114")
     search = page.get_by_label("API 검색", exact=True)
     search.fill("내부 파일")
     option = page.locator(".catalog116 .choice114").filter(has_text=name)
@@ -80,10 +80,10 @@ def test_selected_workflow_fields_in_trial_and_publication(app, inspection):
 
     task = page.locator(".task114")
     check_card(task)
-    task.locator(".input114").click()
+    task.locator(".input114 .chooseArrow116").click()
     field(page, "설비 번호", ID)
     button(page, "적용", ".mapping116")
-    button(page, "API 실행", ".task114")
+    button(page, "실행", ".task114")
     expect(task.locator('[data-output="@file/1"]')).to_contain_text("점검표.xlsx")
     check_card(task)
     assert hits == [("/inspection", {"date": [DATE], "equipment_id": [ID]}, None)]

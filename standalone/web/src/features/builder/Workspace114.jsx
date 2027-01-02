@@ -236,7 +236,7 @@ function ReviewTable({ p, mode, api }) {
           <tr>
             {(mode === 'GSOP 표'
               ? ['단계', '작업', '수행 내용', 'API', '산출물']
-              : ['작업 INPUT', '받는 작업', 'API 요청 항목']
+              : ['가져오는 값', '받는 작업', '필요한 자료']
             ).map((t) => (
               <th key={t}>{t}</th>
             ))}
@@ -411,9 +411,14 @@ export function Workspace114(props) {
       if (value) n.human_confirmation = true
     })
   }
-  function map(step, param, initial) {
+  const pickSequence = useRef(0)
+  function map(step, param, initial, pick = false) {
     if (!canEditCard(step.node)) return advanced(step)
-    select(step, 'input', { param: param?.name, initial })
+    select(step, 'input', {
+      param: param?.name,
+      initial,
+      pick: pick ? ++pickSequence.current : undefined,
+    })
   }
   function update(fn) {
     if (change(fn)) close()
@@ -723,6 +728,7 @@ export function Workspace114(props) {
     renderShell: !readOnly && graphMode ? renderShell : null,
     exchangeData,
     map,
+    inline: (step, param) => select(step, 'input', { param: param.name }, !panel.small),
     run,
     trialFor,
     resultFor,
@@ -876,8 +882,7 @@ export function Workspace114(props) {
               </nav>
               <footer>
                 <small>
-                  산출물을 다음 작업의 INPUT으로 끌어 놓으세요. API 실행은 연결한 서비스에 실제로
-                  요청합니다.
+                  산출물을 필요한 자료로 끌어 놓으세요. 실행하면 연결한 서비스에 실제로 요청합니다.
                 </small>
               </footer>
             </aside>

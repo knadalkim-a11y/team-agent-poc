@@ -1,7 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ArrowRight,
-  Braces,
+  Wrench,
+  FileInput,
+  FileOutput,
+  CalendarDays,
+  Paperclip,
+  FileSpreadsheet,
   CircleAlert,
   ChevronRight,
   Pencil,
@@ -17,7 +22,7 @@ import {
 } from 'lucide-react'
 import { Editable } from '../../shared/Controls.jsx'
 import { labelOf, valueText, makeKey } from '../../domain/connections/plan.js'
-import { httpFileInputs } from '../../domain/connections/fileInputs.js'
+import { fileFormats, httpFileInputs } from '../../domain/connections/fileInputs.js'
 import {
   displayRef,
   canEditCard,
@@ -27,10 +32,13 @@ import {
   inputText,
   isFile,
   selectedFile114,
+  reusedInput,
+  setMapping,
 } from '../../domain/graph/cards114.js'
 import { TypeIcon, inputName } from './CardDialogs114.jsx'
 import './taskVisual114.css'
 import './taskCard116.css'
+import './needed116.css'
 
 export function outputValues(answer, f) {
   return answer?.items?.map((it) => it.row[f.key]).filter((v) => v !== undefined) || []
@@ -51,12 +59,18 @@ function Product114({ api, step, call, field: f, answer }) {
   const label = f.label || f.key
   const group = f.array && !!files.length
   const title = label + (group ? ' ' + files.length + '개' : f.array ? ' 전체' : '')
-  const sample =
-    group || (single && example === label)
-      ? ''
-      : answer
-        ? example
-        : [f.type === 'file' ? '파일' : f.type, f.base64 ? 'Base64' : ''].filter(Boolean).join(' · ')
+  const format = isFile(f)
+    ? fileFormats[f.media_type] || '파일'
+    : {
+        string: '텍스트',
+        date: '날짜',
+        integer: '숫자',
+        number: '숫자',
+        boolean: '예 / 아니요',
+        object: '객체',
+        array: '목록',
+      }[f.type] || f.type
+  const sample = group || (single && example === label) ? '' : answer ? example : format
   const detail = [title, sample, f.base64 && files.length ? 'Base64 복원' : '']
     .filter(Boolean)
     .join(' · ')
@@ -162,12 +176,13 @@ export function source116(step, { p, resultFor }, t, trial) {
   const ref = src?.files?.length === 1 ? src.files[0] : src?.result
   const origin = ref && p.byId.get(ref.job_id)
   const field = origin && fieldFor(p, ref)
-  const source = field && origin.calls[0]?.l.id === ref.connection_id ? resultFor(origin) : null
+  const sourceCall = field && origin?.calls[0]?.l.id === ref?.connection_id ? origin?.calls[0] : null
+  const source = sourceCall ? resultFor(origin) : null
   const files = source?.files?.[ref?.field]
   const selected = ref?.selection
   const name = inputName(op, t)
   const mapping = inputText(p, src, trial)
-  const empty = (!src || !!src.input) && !trial?.length
+  const empty = (!src || (!!src.input && !src.shared)) && !trial?.length
   const value = src?.result && source?.items?.length === 1 ? source.items[0].row?.[ref.field] : undefined
   const filename = selected
     ? selected.by === 'name'
@@ -195,48 +210,169 @@ export function source116(step, { p, resultFor }, t, trial) {
   const tip = [name, mapping, mapping?.includes(actual) ? '' : actual, base64 ? 'Base64' : '']
     .filter(Boolean)
     .join(' · ')
-  return { origin, display: actual, empty, selected, array, unresolved, name, tip, icon: parts[0] || t }
+  return {
+    origin,
+    sourceCall,
+    field,
+    files,
+    display: actual,
+    empty,
+    selected,
+    array,
+    unresolved,
+    name,
+    tip,
+    icon: parts[0] || t,
+  }
 }
-function Input114({ step, api, param: t, trial, hidden }) {
-  const { dropProps, map, readOnly } = api
-  const { origin, display, empty, selected, array, unresolved, name, tip, icon } = source116(
+// Only scalar text and dates with no intermediate invalid states are edited
+// in place. Constrained, combined and typed values keep the validated form.
+function Direct116({ step, api, param, name, value, graph }) {
+  const group = useRef(null)
+  const [focus, setFocus] = useState(false)
+  const date = param.format === 'date'
+  const Icon = date || /^\d{4}-\d{2}-\d{2}$/.test(value) ? CalendarDays : Pencil
+  const write = (e) => {
+    const text = e.target.value
+    const source = text ? { constant: text } : null
+    api.change((draft) => setMapping(draft, api.p, step.key, param, source), false, group.current)
+  }
+  return (
+    <>
+      <Icon className="directIcon116" />
+      <input
+        type={date && focus ? 'date' : 'text'}
+        aria-label={step.no + ' ' + name}
+        aria-required={!!param.required}
+        aria-invalid={!!param.required && !value}
+        autoComplete="off"
+        placeholder={name + ' 입력'}
+        value={value}
+        onChange={write}
+        onFocus={() => {
+          group.current = {}
+          setFocus(true)
+          api.inline(step, param)
+        }}
+        onBlur={() => setFocus(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+        }}
+      />
+      {value && !graph && <span className="directTag116">직접 입력</span>}
+    </>
+  )
+}
+
+export function NeededRow116({ step, api, param: t, trial, graph = false }) {
+  const { map, readOnly } = api
+  const { origin, sourceCall, display, empty, selected, unresolved, name, tip, field, files } = source116(
     step,
     api,
     t,
     trial,
   )
+  const src = step.calls[0].l.inputs[t.name]
+  const file = t.in === 'file'
+  const direct =
+    !readOnly &&
+    !file &&
+    !t.prior &&
+    !src?.shared &&
+    !reusedInput(api.p, src) &&
+    t.type === 'string' &&
+    (!t.format || t.format === 'date') &&
+    !t.enum?.length &&
+    !t.options?.length &&
+    !t.constraints?.minLength &&
+    !t.constraints?.maxLength &&
+    !t.constraints?.pattern &&
+    (!src || !!src.input || (typeof src.constant === 'string' && !/[\r\n]/.test(src.constant)))
+  const label = step.no + ' ' + name
+  const text = empty ? (file ? '파일 선택' : name + ' 입력') : display
+  const open = () => map(step, t)
+  const issue = (empty && t.required) || unresolved
   const current = api.linked(step, t)
-  const edit = () => map(step, t)
+  const sourceName = origin && origin.no + ' ' + origin.title + ' → ' + (labelOf(field) || display)
+  const preview = () => {
+    if (!field || !sourceCall) return open()
+    const asset = selected ? selectedFile114(files, selected) : !field.array && files?.[0]
+    api.inspect(origin, sourceCall, field, asset || undefined)
+  }
   return (
     <div
-      className="twins114"
-      hidden={hidden}
-      data-empty={!!empty}
-      data-lit={current}
-      {...dropProps(step, t)}
+      className={'neededRow116 ' + (graph ? 'rowGC114' : 'twins114')}
+      data-empty={empty || undefined}
+      data-missing={issue || undefined}
+      data-lit={current || undefined}
+      {...api.dropProps(step, t)}
     >
-      <button className="input114" data-input={t.name} title={tip} disabled={readOnly} onClick={edit}>
-        <TypeIcon field={icon} />
-        {origin && <span className="tag114">{origin.no}</span>} <span className="item114">{display}</span>
-        {selected && (
-          <span className="criterion116">
-            {selected.by === 'name' ? '파일명' : selected.index + 1 + '번째'}
-          </span>
-        )}
-        <ChevronDown />
+      <button
+        className={'neededLabel116 ' + (graph ? 'paramGC114' : 'target114')}
+        title={name}
+        disabled={readOnly}
+        onClick={open}
+      >
+        <span>{name}</span>
+        {t.required ? <em aria-label="필수">*</em> : <small>선택</small>}
       </button>
-      <span className="arrow114" aria-hidden="true">
-        <ArrowRight />
-      </span>
-      <button className="target114" title={name} disabled={readOnly} onClick={edit}>
-        <b>{name}</b>
-        {t.required && <span className="required114">*</span>}
-        {unresolved ? (
-          <span className="required114">선택 확인</span>
+      <div
+        className={'filledValue116 ' + (graph ? 'sourceGC114' : 'input114')}
+        data-input={t.name}
+        data-source={empty ? '' : display}
+        title={tip}
+      >
+        {origin && (
+          <button
+            className="originBadge116"
+            disabled={readOnly}
+            aria-label={sourceName + ' 출처 보기'}
+            title={sourceName}
+            onClick={preview}
+          >
+            {origin.no}
+          </button>
+        )}{' '}
+        {direct ? (
+          <Direct116
+            step={step}
+            api={api}
+            param={t}
+            name={name}
+            graph={graph}
+            value={src?.constant ?? ''}
+          />
         ) : (
-          array && <span className="array114">배열</span>
+          <button
+            className="chooseValue116"
+            aria-label={label + ' · ' + text}
+            disabled={readOnly}
+            onClick={open}
+          >
+            {file &&
+              (empty ? (
+                <Paperclip className="directIcon116" />
+              ) : (
+                <FileSpreadsheet className="sheetIcon116" />
+              ))}
+            <span>{text}</span>
+            {selected && !graph && (
+              <span className="criterion116">
+                {selected.by === 'name' ? '파일명 일치' : selected.index + 1 + '번째'}
+              </span>
+            )}
+          </button>
         )}
-      </button>
+        <button
+          className="chooseArrow116"
+          aria-label={label + ' 자료 선택'}
+          title={unresolved ? '선택 확인' : '자료 선택'}
+          disabled={readOnly}
+          onClick={() => map(step, t, undefined, true)}
+        >
+          {issue ? <CircleAlert /> : <ChevronDown />}
+        </button>
+      </div>
     </div>
   )
 }
@@ -308,16 +444,7 @@ export function Task114({ step, api }) {
   const answer = resultFor(step)
   const stale = link && !answer && records.has(makeKey(step.key, link.id))
   const trial = trialFor(step)
-  const [expanded, expand] = useState(false)
   const params = op?.inputs.filter((t) => api.isShown(t.in === 'file' ? { type: 'file' } : t)) || []
-  const optional = params.filter((t) => !t.required)
-  const hideOptional =
-    optional.length > 0 && !optional.some((t) => link.inputs[t.name] || trial[t.name]?.length)
-  const inspectingOptional =
-    api.detail?.kind === 'input' &&
-    api.detail.key === step.key &&
-    optional.some((t) => t.name === api.detail.param)
-  const reveal = expanded || !hideOptional || !!api.dragging || inspectingOptional
   const outputs = op
     ? ports(call)
         .filter(api.isShown)
@@ -347,9 +474,7 @@ export function Task114({ step, api }) {
             aria-pressed={activeInfo?.kind === 'api'}
             onClick={() => api.apiInfo(step)}
           >
-            <span className="method114" data-method={op.method}>
-              {op.method}
-            </span>
+            <Wrench className="toolIcon116" />
             <span>{call.title}</span>
             <ChevronRight />
           </button>
@@ -373,11 +498,11 @@ export function Task114({ step, api }) {
           (op ? (
             <button
               className={'run116 ' + (answer ? 'outline114' : 'blue114')}
-              aria-label={answer ? '다시 실행' : 'API 실행'}
+              aria-label={answer ? '다시 실행' : '실행'}
               onClick={() => run(step)}
             >
               {answer ? <RotateCw /> : <Play />}
-              <span>{answer ? '다시 실행' : 'API 실행'}</span>
+              <span>{answer ? '다시 실행' : '실행'}</span>
             </button>
           ) : (
             <button onClick={() => manual(step)}>
@@ -394,67 +519,37 @@ export function Task114({ step, api }) {
       ) : (
         <div className="ports114">
           <div className="request114" {...dropProps(step)}>
-            <div className="twins114">
-              <div className="line114">
-                <button
-                  className="label116"
-                  disabled={readOnly}
-                  onClick={() =>
-                    params.length ? map(step, params[0]) : op ? api.apiInfo(step) : map(step)
-                  }
-                >
-                  작업 INPUT
+            <div className="line114">
+              <button
+                className="label116"
+                disabled={readOnly}
+                onClick={() =>
+                  params.length ? map(step, params[0]) : op ? api.apiInfo(step) : map(step)
+                }
+              >
+                필요한 자료
+              </button>
+              {!op && !readOnly && (
+                <button aria-label="자료 추가" onClick={() => map(step)}>
+                  <Plus />
                 </button>
-                {!op && !readOnly && (
-                  <button aria-label="작업 INPUT 추가" onClick={() => map(step)}>
-                    <Plus />
-                  </button>
-                )}
-              </div>
-              <div className="line114">
-                {op ? (
-                  <button className="label116" onClick={() => api.apiInfo(step)}>
-                    API 요청 항목
-                  </button>
-                ) : (
-                  '수행'
-                )}
-                {op && (
-                  <button
-                    className="json116"
-                    aria-label="요청 JSON"
-                    aria-pressed={activeInfo?.kind === 'json' && activeInfo.mode === 'request'}
-                    onClick={() => exchange(step, 'request')}
-                  >
-                    <Braces /> 요청 JSON
-                  </button>
-                )}
-              </div>
+              )}
+              {op && (
+                <button
+                  className="json116"
+                  aria-label="전송 데이터 보기"
+                  aria-pressed={activeInfo?.kind === 'json' && activeInfo.mode === 'request'}
+                  onClick={() => exchange(step, 'request')}
+                >
+                  <FileInput /> 전송 데이터 보기
+                </button>
+              )}
             </div>
             {params.map((t) => (
-              <Input114
-                hidden={!t.required && !reveal}
-                key={t.name}
-                step={step}
-                api={api}
-                param={t}
-                trial={trial[t.name]}
-              />
+              <NeededRow116 key={t.name} step={step} api={api} param={t} trial={trial[t.name]} />
             ))}
-            {hideOptional && (
-              <button
-                className="optional116"
-                aria-expanded={reveal}
-                onClick={() => {
-                  if (inspectingOptional) details(step)
-                  expand(!reveal)
-                }}
-              >
-                <ChevronDown />
-                선택 항목 {optional.length}개 {reveal ? '접기' : '보기'}
-              </button>
-            )}
-            {(!op || !params.length || held.length > 0) && (
+            {op && !params.length && !held.length && <small>해당 입력 없음</small>}
+            {(!op || held.length > 0) && (
               <div className="twins114 bare114">
                 <div>
                   {held.length
@@ -467,16 +562,12 @@ export function Task114({ step, api }) {
                 </div>
                 <div>
                   {op ? (
-                    held.length ? (
-                      '연결 대기'
-                    ) : (
-                      '없음'
-                    )
+                    '연결 대기'
                   ) : (
                     <>
                       {!readOnly && (
-                        <button className="outline114" onClick={() => connect(step)}>
-                          <Plus /> API 연결
+                        <button className="outline114 connect116" onClick={() => connect(step)}>
+                          <Plus /> 도구 연결
                         </button>
                       )}{' '}
                       {step.node.instructions && <small>{step.node.instructions}</small>}
@@ -514,12 +605,12 @@ export function Task114({ step, api }) {
               {op && (
                 <button
                   className="json116"
-                  aria-label="응답 JSON"
+                  aria-label="전체 결과 보기"
                   aria-pressed={activeInfo?.kind === 'json' && activeInfo.mode === 'response'}
                   disabled={!answer && !failed}
                   onClick={() => (failed ? api.showError(step) : exchange(step, 'response'))}
                 >
-                  <Braces /> 응답 JSON
+                  <FileOutput /> 전체 결과 보기
                 </button>
               )}
             </div>

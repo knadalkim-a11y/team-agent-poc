@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { source116 } from '../builder/Task114.jsx'
+import { NeededRow116 } from '../builder/Task114.jsx'
 import {
   Braces,
   CircleAlert,
   ChevronDown,
   FileSpreadsheet,
   FileText,
+  FileInput,
+  FileOutput,
   GripVertical,
-  MoveRight,
   Play,
   Plus,
   RotateCw,
@@ -54,12 +55,11 @@ function requestParams(p, op, call, trial, projected) {
 }
 
 function RequestRows({ step, rows, edit, inspect, disabled }) {
-  if (!rows.length) return <small className="emptyGC114">요청 항목 없음</small>
+  if (!rows.length) return <small className="emptyGC114">필요한 자료 없음</small>
   return (
-    <div className="rowsGC114 nodrag nopan">
+    <div className="rowsGC114 fixedRows114 nodrag nopan">
       <div className="rowGC114 labelsGC114">
-        <span>작업 INPUT</span>
-        <span>API 요청 항목</span>
+        <span>필요한 자료</span>
       </div>
       {rows.map((row) => {
         const empty = row.source === '선택 안 함'
@@ -76,6 +76,11 @@ function RequestRows({ step, rows, edit, inspect, disabled }) {
             key={row.key}
             {...edit?.dropProps(step, row.param)}
           >
+            <span className="paramGC114" title={row.label}>
+              <span>{row.label}</span>
+              {row.required && <b>*</b>}
+              {row.array && <small>{row.selection ? '배열 1' : '배열'}</small>}
+            </span>
             <button
               type="button"
               className="sourceGC114"
@@ -90,12 +95,6 @@ function RequestRows({ step, rows, edit, inspect, disabled }) {
               <span>{source}</span>
               {edit && (row.selection ? <SlidersHorizontal /> : <ChevronDown />)}
             </button>
-            <MoveRight className="arrowGC114" aria-hidden />
-            <span className="paramGC114" title={row.label}>
-              <span>{row.label}</span>
-              {row.required && <b>*</b>}
-              {row.array && <small>{row.selection ? '배열 1' : '배열'}</small>}
-            </span>
           </div>
         )
       })}
@@ -120,57 +119,30 @@ function RequestRows116({ step, op, edit, detail }) {
     <div className="rowsGC114 nodrag nopan" {...edit.dropProps(step)}>
       <div className="rowGC114 labelsGC114">
         <button disabled={!op.inputs.length} onClick={() => edit.map(step, op.inputs[0])}>
-          작업 INPUT
+          필요한 자료
         </button>
-        <button onClick={() => edit.apiInfo(step)}>API 요청 항목</button>
         <button
           className="iconGC114"
-          title={step.no + ' 요청 JSON'}
-          aria-label={step.no + ' 요청 JSON'}
+          title={step.no + ' 전송 데이터 보기'}
+          aria-label={step.no + ' 전송 데이터 보기'}
           aria-pressed={detail?.kind === 'json' && detail.mode === 'request'}
           onClick={() => edit.exchange(step, 'request')}
         >
-          <Braces />
+          <FileInput />
         </button>
       </div>
-      {op.inputs.map((param) => {
-        if (!param.required && !reveal) return null
-        const { origin, display, empty, name, tip, icon, unresolved } = source116(
-          step,
-          edit,
-          param,
-          trial[param.name],
-        )
-        const open = () => edit.map(step, param)
-        return (
-          <div
+      {op.inputs.map((param) =>
+        param.required || reveal ? (
+          <NeededRow116
             key={param.name}
-            className="rowGC114"
-            data-empty={empty || undefined}
-            data-lit={edit.linked(step, param) || undefined}
-            {...edit.dropProps(step, param)}
-          >
-            <button
-              type="button"
-              className="sourceGC114"
-              data-input={param.name}
-              data-file={param.in === 'file' || undefined}
-              title={tip}
-              onClick={open}
-            >
-              <TypeIcon field={icon} />
-              {origin && <b>{origin.no}</b>} <span>{display}</span>
-              <ChevronDown />
-            </button>
-            <MoveRight className="arrowGC114" aria-hidden />
-            <button className="paramGC114" title={name} onClick={open}>
-              <span>{name}</span>
-              {param.required && <b>*</b>}
-              {unresolved && <CircleAlert aria-label="선택 확인" />}
-            </button>
-          </div>
-        )
-      })}
+            step={step}
+            api={edit}
+            param={param}
+            trial={trial[param.name]}
+            graph
+          />
+        ) : null,
+      )}
       {hideOptional && (
         <button
           className="optionalGC116"
@@ -184,7 +156,7 @@ function RequestRows116({ step, op, edit, detail }) {
           <ChevronDown /> 선택 항목 {optional.length}개 {reveal ? '접기' : '보기'}
         </button>
       )}
-      {!op.inputs.length && <small className="emptyGC114">요청 항목 없음</small>}
+      {!op.inputs.length && <small className="emptyGC114">필요한 자료 없음</small>}
     </div>
   )
 }
@@ -208,12 +180,7 @@ function LooseInputs({ step, edit, published, manual, select, p }) {
       ))}
       {!items.length && <span className="emptyGC114">없음</span>}
       {edit && !step.calls.length && (
-        <button
-          type="button"
-          className="iconGC114"
-          title="작업 INPUT 추가"
-          onClick={() => edit.map(step)}
-        >
+        <button type="button" className="iconGC114" title="자료 추가" onClick={() => edit.map(step)}>
           <Plus />
         </button>
       )}
@@ -334,7 +301,7 @@ export function GraphCard114({ flow, card, heading, runJob }) {
               disabled={blocked}
               onClick={compact ? () => edit.apiInfo(step) : inspect}
             >
-              <b data-get={op.method === 'GET' || undefined}>{op.method}</b>
+              {!compact && <b data-get={op.method === 'GET' || undefined}>{op.method}</b>}
               <span>{title}</span>
             </button>
           ) : call ? (
@@ -352,7 +319,7 @@ export function GraphCard114({ flow, card, heading, runJob }) {
         {!call && edit && !renaming && (
           <button className="linkGC114 nodrag nopan" type="button" onClick={() => edit.connect(step)}>
             <Plus />
-            API 연결
+            {compact ? '도구 연결' : 'API 연결'}
           </button>
         )}
         {compact && <span className="fillGC116" />}
@@ -441,14 +408,19 @@ export function GraphCard114({ flow, card, heading, runJob }) {
                   className="iconGC114"
                   data-api-io114={call.l.id}
                   disabled={blocked}
-                  title={compact || result ? '응답 JSON' : 'API 입출력'}
-                  aria-label={no + ' ' + title + (compact || result ? ' · 응답 JSON' : ' · API 입출력')}
+                  title={compact ? '전체 결과 보기' : result ? '응답 JSON' : 'API 입출력'}
+                  aria-label={
+                    no +
+                    ' ' +
+                    title +
+                    (compact ? ' · 전체 결과 보기' : result ? ' · 응답 JSON' : ' · API 입출력')
+                  }
                   aria-pressed={
                     compact ? detail?.kind === 'json' && detail.mode === 'response' : undefined
                   }
                   onClick={compact || result ? () => edit.exchange(step, 'response') : inspect}
                 >
-                  <Braces />
+                  {compact ? <FileOutput /> : <Braces />}
                 </button>
               )}
             </div>
